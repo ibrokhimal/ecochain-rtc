@@ -525,21 +525,58 @@ class RtcSession extends ChangeNotifier {
   /// a media projection foreground service declared by the app; iOS needs a
   /// broadcast upload extension, which is not provided yet (see README).
   Future<void> startScreenShare({String? desktopSourceId}) async {
-    if (screenShareEnabled && desktopSourceId != null) return switchScreenShare(desktopSourceId);
-    _screenSourceId = desktopSourceId;
-    if (_supportsMeetingTools) await meetingAction({'type': 'presentation.begin'});
-    final presentationId = _meetingState.presentationId;
-    try {
-      await _setSource(RtcTrackSource.screen, true, () => _wantScreen = true);
-    } catch (_) {
-      _wantScreen = false;
-      if (_supportsMeetingTools &&
-          _meetingState.presentationId == presentationId &&
-          _meetingState.presenterId == localParticipant?.id) {
-        await meetingAction({'type': 'presentation.end'}).catchError((_) => <String, dynamic>{});
-      }
-      rethrow;
+    if (screenShareEnabled) {
+      if (desktopSourceId != null) await switchScreenShare(desktopSourceId);
+      return;
     }
+    _checkNotDisposed();
+    if (!isActive) throw const RtcException(RtcErrorCode.notConnected, 'session is not active');
+    final generation = _generation;
+    _wantScreen = true;
+    await _media.run(() async {
+      if (!_alive(generation) || !_wantScreen || sendingPaused) return;
+      _screenSourceId = desktopSourceId;
+      try {
+        final prepared = await replaceCapture<(MediaStream, MediaStreamTrack)>(
+          capture: () async {
+            final resource = await _capture(RtcTrackSource.screen);
+            resource.$2.enabled = false;
+            return resource;
+          },
+          isCurrent: () => _alive(generation) && _wantScreen && !sendingPaused,
+          attach: (resource) async {
+            final sender = _senders[RtcTrackSource.screen];
+            if (sender != null) {
+              await sender.sender.replaceTrack(resource.$2);
+            } else {
+              await _addSender(RtcTrackSource.screen, resource.$2, resource.$1);
+              await _negotiatePublisher(generation);
+            }
+          },
+          commit: () async {
+            if (_supportsMeetingTools) await meetingAction({'type': 'presentation.begin'});
+          },
+          rollback: () async {
+            await _senders[RtcTrackSource.screen]?.sender.replaceTrack(null);
+            await _sendMute(RtcTrackSource.screen, true);
+          },
+          release: (resource) async {
+            await resource.$2.stop();
+            await resource.$1.dispose();
+          },
+        );
+        if (prepared == null) return;
+        _localStreams[RtcTrackSource.screen] = prepared.$1;
+        _localTracks[RtcTrackSource.screen] = prepared.$2;
+        prepared.$2.enabled = !_meetingState.paused;
+        prepared.$2.onEnded = () => unawaited(stopScreenShare().catchError((_) {}));
+        await _sendMute(RtcTrackSource.screen, false);
+        _notify();
+      } catch (_) {
+        _wantScreen = false;
+        rethrow;
+      }
+    });
   }
 
   /// Opens the replacement first. A failed capture or commit preserves the old source.
@@ -560,6 +597,7 @@ class RtcSession extends ChangeNotifier {
             await stream.dispose();
             throw const RtcException(RtcErrorCode.deviceError, 'capture returned no video');
           }
+          tracks.first.enabled = false;
           return (stream, tracks.first);
         },
         isCurrent: () => _alive(generation) && _wantScreen && !sendingPaused,
@@ -577,6 +615,7 @@ class RtcSession extends ChangeNotifier {
       final (stream, track) = replacement;
       _localTracks[RtcTrackSource.screen] = track;
       _localStreams[RtcTrackSource.screen] = stream;
+      track.enabled = !_meetingState.paused;
       track.onEnded = () => unawaited(stopScreenShare().catchError((_) {}));
       old.onEnded = null;
       // Retiring the old source is cleanup, not a reason to roll back a committed replacement.
@@ -706,7 +745,7 @@ class RtcSession extends ChangeNotifier {
       }
     } else if (want && current != null) {
       // A pause may have ended before its release ran.
-      if (!current.enabled) current.enabled = true;
+      current.enabled = source != RtcTrackSource.screen || !_meetingState.paused;
     } else if (!want && current != null) {
       _localTracks.remove(source);
       final stream = _localStreams.remove(source);

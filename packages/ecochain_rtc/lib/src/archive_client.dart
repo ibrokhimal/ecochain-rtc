@@ -80,14 +80,33 @@ class RtcArchiveClient {
 
   /// Downloads a previously uploaded PNG/JPEG using archive-only credentials.
   Future<Uint8List> image(String fileId) async {
-    final response = await http
-        .get(
-          Uri.parse('$_base/files/${Uri.encodeComponent(fileId)}'),
-          headers: {'authorization': 'Bearer $_archiveToken'},
-        )
-        .timeout(const Duration(seconds: 15));
-    _check(response);
-    return response.bodyBytes;
+    final client = http.Client();
+    try {
+      return await (() async {
+        final request = http.Request('GET', Uri.parse('$_base/files/${Uri.encodeComponent(fileId)}'));
+        request.headers['authorization'] = 'Bearer $_archiveToken';
+        final response = await client.send(request);
+        _check(http.Response('', response.statusCode));
+        final mime = (response.headers['content-type'] ?? '').split(';').first.trim().toLowerCase();
+        if (!['image/png', 'image/jpeg'].contains(mime)) {
+          throw const RtcException(RtcErrorCode.forbidden, 'archive object is not an image');
+        }
+        const limit = 5 * 1024 * 1024;
+        if ((response.contentLength ?? 0) > limit) {
+          throw const RtcException(RtcErrorCode.limitExceeded, 'image exceeds 5 MiB');
+        }
+        final bytes = BytesBuilder(copy: false);
+        await for (final chunk in response.stream) {
+          if (bytes.length + chunk.length > limit) {
+            throw const RtcException(RtcErrorCode.limitExceeded, 'image exceeds 5 MiB');
+          }
+          bytes.add(chunk);
+        }
+        return bytes.takeBytes();
+      })().timeout(const Duration(seconds: 20));
+    } finally {
+      client.close();
+    }
   }
 
   /// Uploads an image while the caller is still an authorized live drawer.

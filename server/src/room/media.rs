@@ -850,6 +850,10 @@ impl Room {
             .metrics
             .media_in_total
             .fetch_add(1, Ordering::Relaxed);
+        let screen_allowed = self.screen_media_allowed(
+            &self.participants[index].id,
+            self.participants[index].role == crate::auth::Role::Host,
+        );
         let publisher = &mut self.participants[index];
         let Some(track) = publisher.tracks.iter_mut().find(|t| t.mid == data.mid) else {
             return;
@@ -857,15 +861,9 @@ impl Room {
         if track.source == TrackSource::Microphone && publisher.host_muted {
             return;
         }
-        if track.source == TrackSource::Screen {
-            let presentation = &self.collaboration.state["presentation"];
-            if !presentation.is_null()
-                && (presentation["paused"] == true
-                    || presentation["kind"] != "screen"
-                    || presentation["presenter_id"] != publisher.id)
-            {
-                return;
-            }
+        if matches!(track.source, TrackSource::Screen | TrackSource::ScreenAudio) && !screen_allowed
+        {
+            return;
         }
         if data.is_keyframe() {
             // The deferred request, if any, is satisfied. Never inserts: the
@@ -1186,6 +1184,16 @@ impl Room {
         self.keyframes_due = next;
     }
 
+    // Shared by forwarding, recording/captions (tap occurs after the gate) and demand allocation.
+    pub(super) fn screen_media_allowed(&self, publisher: &str, host: bool) -> bool {
+        let p = &self.collaboration.state["presentation"];
+        let permitted = self.collaboration.state["presentation_policy"] != "host_or_invited"
+            || host
+            || (p["presenter_id"] == publisher && p["invited"] == true);
+        permitted
+            && (p.is_null()
+                || (p["paused"] != true && p["kind"] == "screen" && p["presenter_id"] == publisher))
+    }
     /// Eligible subscribed remote audio, independent of instantaneous speaker silence.
     pub(super) fn audio_demand_counts(&self, index: usize) -> (usize, usize) {
         let me = &self.participants[index];
@@ -1207,7 +1215,14 @@ impl Room {
                 }
                 match track.source {
                     TrackSource::Microphone => microphones += 1,
-                    TrackSource::ScreenAudio => screens += 1,
+                    TrackSource::ScreenAudio
+                        if self.screen_media_allowed(
+                            &publisher.id,
+                            publisher.role == crate::auth::Role::Host,
+                        ) =>
+                    {
+                        screens += 1
+                    }
                     _ => {}
                 }
             }
@@ -1217,7 +1232,12 @@ impl Room {
 
     /// Allocate video independently for this receiver, reserving audio and overhead.
     pub(super) fn allocate_layers(&mut self, index: usize) {
-        let presentation = self.collaboration.state["presentation"].clone();
+        let allowed_screens: HashSet<_> = self
+            .participants
+            .iter()
+            .filter(|p| self.screen_media_allowed(&p.id, p.role == crate::auth::Role::Host))
+            .map(|p| p.id.clone())
+            .collect();
         let now = Instant::now();
         let speakers: HashSet<_> = self
             .current_speakers(now)
@@ -1246,10 +1266,7 @@ impl Room {
                     && o.state.is_wanted()
                     && participant.video_subscriptions.contains_key(&o.track_id)
                     && (o.source != TrackSource::Screen
-                        || presentation.is_null()
-                        || (presentation["paused"] != true
-                            && presentation["kind"] == "screen"
-                            && presentation["presenter_id"] == o.publisher_id))
+                        || allowed_screens.contains(&o.publisher_id))
             })
             .filter(|(_, o)| tracks.get(&o.track_id).is_some_and(|(_, muted)| !muted))
             .map(|(i, _)| i)

@@ -1,3 +1,4 @@
+import 'meeting_dialog.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:ecochain_rtc/ecochain_rtc.dart';
@@ -9,10 +10,13 @@ import 'artifact_export.dart';
 class MeetingProcessing extends StatefulWidget {
   /// Renders processing jobs from the latest durable archive.
   const MeetingProcessing({super.key, required this.state, required this.archive, required this.onChanged});
+
   /// Canonical workspace and durable processing jobs.
   final RtcMeetingState state;
+
   /// Scoped credentials retained by the meeting session.
   final RtcArchiveClient? archive;
+
   /// Refreshes state after a successful request.
   final Future<void> Function() onChanged;
   @override
@@ -180,9 +184,23 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
   }
 
   Widget _assignee(TextEditingController controller) {
-    final members=[for(final id in (widget.state.data['members'] as List? ?? []))id.toString()];
-    return DropdownButtonFormField<String>(initialValue:members.contains(controller.text)?controller.text:'',isExpanded:true,decoration:const InputDecoration(labelText:'Mas’ul'),items:[const DropdownMenuItem(value:'',child:Text('Biriktirilmagan')),for(final id in members)DropdownMenuItem(value:id,child:Text(id,overflow:TextOverflow.ellipsis))],onChanged:(value)=>controller.text=value??'');
+    final members = [for (final id in (widget.state.data['members'] as List? ?? [])) id.toString()];
+    return DropdownButtonFormField<String>(
+      initialValue: members.contains(controller.text) ? controller.text : '',
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Mas’ul'),
+      items: [
+        const DropdownMenuItem(value: '', child: Text('Biriktirilmagan')),
+        for (final id in members)
+          DropdownMenuItem(
+            value: id,
+            child: Text(id, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (value) => controller.text = value ?? '',
+    );
   }
+
   Future<void> _reviewSummary(Map<String, dynamic> job) async {
     final draft = (job['draft'] as Map).cast<String, dynamic>();
     final summary = TextEditingController(text: draft['summary'] as String? ?? '');
@@ -192,7 +210,7 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
     ];
     var confirmed = false;
     final revision = widget.state.revision;
-    final result = await showDialog<Map<String, dynamic>>(
+    final result = await showMeetingDialog<Map<String, dynamic>>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
@@ -284,7 +302,7 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
       final description = TextEditingController(text: task['text'] as String? ?? '');
       final assignee = TextEditingController(text: task['assignee'] as String? ?? '');
       final date = TextEditingController(text: task['due_date'] as String? ?? '');
-      final fields = await showDialog<Map<String, dynamic>>(
+      final fields = await showMeetingDialog<Map<String, dynamic>>(
         context: context,
         builder: (context) => StatefulBuilder(
           builder: (context, update) => AlertDialog(
@@ -355,7 +373,7 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
     var approved = false;
     final uncertain = ['uncertain', 'pending'].contains(job['status']);
     if (job['status'] == 'created') return;
-    final accepted = await showDialog<bool>(
+    final accepted = await showMeetingDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(

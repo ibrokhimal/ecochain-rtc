@@ -1,3 +1,4 @@
+import 'meeting_dialog.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -60,7 +61,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
     String assignee = item?['assignee'] as String? ?? '';
     String status = item?['status'] as String? ?? 'open';
     final participants = widget.session.participants;
-    final saved = await showDialog<bool>(
+    final saved = await showMeetingDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialog) => AlertDialog(
@@ -155,7 +156,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
   Future<void> _poll() async {
     final question = TextEditingController();
     final options = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showMeetingDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Yangi so‘rov'),
@@ -195,7 +196,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
 
   Future<void> _answer(Map<String, dynamic> item) async {
     final text = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showMeetingDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Javob'),
@@ -414,6 +415,14 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
             subtitle: const Text('Mehmonlarni mezbon qabul qiladi'),
             value: state.data['lobby_enabled'] == true,
             onChanged: _busy ? null : (v) => _action({'type': 'lobby.configure', 'enabled': v}),
+          ),
+          SwitchListTile(
+            title: const Text('Ekranni ulashishni cheklash'),
+            subtitle: const Text('Faqat mezbon va taklif qilinganlar taqdimot boshlaydi'),
+            value: state.data['presentation_policy'] == 'host_or_invited',
+            onChanged: _busy
+                ? null
+                : (v) => _action({'type': 'presentation.policy', 'mode': v ? 'host_or_invited' : 'everyone'}),
           ),
           for (final guest in session.waitingParticipants)
             ListTile(

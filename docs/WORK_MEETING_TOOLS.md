@@ -17,6 +17,9 @@ retained credentials.
   questions/votes/answers, hands, reactions and quick understanding feedback.
 - Hosts: drawing permissions, presentation offers (the recipient chooses capture),
   waiting-room admission, locking, mute all/person, removal and room end.
+  Sharing can be restricted to hosts and explicitly invited presenters. The same
+  policy applies to boards; revocation clears an uninvited active stage and blocks
+  legacy screen/audio forwarding. Pause gates both screen video and screen audio.
 - Results: archived notes/tasks/decisions/boards, JSON/CSV export, recording playback,
   speaker-labelled transcripts and SRT export. Hosts can generate and edit a summary
   before explicitly applying its decisions/tasks, or review a Jira preview before
@@ -112,3 +115,18 @@ iOS Broadcast Extension and Android foreground screen-capture service remain the
 existing platform integration work; desktop source selection does not implement
 mobile system screen sharing. External STT/Jira accounts require deployment secrets
 and an authorized test account before live acceptance.
+
+## Final branch checks
+
+The final repair pass passed 186 Rust tests (three opt-in media tests also passed
+with real FFmpeg), 49 SDK tests and 29 UI tests. Rust Clippy with warnings denied
+and both shared-package analyzers passed. Both apps have successful macOS debug
+builds. The fresh reviewer reported five important issues before its service usage
+limit interrupted the rest of the review; the author reproduced/fixed those issues
+and completed focused self-review. This is not a complete independent approval.
+
+Repairs cover cancelled-capture handoff, screen-audio pause, host sharing policy,
+corrupted Jira outbox preservation and summary terminal-save quota failure. Two
+additional reproduced fixes cover text-controller disposal after dialog transitions
+and bounded MIME-checked image loading so drawing references cannot download whole
+recording files into image buffers.

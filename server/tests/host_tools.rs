@@ -215,3 +215,90 @@ async fn presentation_handoff_is_an_offer_until_the_invitee_starts_capture() {
     );
     assert!(state["presentation_offer"].is_null());
 }
+
+#[tokio::test]
+async fn host_sharing_policy_requires_a_host_offer_and_can_close_an_invited_stage() {
+    let server = common::start("").await;
+    let mut host = server.signal().await;
+    let h = host
+        .request(
+            "join",
+            json!({"token":server.token("policy","host",Role::Host)}),
+        )
+        .await
+        .unwrap();
+    let mut guest = server.signal().await;
+    let g = guest
+        .request(
+            "join",
+            json!({"token":server.token("policy","guest",Role::Participant)}),
+        )
+        .await
+        .unwrap();
+    let action = json!({"action":{"type":"presentation.policy","mode":"host_or_invited"}});
+    assert_eq!(
+        guest
+            .request("meeting.action", action.clone())
+            .await
+            .unwrap_err()
+            .code(),
+        Some(ErrorCode::Forbidden)
+    );
+    guest
+        .request(
+            "meeting.action",
+            json!({"action":{"type":"presentation.begin"}}),
+        )
+        .await
+        .unwrap();
+    host.request("meeting.action", action).await.unwrap();
+    assert!(
+        host.request("meeting.snapshot", json!({})).await.unwrap()["presentation"].is_null(),
+        "revocation must clear the public stage and stop the SDK capture"
+    );
+    for kind in ["presentation.begin", "board.open"] {
+        assert_eq!(
+            guest
+                .request("meeting.action", json!({"action":{"type":kind}}))
+                .await
+                .unwrap_err()
+                .code(),
+            Some(ErrorCode::Forbidden)
+        );
+    }
+    host.request("meeting.action",json!({"action":{"type":"presentation.offer","participant_id":g["participant"]["participant_id"]}})).await.unwrap();
+    guest
+        .request(
+            "meeting.action",
+            json!({"action":{"type":"presentation.begin"}}),
+        )
+        .await
+        .unwrap();
+    let state = guest.request("meeting.snapshot", json!({})).await.unwrap();
+    assert_eq!(state["presentation"]["invited"], true);
+    host.request(
+        "meeting.action",
+        json!({"action":{"type":"presentation.end"}}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        guest
+            .request(
+                "meeting.action",
+                json!({"action":{"type":"presentation.begin"}})
+            )
+            .await
+            .unwrap_err()
+            .code(),
+        Some(ErrorCode::Forbidden)
+    );
+    host.request("meeting.action", json!({"action":{"type":"board.open"}}))
+        .await
+        .unwrap();
+    let state = host.request("meeting.snapshot", json!({})).await.unwrap();
+    assert_eq!(
+        state["presentation"]["presenter_id"],
+        h["participant"]["participant_id"]
+    );
+}

@@ -17,7 +17,7 @@ impl Default for Collaboration {
             rates: Default::default(),
             state: json!({
                 "instance_id": uuid::Uuid::new_v4().to_string(), "revision": 0,
-                "presentation": null, "presentation_offer":null, "feedback":{}, "room_locked":false, "lobby_enabled":false, "drawing_policy": {"mode":"presenter", "participant_ids":[]},
+                "presentation_policy":"everyone", "presentation": null, "presentation_offer":null, "feedback":{}, "room_locked":false, "lobby_enabled":false, "drawing_policy": {"mode":"presenter", "participant_ids":[]},
                 "objects":[], "presentations":[], "hands":[], "polls":[], "questions":[],
                 "agenda":[], "notes":[], "decisions":[], "tasks":[]
             }),
@@ -158,6 +158,21 @@ fn apply(
                 s["feedback"][author] = json!(feedback);
             }
         }
+        "presentation.policy" => {
+            require(host)?;
+            let mode = text(a, "mode", 32)?;
+            if !["everyone", "host_or_invited"].contains(&mode) {
+                return Err(bad("invalid presentation policy"));
+            }
+            s["presentation_policy"] = json!(mode);
+            if mode == "host_or_invited"
+                && !s["presentation"].is_null()
+                && s["presentation"]["presenter_host"] != true
+                && s["presentation"]["invited"] != true
+            {
+                s["presentation"] = Value::Null;
+            }
+        }
         "presentation.offer" => {
             require(host || presenter(s, author))?;
             s["presentation_offer"] =
@@ -199,6 +214,8 @@ fn apply(
             s["drawing_policy"] = json!({"mode":mode,"participant_ids":ids});
         }
         "presentation.begin" | "board.open" => {
+            let invited = s["presentation_offer"]["participant_id"] == author;
+            require(host || s["presentation_policy"] != "host_or_invited" || invited)?;
             let kind = if a["type"] == "board.open" {
                 "board"
             } else {
@@ -214,7 +231,7 @@ fn apply(
             if s["presentations"].as_array().unwrap().len() >= 1000 {
                 return Err(limit("too many presentations"));
             }
-            s["presentation"] = json!({"id":uuid::Uuid::new_v4().to_string(),"presenter_id":author,"kind":kind,"paused":false,"page":0});
+            s["presentation"] = json!({"id":uuid::Uuid::new_v4().to_string(),"presenter_id":author,"kind":kind,"paused":false,"page":0,"invited":invited,"presenter_host":host});
             s["presentation_offer"] = Value::Null;
             let presentation = s["presentation"].clone();
             s["presentations"]

@@ -365,7 +365,19 @@ async fn summary(
                 json!({"id":id,"kind":"summary","status":"failed","error":"summary_failed"})
             }
         };
-        let _ = write_job(vault, instance, id, terminal).await;
+        if let Err(error) = write_job(vault.clone(), instance.clone(), id.clone(), terminal).await {
+            tracing::warn!(error=%error,"summary terminal save failed");
+            if let Err(error) = write_job(
+                vault,
+                instance,
+                id.clone(),
+                json!({"id":id,"kind":"summary","status":"failed","error":"summary_storage_limit"}),
+            )
+            .await
+            {
+                tracing::error!(error=%error,"summary terminal failure could not be saved");
+            }
+        }
     });
     (StatusCode::ACCEPTED, Json(job)).into_response()
 }
@@ -615,12 +627,23 @@ async fn preview(
     let key = jira::operation_key(&instance, &body.task_id);
     let id = stable_id("jira", &instance, &body.task_id);
     let _guard = guard(&app, format!("{instance}/{id}")).await;
-    if let Ok(job) = read_job(vault.clone(), instance.clone(), id.clone()).await {
-        if ["pending", "uncertain", "created"]
-            .iter()
-            .any(|s| job["status"] == *s)
+    match read_job(vault.clone(), instance.clone(), id.clone()).await {
+        Ok(job)
+            if ["pending", "uncertain", "created"]
+                .iter()
+                .any(|s| job["status"] == *s) =>
         {
-            return Json(job).into_response();
+            return Json(job).into_response()
+        }
+        Ok(_) => {}
+        Err(e)
+            if e.downcast_ref::<std::io::Error>()
+                .is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) => {}
+        Err(_) => {
+            return error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "existing Jira outbox unavailable; preview preserved",
+            )
         }
     }
     let job = json!({"id":id,"kind":"jira","status":"draft","task_id":body.task_id,"project_key":body.project_key,"preview":body,"preview_hash":format!("{:x}",Sha256::digest(serde_json::to_vec(&json!({"origin":config.base_url.trim_end_matches('/'),"payload":payload})).unwrap())),"payload":payload,"operation_key":key,"origin":config.base_url.trim_end_matches('/'),"issue_type":config.issue_type_name});

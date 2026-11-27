@@ -541,3 +541,105 @@ async fn uncertain_jira_create_survives_restart_and_later_reconciles_without_ano
     assert_eq!(creates.load(Ordering::SeqCst), 1);
     assert_eq!(searches.load(Ordering::SeqCst), 2);
 }
+
+#[tokio::test]
+async fn corrupted_jira_outbox_is_never_replaced_with_a_new_createable_draft() {
+    let provider = LocalProvider::serve(Router::new()).await;
+    let meeting = Meeting::start(&provider).await;
+    let preview = meeting.preview("Previously reviewed").await;
+    let id = preview["id"].as_str().unwrap();
+    let path = meeting
+        .config
+        .storage
+        .as_ref()
+        .unwrap()
+        .path
+        .join(&meeting.instance)
+        .join(format!("{id}.job"));
+    let mut damaged = fs::read(&path).unwrap();
+    let last = damaged.len() - 1;
+    damaged[last] ^= 1;
+    fs::write(&path, &damaged).unwrap();
+    let (status,_)=meeting.post("/jira/preview",json!({"task_id":TASK_ID,"project_key":"WORK","summary":"New title","description":"Reviewed","assignee_identity":null,"due_date":null})).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(fs::read(path).unwrap(), damaged);
+}
+
+#[tokio::test]
+async fn summary_quota_failure_saves_a_terminal_status_instead_of_staying_queued() {
+    let entered = Arc::new(Notify::new());
+    let release = Arc::new(Notify::new());
+    let e = entered.clone();
+    let r = release.clone();
+    let provider = LocalProvider::serve(Router::new().route(
+        "/v1/chat/completions",
+        post(move || {
+            let e = e.clone();
+            let r = r.clone();
+            async move {
+                e.notify_one();
+                r.notified().await;
+                let draft = json!({"summary":"s".repeat(16000),"decisions":[],"tasks":[]});
+                Json(json!({"choices":[{"message":{"content":draft.to_string()}}]}))
+            }
+        }),
+    ))
+    .await;
+    let meeting = Meeting::start(&provider).await;
+    let (status, job) = meeting.post("/summaries", json!({})).await;
+    assert_eq!(status, StatusCode::ACCEPTED);
+    tokio::time::timeout(Duration::from_secs(5), entered.notified())
+        .await
+        .unwrap();
+    let vault = meeting.server.app.vault.as_ref().unwrap();
+    for _ in 0..4 {
+        let id = uuid::Uuid::new_v4().to_string();
+        vault
+            .write_job(
+                &meeting.instance,
+                &id,
+                &json!({"id":id,"status":"ready","blob":"x".repeat(3*1024*1024)}),
+            )
+            .unwrap();
+    }
+    let dir = meeting
+        .config
+        .storage
+        .as_ref()
+        .unwrap()
+        .path
+        .join(&meeting.instance);
+    let used: u64 = fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| {
+            let e = e.unwrap();
+            (e.path().extension().is_some_and(|x| x == "job"))
+                .then(|| e.metadata().unwrap().len().max(1024))
+        })
+        .sum();
+    let remaining = 16 * 1024 * 1024 - used as usize;
+    let id = uuid::Uuid::new_v4().to_string();
+    vault
+        .write_job(
+            &meeting.instance,
+            &id,
+            &json!({"id":id,"status":"ready","blob":"x".repeat(remaining-512)}),
+        )
+        .unwrap();
+    release.notify_one();
+    let mut terminal = Value::Null;
+    for _ in 0..100 {
+        terminal = vault
+            .read_job(&meeting.instance, job["id"].as_str().unwrap())
+            .unwrap();
+        if terminal["status"] == "failed" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(
+        terminal["status"], "failed",
+        "terminal storage quota must be visible"
+    );
+    assert_eq!(terminal["error"], "summary_storage_limit");
+}

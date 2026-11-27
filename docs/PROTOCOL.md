@@ -180,7 +180,7 @@ Unmentioned fields remain intact; object deletion does not resend old point arra
 The SDK ignores stale patches and requests a full snapshot on a revision gap.
 Durable replies follow successful fsync. Maximum snapshot is 10 MiB, action 32 KiB.
 
-Action families: `presentation.begin/end/pause/offer/decline`, `drawing.policy`,
+Action families: `presentation.begin/end/pause/offer/decline/policy`, `drawing.policy`,
 `board.open/page`, `object.add/remove/restore/clear`, `hand.set`,
 `poll.create/vote/close`, `question.add/vote/answer`, `agenda.put/start`, `note.put`,
 `decision.put`, `task.put`, `feedback.set`, lobby/room policy and host mute.

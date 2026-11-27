@@ -96,3 +96,40 @@ Final integration checkpoint:
   secrets/test accounts; real desktop capture/HiDPI/A/V and existing mobile native
   screen-capture setup remain explicit device acceptance boundaries.
 - Awaiting fresh whole-change review, any material fixes and final verification.
+
+Final review and repair pass:
+- Fresh reviewer reported five Important issues before its provider usage limit
+  interrupted the remaining review. No full independent verdict or declined-to-judge
+  list was received. Root completed focused self-review; no clean full independent
+  approval is claimed. No second reviewer was dispatched.
+- Final: fixed capture-before-ownership handoff — presentation_capture_test
+  cancelled handoff RED→GREEN; capture stays disabled until commit, and failure
+  cannot end the old presenter's stage. Existing replaceCapture rollback tests pass.
+- Final: fixed screen-audio pause and host sharing policy — host_sharing_policy
+  and screen_policy_and_pause_gate RED→GREEN. Both screen sources gate before
+  recording/captions taps; restrictive policy requires host/invite, including boards,
+  and clears an uninvited active stage so SDK capture is revoked.
+- Final: fixed unreadable Jira outbox overwrite — corrupted_jira_outbox RED→GREEN
+  (previous HTTP 200 now 503 with ciphertext unchanged). Only actual NotFound
+  permits a first draft.
+- Final: fixed summary quota terminal write — summary_quota_failure RED→GREEN
+  (previous queued indefinitely now minimal failed record; error is logged).
+- Final: self-review fixed controller disposal during dialog close — reviewed-draft
+  widget flow RED→GREEN with edited text and explicit checkbox. Shared dialog
+  helper waits for route removal before disposing controllers across all editors.
+- Final: self-review fixed recording reference being loaded as an image — archive
+  client image test RED→GREEN. MIME and 5 MiB limits are checked while streaming;
+  request closes on timeout/error before buffering arbitrary recording media.
+- Final: Ruling: preserve feature branch unmerged/unpushed — implementation and
+  local verification are authorized; remote publication/integration is not requested.
+  Costs: user integrates the reviewed branch later. No files/worktrees discarded.
+- Final: Ruling: remaining native/mobile/provider acceptance is explicit in guide;
+  review is partially independent and partially author self-review after reviewer
+  service limit. Costs: no claim of full independent production approval or live
+  multi-device/provider acceptance.
+- Final verification: cargo test 186 passed / 3 opt-in ignored, all opt-in media
+  tests separately passed (2 recording + 1 live caption; default permission test
+  also rerun). SDK49/UI29 passed; clippy -D warnings and package/app analyzers clean;
+  both native macOS debug builds succeeded. FFmpeg and providers used local fixtures.
+- Tasks 1–8: implementation complete; commit 427d4bf plus final repair commit.
+  No deferred minor findings were received. Device/configuration limits documented.

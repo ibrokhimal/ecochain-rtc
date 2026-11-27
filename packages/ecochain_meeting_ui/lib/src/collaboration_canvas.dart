@@ -1,3 +1,4 @@
+import 'meeting_dialog.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -273,7 +274,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
 
   Future<void> _addText(Offset p) async {
     final controller = TextEditingController();
-    final text = await showDialog<String>(
+    final text = await showMeetingDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(_tool == 'sticky' ? 'Eslatma' : 'Matn'),
