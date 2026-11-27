@@ -37,8 +37,12 @@ class RtcVideoView extends StatefulWidget {
     required this.track,
     this.mirror = false,
     this.cover = false,
+    this.onVideoSizeChanged,
     this.placeholder = const SizedBox.shrink(),
   });
+
+  /// Native frame size, used to map annotations to the fitted image.
+  final ValueChanged<Size>? onVideoSizeChanged;
 
   /// Track to render. `null` or an audio track shows [placeholder].
   final RtcTrack? track;
@@ -74,6 +78,11 @@ class _RtcVideoViewState extends State<RtcVideoView> {
       await _renderer.dispose();
       return;
     }
+    _renderer.onResize = () {
+      if (mounted && _renderer.videoWidth > 0 && _renderer.videoHeight > 0) {
+        widget.onVideoSizeChanged?.call(Size(_renderer.videoWidth.toDouble(), _renderer.videoHeight.toDouble()));
+      }
+    };
     _renderer.onFirstFrameRendered = () {
       if (mounted) setState(() => _hasFrame = true);
     };

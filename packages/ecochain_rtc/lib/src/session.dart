@@ -4,15 +4,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'connection_state.dart';
+import 'archive_client.dart';
 import 'errors.dart';
 import 'events.dart';
 import 'internal/backoff.dart';
+import 'internal/capture_transaction.dart';
 import 'internal/interruptions.dart';
 import 'internal/serial.dart';
 import 'internal/signal_client.dart';
 import 'internal/system_call.dart';
 import 'internal/video_codec.dart';
 import 'options.dart';
+import 'meeting_state.dart';
+import 'recording_state.dart';
+import 'screen_source.dart';
 import 'participant.dart';
 import 'subscription_policy.dart';
 
@@ -128,6 +133,134 @@ class RtcSession extends ChangeNotifier {
   // ---------------------------------------------------------------------
   // Public state
   // ---------------------------------------------------------------------
+
+  RtcMeetingState _meetingState = RtcMeetingState.empty;
+  bool _supportsMeetingTools = false;
+  bool _supportsRecording = false;
+  bool _supportsCaptions = false;
+  Map<String, dynamic> _captionsState = const {};
+  List<Map<String, dynamic>> _captionSegments = const [];
+
+  /// Whether server-side speech recognition is available.
+  bool get supportsCaptions => _supportsCaptions;
+
+  /// Current host-controlled transcription status.
+  Map<String, dynamic> get captionsState => _captionsState;
+
+  /// Recent server-labelled utterances, limited to the latest 100 segments.
+  List<Map<String, dynamic>> get captionSegments => _captionSegments;
+
+  /// Starts short-chunk live transcription for everyone in the meeting.
+  Future<void> startCaptions() async {
+    await meetingAction({'type': 'captions.start'});
+  }
+
+  /// Stops transcription and persists the remaining utterances.
+  Future<void> stopCaptions() async {
+    await meetingAction({'type': 'captions.stop'});
+  }
+
+  RtcRecordingState? _recordingState;
+
+  /// Whether the server has a configured recording worker.
+  bool get supportsRecording => _supportsRecording;
+
+  /// Current recording status, including processing/failure states.
+  RtcRecordingState? get recordingState => _recordingState;
+
+  /// Starts recording for the whole meeting; host only.
+  Future<void> startRecording() async {
+    await meetingAction({'type': 'recording.start'});
+  }
+
+  /// Stops capture and starts background finalization; host only.
+  Future<void> stopRecording() async {
+    await meetingAction({'type': 'recording.stop'});
+  }
+
+  bool _waitingForAdmission = false;
+  List<Map<String, dynamic>> _waitingParticipants = const [];
+
+  /// True while the host has not admitted this socket; no devices are captured.
+  bool get waitingForAdmission => _waitingForAdmission;
+
+  /// Host-only waiting-room entries; pending guests never enter the media roster.
+  List<Map<String, dynamic>> get waitingParticipants => _waitingParticipants;
+  RtcArchiveClient? _archive;
+
+  /// Instance-scoped archive access, retained after leaving the call.
+  RtcArchiveClient? get archive => _archive;
+  final _pointers = StreamController<Map<String, dynamic>>.broadcast();
+
+  /// Server-confirmed collaboration state, shared by all meeting views.
+  RtcMeetingState get meetingState => _meetingState;
+
+  /// Whether the connected server negotiated workplace tools.
+  bool get supportsMeetingTools => _supportsMeetingTools;
+
+  /// Ephemeral authorized remote cursors and laser positions.
+  Stream<Map<String, dynamic>> get pointers => _pointers.stream;
+
+  /// Sends a workspace operation and applies the canonical server response.
+  Future<Map<String, dynamic>> meetingAction(Map<String, dynamic> action) async {
+    if (!_supportsMeetingTools) {
+      throw const RtcException(RtcErrorCode.forbidden, 'server does not support workplace tools');
+    }
+    final generation = _generation;
+    final signal = _requireSignal();
+    final result = await signal.request('meeting.action', {'action': action});
+    if (_alive(generation) && signal == _signal && result['instance_id'] != null) await _acceptMeetingChange(result);
+    return result;
+  }
+
+  Future<void> _acceptMeetingChange(Map<String, dynamic> change) async {
+    if (change['patch'] == null) {
+      _acceptMeeting(change);
+      return;
+    }
+    if (change['instance_id'] == _meetingState.instanceId &&
+        (change['revision'] as num).toInt() <= _meetingState.revision) {
+      return;
+    }
+    if (change['instance_id'] == _meetingState.instanceId && change['revision'] == _meetingState.revision + 1) {
+      _setMeetingState(_meetingState.applyPatch(change));
+      return;
+    }
+    final signal = _requireSignal();
+    final generation = _generation;
+    final snapshot = await signal.request('meeting.snapshot');
+    if (_alive(generation) && signal == _signal) _acceptMeeting(snapshot);
+  }
+
+  void _acceptMeeting(Map<String, dynamic> snapshot) {
+    if (_meetingState.accepts(snapshot)) {
+      _setMeetingState(RtcMeetingState.fromJson(snapshot));
+    }
+  }
+
+  void _setMeetingState(RtcMeetingState state) {
+    final previous = _meetingState;
+    _meetingState = state;
+    final local = localParticipant?.id;
+    if (_wantScreen && previous.presenterId == local && (state.presenterId != local || state.isBoard)) {
+      unawaited(stopScreenShare().catchError((_) {}));
+    } else if (screenShareEnabled && state.presenterId == local) {
+      _localTracks[RtcTrackSource.screen]?.enabled = !state.paused;
+    }
+    _notify();
+  }
+
+  /// Enumerates desktop windows and displays with native previews.
+  Future<List<RtcScreenSource>> listScreenSources() async {
+    final sources = await desktopCapturer.getSources(
+      types: [SourceType.Screen, SourceType.Window],
+      thumbnailSize: ThumbnailSize(320, 180),
+    );
+    return [
+      for (final s in sources)
+        RtcScreenSource(id: s.id, name: s.name, isWindow: s.type == SourceType.Window, thumbnail: s.thumbnail),
+    ];
+  }
 
   /// Current connection state.
   RtcConnectionState get connectionState => _state;
@@ -246,6 +379,14 @@ class RtcSession extends ChangeNotifier {
     _disconnectReason = null;
     _lastError = null;
     _sessionId = null;
+    _meetingState = RtcMeetingState.empty;
+    _supportsMeetingTools = false;
+    _supportsRecording = false;
+    _recordingState = null;
+    _supportsCaptions = false;
+    _captionsState = const {};
+    _captionSegments = const [];
+    _archive = null;
     unawaited(_interruptionEvents?.cancel());
     _pauseReasons = const {};
     _osPauseReasons = const {};
@@ -318,7 +459,12 @@ class RtcSession extends ChangeNotifier {
     _disposed = true;
     _generation++;
     _systemCall.end();
-    unawaited(_release().whenComplete(_events.close));
+    unawaited(
+      _release().whenComplete(() async {
+        await _events.close();
+        await _pointers.close();
+      }),
+    );
     super.dispose();
   }
 
@@ -378,15 +524,87 @@ class RtcSession extends ChangeNotifier {
   /// [desktopSourceId] names another `desktopCapturer` source. Android needs
   /// a media projection foreground service declared by the app; iOS needs a
   /// broadcast upload extension, which is not provided yet (see README).
-  Future<void> startScreenShare({String? desktopSourceId}) {
+  Future<void> startScreenShare({String? desktopSourceId}) async {
+    if (screenShareEnabled && desktopSourceId != null) return switchScreenShare(desktopSourceId);
     _screenSourceId = desktopSourceId;
-    return _setSource(RtcTrackSource.screen, true, () => _wantScreen = true);
+    if (_supportsMeetingTools) await meetingAction({'type': 'presentation.begin'});
+    final presentationId = _meetingState.presentationId;
+    try {
+      await _setSource(RtcTrackSource.screen, true, () => _wantScreen = true);
+    } catch (_) {
+      _wantScreen = false;
+      if (_supportsMeetingTools &&
+          _meetingState.presentationId == presentationId &&
+          _meetingState.presenterId == localParticipant?.id) {
+        await meetingAction({'type': 'presentation.end'}).catchError((_) => <String, dynamic>{});
+      }
+      rethrow;
+    }
+  }
+
+  /// Opens the replacement first. A failed capture or commit preserves the old source.
+  Future<void> switchScreenShare(String sourceId) => _media.run(() async {
+    if (!screenShareEnabled) throw const RtcException(RtcErrorCode.invalidState, 'screen share is not active');
+    final generation = _generation;
+    final previousId = _screenSourceId;
+    final old = _localTracks[RtcTrackSource.screen]!;
+    final oldStream = _localStreams[RtcTrackSource.screen];
+    final sender = _senders[RtcTrackSource.screen]!.sender;
+    _screenSourceId = sourceId;
+    try {
+      final replacement = await replaceCapture<(MediaStream, MediaStreamTrack)>(
+        capture: () async {
+          final stream = await _captureScreen();
+          final tracks = stream.getVideoTracks();
+          if (tracks.isEmpty) {
+            await stream.dispose();
+            throw const RtcException(RtcErrorCode.deviceError, 'capture returned no video');
+          }
+          return (stream, tracks.first);
+        },
+        isCurrent: () => _alive(generation) && _wantScreen && !sendingPaused,
+        attach: (resource) => sender.replaceTrack(resource.$2),
+        commit: () async {
+          if (_supportsMeetingTools) await meetingAction({'type': 'presentation.begin'});
+        },
+        rollback: () => sender.replaceTrack(old),
+        release: (resource) async {
+          await resource.$2.stop();
+          await resource.$1.dispose();
+        },
+      );
+      if (replacement == null) return;
+      final (stream, track) = replacement;
+      _localTracks[RtcTrackSource.screen] = track;
+      _localStreams[RtcTrackSource.screen] = stream;
+      track.onEnded = () => unawaited(stopScreenShare().catchError((_) {}));
+      old.onEnded = null;
+      // Retiring the old source is cleanup, not a reason to roll back a committed replacement.
+      await old.stop().catchError((_) {});
+      await oldStream?.dispose().catchError((_) {});
+      _notify();
+    } catch (_) {
+      _screenSourceId = previousId;
+      rethrow;
+    }
+  });
+
+  /// Hides or resumes the shared presentation for every participant.
+  Future<void> setPresentationPaused(bool paused) async {
+    await meetingAction({'type': 'presentation.pause', 'paused': paused});
+    final track = _localTracks[RtcTrackSource.screen];
+    if (track != null) track.enabled = !paused;
   }
 
   String? _screenSourceId;
 
   /// Stops sharing the screen.
-  Future<void> stopScreenShare() => _setSource(RtcTrackSource.screen, false, () => _wantScreen = false);
+  Future<void> stopScreenShare() async {
+    await _setSource(RtcTrackSource.screen, false, () => _wantScreen = false);
+    if (_supportsMeetingTools && _meetingState.presenterId == localParticipant?.id && !_meetingState.isBoard) {
+      await meetingAction({'type': 'presentation.end'});
+    }
+  }
 
   /// Tells the SDK which participants are on screen so it receives only the
   /// videos that matter (see [RtcVideoSubscriptionPolicy]).
@@ -475,6 +693,7 @@ class RtcSession extends ChangeNotifier {
       _localTracks[source] = track;
       _localStreams[source] = stream;
       if (source == RtcTrackSource.screen) {
+        track.enabled = !_meetingState.paused;
         track.onEnded = () => unawaited(stopScreenShare().catchError((_) {}));
       }
       final sender = _senders[source];
@@ -640,21 +859,41 @@ class RtcSession extends ChangeNotifier {
     // must not be lost, so listen before sending join and hold them until
     // the join is processed.
     final early = <SignalEvent>[];
+    final admission = Completer<Map<String, dynamic>>();
     var joined = false;
     final subscription = signal.events.listen((event) {
+      if (!joined && event.type == 'lobby.admitted') {
+        if (!admission.isCompleted) admission.complete(event.data);
+        return;
+      }
       if (joined) {
         _queueEvent(generation, signal, event);
       } else {
         early.add(event);
       }
     });
-    final Map<String, dynamic> data;
+    Map<String, dynamic> data;
     try {
       data = await signal.request('join', {
         'token': options.token,
         'resume_session_id': ?_sessionId,
         'client': {'sdk': sdkVersion, 'platform': defaultTargetPlatform.name},
       });
+      if (data['waiting'] == true && _alive(generation)) {
+        final old = _signal;
+        _signal = signal;
+        if (old != signal) unawaited(old?.close());
+        _waitingForAdmission = true;
+        _notify();
+        signal.startHeartbeat(_maxHeartbeat, _maxHeartbeat * 2);
+        data = await Future.any([
+          admission.future,
+          signal.closed.then<Map<String, dynamic>>(
+            (_) => throw const RtcException(RtcErrorCode.connectionLost, 'admission socket closed'),
+          ),
+        ]);
+        _waitingForAdmission = false;
+      }
     } catch (_) {
       await subscription.cancel();
       await signal.close();
@@ -668,9 +907,13 @@ class RtcSession extends ChangeNotifier {
 
     final old = _signal;
     _signal = signal;
-    unawaited(old?.close());
+    if (old != signal) unawaited(old?.close());
     unawaited(signal.closed.then((code) => _onSignalClosed(generation, signal, code)));
 
+    _waitingParticipants = List<Map<String, dynamic>>.unmodifiable([
+      for (final p in ((data['lobby'] as Map?)?['waiting'] as List? ?? const []))
+        Map<String, dynamic>.unmodifiable((p as Map).cast<String, dynamic>()),
+    ]);
     final resumed = data['resumed'] == true;
     _sessionId = data['session_id'] as String?;
     _localInfo = (data['participant'] as Map).cast<String, dynamic>();
@@ -681,6 +924,25 @@ class RtcSession extends ChangeNotifier {
       for (final server in (data['ice_servers'] as List? ?? const [])) (server as Map).cast<String, dynamic>(),
     ];
     _speakers = List<String>.from(data['speakers'] as List? ?? const []);
+    _supportsMeetingTools = (data['capabilities'] as List? ?? const []).contains('work_tools_v1');
+    _supportsRecording = (data['capabilities'] as List? ?? const []).contains('recording_v1');
+    _recordingState = data['recording'] is Map
+        ? RtcRecordingState.fromJson((data['recording'] as Map).cast<String, dynamic>())
+        : null;
+    _supportsCaptions = (data['capabilities'] as List? ?? const []).contains('captions_v1');
+    _captionsState = Map<String, dynamic>.unmodifiable((data['captions'] as Map? ?? const {}).cast<String, dynamic>());
+    final archiveToken = data['archive_token'] as String?;
+    final meeting = data['meeting'] as Map?;
+    if (archiveToken != null && meeting?['instance_id'] is String) {
+      _archive = RtcArchiveClient(
+        signalingUrl: _options!.url,
+        instanceId: meeting!['instance_id'] as String,
+        archiveToken: archiveToken,
+        liveToken: _options!.token,
+        manageToken: data['archive_manage_token'] as String?,
+      );
+    }
+    if (data['meeting'] is Map) _acceptMeeting((data['meeting'] as Map).cast<String, dynamic>());
 
     // Replace the participant list wholesale: after a long outage people may
     // have left, and ids are stable so nothing is shown twice.
@@ -820,6 +1082,32 @@ class RtcSession extends ChangeNotifier {
   Future<void> _handleEvent(int generation, SignalEvent event) async {
     final data = event.data;
     switch (event.type) {
+      case 'captions.changed':
+        if (data['id'] != _captionsState['id']) _captionSegments = const [];
+        _captionsState = Map<String, dynamic>.unmodifiable(data);
+      case 'captions.segment':
+        _captionSegments = List<Map<String, dynamic>>.unmodifiable(
+          [..._captionSegments, Map<String, dynamic>.unmodifiable(data)].reversed.take(100).toList().reversed,
+        );
+      case 'recording.changed':
+        _recordingState = RtcRecordingState.fromJson(data);
+      case 'meeting.reaction':
+        _emit(RtcReaction(data['participant_id'] as String, data['reaction'] as String));
+      case 'lobby.changed':
+        if (isHost) {
+          _waitingParticipants = List<Map<String, dynamic>>.unmodifiable([
+            for (final p in (data['waiting'] as List? ?? const []))
+              Map<String, dynamic>.unmodifiable((p as Map).cast<String, dynamic>()),
+          ]);
+        }
+      case 'participant.mute':
+        if (data['participant_id'] == localParticipant?.id) await setMicrophoneEnabled(false);
+      case 'meeting.storage_error':
+        _lastError = const RtcException(RtcErrorCode.unavailable, 'workspace storage unavailable');
+      case 'meeting.changed':
+        await _acceptMeetingChange(data);
+      case 'meeting.pointer':
+        _pointers.add(data);
       case 'participant.joined':
       case 'participant.updated':
         final info = (data['participant'] as Map).cast<String, dynamic>();
@@ -1252,6 +1540,8 @@ class RtcSession extends ChangeNotifier {
 
   /// Stops devices, closes peers and the socket, clears participant state.
   Future<void> _release() async {
+    _waitingForAdmission = false;
+    _waitingParticipants = const [];
     unawaited(_interruptionEvents?.cancel());
     _interruptionEvents = null;
     _pauseReasons = const {};

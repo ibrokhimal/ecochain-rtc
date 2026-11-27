@@ -89,3 +89,13 @@ class RtcSessionEnded extends RtcEvent {
   /// Why it ended.
   final RtcDisconnectReason reason;
 }
+
+/// A short-lived participant reaction; excluded from archive and drawing history.
+class RtcReaction extends RtcEvent {
+  /// Creates a server-authorized reaction notification.
+  const RtcReaction(this.participantId,this.reaction);
+  /// Author's server-assigned participant identifier.
+  final String participantId;
+  /// Stable reaction name: thumbs_up, clap or heart.
+  final String reaction;
+}

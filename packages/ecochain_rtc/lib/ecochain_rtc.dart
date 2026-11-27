@@ -12,3 +12,10 @@ export 'src/participant.dart';
 export 'src/session.dart' show RtcReceiveStats, RtcSession, sdkVersion;
 export 'src/subscription_policy.dart';
 export 'src/video_view.dart';
+
+export 'src/meeting_state.dart';
+export 'src/screen_source.dart';
+
+export 'src/archive_client.dart';
+
+export 'src/recording_state.dart';

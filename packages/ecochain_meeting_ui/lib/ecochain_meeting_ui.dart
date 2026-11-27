@@ -12,6 +12,7 @@ export 'src/dev_token.dart';
 export 'src/join_panel.dart';
 export 'src/meeting_view.dart' show MeetingView, ParticipantTile;
 export 'src/strings.dart';
+export 'src/meeting_results.dart';
 
 /// Ecochain Material 3 theme used by both demo apps.
 ThemeData meetingTheme() => ThemeData(

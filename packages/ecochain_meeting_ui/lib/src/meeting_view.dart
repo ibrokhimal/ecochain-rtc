@@ -5,6 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'keep_awake.dart';
+import 'screen_source_picker.dart';
+import 'meeting_presentation.dart';
+import 'meeting_tools_panel.dart';
 import 'strings.dart';
 import 'tile_layout.dart';
 
@@ -45,6 +48,7 @@ class MeetingView extends StatefulWidget {
 class _MeetingViewState extends State<MeetingView> {
   String? _pinned;
   String? _notice;
+  bool _toolsOpen = false;
   StreamSubscription<RtcEvent>? _events;
 
   final _keepAwake = KeepAwake();
@@ -61,6 +65,16 @@ class _MeetingViewState extends State<MeetingView> {
     _events = _session.events.listen((event) {
       if (event is RtcParticipantJoined && mounted) {
         _showNotice('${event.participant.name} qo‘shildi');
+      }
+      if (event is RtcReaction && mounted) {
+        final name = _session.participants.where((p) => p.id == event.participantId).firstOrNull?.name ?? 'Ishtirokchi';
+        _showNotice(
+          '$name ${switch (event.reaction) {
+            'clap' => '👏',
+            'heart' => '❤️',
+            _ => '👍',
+          }}',
+        );
       }
     });
   }
@@ -85,6 +99,60 @@ class _MeetingViewState extends State<MeetingView> {
       await action();
     } on RtcException catch (e) {
       if (mounted) _showNotice(MeetingStrings.error(e.code));
+    }
+  }
+
+  void _tools() {
+    if (MediaQuery.sizeOf(context).width < 1000) {
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xff182127),
+        builder: (context) => SizedBox(
+          height: MediaQuery.sizeOf(context).height * .85,
+          child: MeetingToolsPanel(session: _session, onClose: () => Navigator.pop(context)),
+        ),
+      );
+    } else {
+      setState(() => _toolsOpen = !_toolsOpen);
+    }
+  }
+
+  Future<void> _share() async {
+    if (_session.screenShareEnabled) {
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('Ekran ulashish'),
+          children: [
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, 'switch'),
+              child: const Text('Boshqa oyna yoki monitor'),
+            ),
+            if (_session.supportsMeetingTools)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, 'pause'),
+                child: Text(_session.meetingState.paused ? 'Davom etish' : 'Vaqtincha yashirish'),
+              ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, 'stop'),
+              child: const Text('Ulashishni to‘xtatish'),
+            ),
+          ],
+        ),
+      );
+      if (choice == null || !mounted) return;
+      if (choice == 'stop') return _run(_session.stopScreenShare);
+      if (choice == 'pause') return _run(() => _session.setPresentationPaused(!_session.meetingState.paused));
+    }
+    if (!mounted) return;
+    final source = await showScreenSourcePicker(context, load: _session.listScreenSources);
+    if (source != null && mounted) {
+      await _run(
+        () => _session.screenShareEnabled
+            ? _session.switchScreenShare(source.id)
+            : _session.startScreenShare(desktopSourceId: source.id),
+      );
     }
   }
 
@@ -120,6 +188,25 @@ class _MeetingViewState extends State<MeetingView> {
                   ),
             title: Text(widget.title),
             actions: [
+              if (session.recordingState?.isActive == true || session.recordingState?.isProcessing == true)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Center(
+                    child: Text(
+                      session.recordingState?.isProcessing == true ? 'Yozuv tayyorlanmoqda' : '● Yozilmoqda',
+                      style: TextStyle(
+                        color: session.recordingState?.isProcessing == true ? Colors.amber : Colors.redAccent,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              if (session.supportsMeetingTools)
+                IconButton(
+                  tooltip: 'Uchrashuv vositalari',
+                  onPressed: _tools,
+                  icon: const Icon(Icons.view_sidebar_outlined),
+                ),
               Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -132,25 +219,94 @@ class _MeetingViewState extends State<MeetingView> {
             child: Column(
               children: [
                 _StatusBanner(session: session, notice: _notice),
-                Expanded(
-                  child: session.connectionState == RtcConnectionState.disconnected
-                      ? Center(
-                          child: Text(
-                            MeetingStrings.reason(session.disconnectReason),
-                            style: const TextStyle(color: Colors.white70, fontSize: 16),
-                            textAlign: TextAlign.center,
+                if (session.supportsCaptions && session.captionsState['status'] != null)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    color: const Color(0xff202b30),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(switch (session.captionsState['status']) {
+                          'starting' => 'Transkript boshlanmoqda…',
+                          'running' => '● Jonli transkript',
+                          'stopping' => 'Transkript yakunlanmoqda…',
+                          'failed' => 'Transkriptni tayyorlab bo‘lmadi',
+                          _ => 'Transkript saqlandi',
+                        }, style: const TextStyle(color: Colors.tealAccent, fontSize: 12)),
+                        for (final row in session.captionSegments.reversed.take(2).toList().reversed)
+                          Text(
+                            '${row['name']}: ${row['text']}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white),
                           ),
-                        )
-                      : _Stage(
-                          spotlight: spotlight,
-                          showScreen: presenter != null,
-                          duo: duo,
-                          gallery: gallery,
-                          onTap: (p) => setState(() => _pinned = _pinned == p.id ? null : p.id),
-                          pinnedId: _pinned,
+                      ],
+                    ),
+                  ),
+                if ((session.meetingState.data['presentation_offer'] as Map?)?['participant_id'] ==
+                        session.localParticipant?.id &&
+                    session.localParticipant != null)
+                  MaterialBanner(
+                    content: const Text('Sizga taqdimot qilish taklif qilindi.'),
+                    actions: [
+                      TextButton(onPressed: _share, child: const Text('Manbani tanlash')),
+                      TextButton(
+                        onPressed: () => _run(() async {
+                          await session.meetingAction({'type': 'presentation.decline'});
+                        }),
+                        child: const Text('Rad etish'),
+                      ),
+                    ],
+                  ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: session.connectionState == RtcConnectionState.disconnected
+                            ? Center(
+                                child: Text(
+                                  MeetingStrings.reason(session.disconnectReason),
+                                  style: const TextStyle(color: Colors.white70, fontSize: 16),
+                                  textAlign: TextAlign.center,
+                                ),
+                              )
+                            : session.waitingForAdmission
+                            ? const Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    CircularProgressIndicator(),
+                                    SizedBox(height: 20),
+                                    Text('Mezbon ruxsati kutilmoqda…', style: TextStyle(color: Colors.white)),
+                                    SizedBox(height: 8),
+                                    Text(
+                                      'Hozircha mikrofon va kamera ulashilmayapti.',
+                                      style: TextStyle(color: Colors.white54),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : session.supportsMeetingTools && session.meetingState.presentation != null
+                            ? MeetingPresentation(session: session)
+                            : _Stage(
+                                spotlight: spotlight,
+                                showScreen: presenter != null,
+                                duo: duo,
+                                gallery: gallery,
+                                onTap: (p) => setState(() => _pinned = _pinned == p.id ? null : p.id),
+                                pinnedId: _pinned,
+                              ),
+                      ),
+                      if (_toolsOpen && MediaQuery.sizeOf(context).width >= 1000)
+                        SizedBox(
+                          width: 370,
+                          child: MeetingToolsPanel(session: session, onClose: () => setState(() => _toolsOpen = false)),
                         ),
+                    ],
+                  ),
                 ),
-                _Controls(session: session, onError: _run),
+                _Controls(session: session, onError: _run, onShare: _share),
               ],
             ),
           ),
@@ -539,9 +695,10 @@ class ParticipantTile extends StatelessWidget {
 }
 
 class _Controls extends StatelessWidget {
-  const _Controls({required this.session, required this.onError});
+  const _Controls({required this.session, required this.onError, required this.onShare});
 
   final RtcSession session;
+  final VoidCallback onShare;
   final Future<void> Function(Future<void> Function()) onError;
 
   @override
@@ -580,10 +737,73 @@ class _Controls extends StatelessWidget {
             _RoundButton(
               icon: session.screenShareEnabled ? Icons.stop_screen_share_outlined : Icons.screen_share_outlined,
               label: MeetingStrings.screen,
-              onPressed: active
-                  ? () => onError(session.screenShareEnabled ? session.stopScreenShare : session.startScreenShare)
+              onPressed: active ? onShare : null,
+            ),
+          if (session.isHost && session.supportsCaptions)
+            _RoundButton(
+              icon: Icons.closed_caption_outlined,
+              label: ['starting', 'running'].contains(session.captionsState['status'])
+                  ? 'Transkriptni to‘xtatish'
+                  : 'Jonli transkript',
+              onPressed: active && session.captionsState['status'] != 'stopping'
+                  ? () => onError(
+                      ['starting', 'running'].contains(session.captionsState['status'])
+                          ? session.stopCaptions
+                          : session.startCaptions,
+                    )
                   : null,
             ),
+          if (session.isHost && session.supportsRecording)
+            _RoundButton(
+              icon: session.recordingState?.isActive == true ? Icons.stop_circle_outlined : Icons.fiber_manual_record,
+              label: session.recordingState?.isActive == true ? 'Yozuvni to‘xtatish' : 'Yozib olish',
+              onPressed: active && session.recordingState?.isProcessing != true
+                  ? () => onError(
+                      session.recordingState?.isActive == true ? session.stopRecording : session.startRecording,
+                    )
+                  : null,
+            ),
+          if (session.supportsMeetingTools) ...[
+            PopupMenuButton<String>(
+              tooltip: 'Reaksiya',
+              icon: const Icon(Icons.emoji_emotions_outlined, color: Colors.white),
+              onSelected: (value) => onError(() async {
+                await session.meetingAction(
+                  value == 'understood' || value == 'confused'
+                      ? {'type': 'feedback.set', 'value': value}
+                      : {'type': 'reaction.send', 'reaction': value},
+                );
+              }),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'thumbs_up', child: Text('👍 Ma’qullash')),
+                PopupMenuItem(value: 'clap', child: Text('👏 Qarsak')),
+                PopupMenuItem(value: 'heart', child: Text('❤️ Rahmat')),
+                PopupMenuItem(value: 'understood', child: Text('Tushundim')),
+                PopupMenuItem(value: 'confused', child: Text('Tushunmadim')),
+              ],
+            ),
+            _RoundButton(
+              icon: Icons.draw_outlined,
+              label: 'Umumiy doska',
+              onPressed: active
+                  ? () => onError(() async {
+                      await session.meetingAction({'type': 'board.open'});
+                    })
+                  : null,
+            ),
+            _RoundButton(
+              icon: Icons.front_hand_outlined,
+              label: 'Qo‘l ko‘tarish / tushirish',
+              onPressed: active
+                  ? () => onError(() async {
+                      final raised = session.meetingState
+                          .items('hands')
+                          .any((h) => h['participant_id'] == session.localParticipant?.id);
+                      await session.meetingAction({'type': 'hand.set', 'raised': !raised});
+                    })
+                  : null,
+            ),
+          ],
           _RoundButton(
             icon: Icons.call_end,
             label: MeetingStrings.leave,

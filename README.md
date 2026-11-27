@@ -111,3 +111,18 @@ kerak emas. Tafsilot: [tarmoqqa moslashish](docs/ARCHITECTURE.md#simulcast-va-ta
 Bajarildi: birinchi bosqich (server, SDK, umumiy UI, ikki ilova, ikki qurilmali haqiqiy audio-video, reconnect, tozalash, simulcast, faol gapiruvchi, ekran ulashish API’si desktop uchun).
 
 Hali bajarilmagan: yozib olish va shifrlangan fayl saqlash (keyingi bosqich, dizayn — ARCHITECTURE.md); TURN server (alohida coturn kerak); iOS ekran ulashish (Broadcast Extension); Android ekran ulashish foreground service; Android/Windows/iOS qurilmada sinov; serverlararo kaskad; parallel egress (bitta xona > 1 yadro).
+
+## Workplace meeting tools
+
+Both apps share the workplace UI: desktop window/display selection and safe source
+switching, presentation pause, a drawing canvas (pen, marker, shapes, text,
+eraser, undo/redo, laser, PNG), whiteboard pages and images. Meeting side panels
+include agenda/timer, shared notes, decisions, assigned tasks, hands, reactions,
+polls and Q&A. Hosts can grant drawing, offer presentation, admit/reject guests,
+lock the room and mute participants.
+
+Optional encrypted archives, synchronized recording playback, live captions,
+recording transcription, reviewed summary drafts and reviewed Jira export are
+configured server-side. See [the workplace guide](docs/WORK_MEETING_TOOLS.md) for
+setup, API scope, limits and platform verification. Provider keys never enter
+Flutter builds. These services are disabled when their configuration is absent.

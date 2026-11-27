@@ -57,6 +57,7 @@ class _MeetAppState extends State<MeetApp> {
       builder: (context, _) => _session.isActive
           ? MeetingView(session: _session)
           : Scaffold(
+              appBar:_session.meetingState.instanceId==null?null:AppBar(title:const Text('Ecochain Meet'),actions:[Builder(builder:(context)=>TextButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>MeetingResults(session:_session))),icon:const Icon(Icons.assignment_outlined),label:const Text('Uchrashuv natijalari')))]),
               body: SafeArea(
                 child: JoinPanel(
                   onJoin: _join,

@@ -107,10 +107,22 @@ listen = [{ bind_ip = "127.0.0.1" }]
     .unwrap();
     let (packets_tx, _) = mpsc::channel(100);
     Room {
+        collaboration: Default::default(),
+        persistence: Default::default(),
+        lobby: Default::default(),
+        recording: None,
+        recording_state: Value::Null,
+        recording_layers: Default::default(),
+        captions: None,
+        captions_state: Value::Null,
+        members: Default::default(),
+        commands: mpsc::channel(1).0,
         test_estimates: HashMap::new(),
         id: "adaptation".into(),
         max_participants: 25,
         services: RoomServices {
+            vault: None,
+            provider_slots: Arc::new(tokio::sync::Semaphore::new(8)),
             config,
             metrics,
             sockets,

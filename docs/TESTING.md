@@ -405,3 +405,32 @@ Faqat LAN, `development.toml` dev kalitlari bilan — internetga ochmang.
 | iOS qurilma | ❌ sinalmagan | ❌ | Imzo (team) talab qilinadi; ekran ulashish uchun Broadcast Extension hali yo‘q |
 | Android | ❌ build qilinmagan | ❌ | Manifest ruxsatlari qo‘shilgan; ekran ulashish uchun MediaProjection foreground service ilova tomonidan qo‘shilishi kerak |
 | Windows | ❌ build qilinmagan (Mac’da imkonsiz) | ❌ | |
+
+## Workplace instruments — 2026-11-27
+
+Added server tests: `collaboration`, `host_tools`, `storage`, `archive`,
+`job_recovery`, `provider_speech`, `provider_jira`, `provider_jobs`, `recording`,
+`captions`. Run `cargo test`, then the FFmpeg-backed cases explicitly:
+
+```sh
+cargo test --test recording -- --ignored
+cargo test --test captions -- --include-ignored
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
+```
+
+`provider_jobs` uses real local HTTP mock servers and encrypted archives to verify
+management scope, generated-draft isolation, explicit revision-bound summary
+confirmation, stale preview rejection, concurrent submit and restart/uncertain Jira
+reconciliation. Archive tests verify encrypted cross-chunk ranges, suffixes, 416,
+one-use concurrent handoff redemption, expiry and scoped cookies. No live Jira or
+STT account is used. Restart recovery never replays a Jira create.
+
+Run `flutter test` and `flutter analyze` in each shared package, and analyze/build
+both applications after `flutter pub get` to regenerate native plugins. Source
+picker selection, capture rollback/leave cancellation, admission without device
+capture, immutable workspace patches, canvas, SRT and separate archive-management
+credentials have regression coverage. Native macOS debug builds were checked;
+other native platforms and real multi-device screen/A/V acceptance remain as in
+the platform table. A localhost browser fixture checked the synchronized player’s
+board/text, controls and speaker subtitles; this is not a real-device A/V sync test.
