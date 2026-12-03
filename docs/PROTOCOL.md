@@ -198,6 +198,9 @@ Archive HTTP endpoints (bearer `archive_read`, admitted occurrence membership):
 - `GET /v1/archives/{instance}`: workspace, members, provider capabilities and jobs.
 - `GET /v1/archives/{instance}/files/{file}`: authenticated image/recording, supports
   one byte Range including suffix requests; invalid ranges return 416.
+  `?download=1` adds `Content-Disposition: attachment`. A ready recording job carries
+  `video_file_id`: one composed 1280x720 H.264/AAC MP4 (screen stage + camera tiles +
+  mixed audio, without board annotations); it is omitted if composition fails.
 - `POST .../images`: binary PNG/JPEG ≤5 MiB, requires **live** JWT + drawing rights.
 - `POST .../playback-link {recording_id}`: one-use 60-second handoff URL; fragment
   contains a nonce, never a long-lived JWT. Player exchanges nonce at

@@ -124,7 +124,9 @@ class RtcArchiveClient {
   }
 
   /// Creates a one-use browser handoff; archive credentials never appear in its URL.
-  Future<Uri> playbackLink(String recordingId) async {
+  ///
+  /// With [download], the player saves the composed meeting MP4 as soon as it opens.
+  Future<Uri> playbackLink(String recordingId, {bool download = false}) async {
     final response = await http
         .post(
           Uri.parse('$_base/playback-link'),
@@ -135,7 +137,8 @@ class RtcArchiveClient {
     _check(response);
     final uri = _base.resolve((jsonDecode(response.body) as Map)['url'] as String);
     if (uri.origin != _base.origin) throw const RtcException(RtcErrorCode.forbidden, 'invalid playback origin');
-    return uri;
+    if (!download) return uri;
+    return uri.replace(queryParameters: {...uri.queryParameters, 'download': '1'});
   }
 
   void _check(http.Response response) {

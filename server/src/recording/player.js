@@ -158,8 +158,13 @@
     const response=await get(fileUrl(job.events_file_id));if(Number(response.headers.get('content-length'))>70*1024*1024)throw new Error('Chizmalar tarixi juda katta.');
     events=(await response.text()).split('\n').filter(line=>line.trim()).map(line=>JSON.parse(line));
     if(!events.length||!events[0].state)throw new Error('Yozuvning boshlang‘ich holati topilmadi.');
-    for(const item of [{file_id:job.audio_file_id,label:'Umumiy audio',extension:'m4a'},...(job.tracks||[]).map((track,index)=>({file_id:track.file_id,label:`${track.name||'Ishtirokchi'} · ${track.source==='screen'?'ekran':'kamera'} · ${timeLabel(track.start_ms)}`,extension:`${index}.mp4`}))]){
-      const link=document.createElement('a');link.href=fileUrl(item.file_id);link.download=`meeting-${item.extension}`;link.textContent=item.label;$('downloads').append(link);
+    const downloads=[...(job.video_file_id?[{file_id:job.video_file_id,label:'Butun uchrashuv (MP4)',extension:'mp4'}]:[]),{file_id:job.audio_file_id,label:'Umumiy audio',extension:'m4a'},...(job.tracks||[]).map((track,index)=>({file_id:track.file_id,label:`${track.name||'Ishtirokchi'} · ${track.source==='screen'?'ekran':'kamera'} · ${timeLabel(track.start_ms)}`,extension:`${index}.mp4`}))];
+    for(const item of downloads){
+      const link=document.createElement('a');link.href=`${fileUrl(item.file_id)}?download=1`;link.download=item.extension==='mp4'?'meeting.mp4':`meeting-${item.extension}`;link.textContent=item.label;$('downloads').append(link);
+    }
+    if(new URLSearchParams(location.search).get('download')==='1'){
+      $('downloads').parentElement.open=true;
+      if(job.video_file_id){$('downloads').firstElementChild.click();$('status').textContent='Yuklab olish boshlandi';}
     }
     clock.src=fileUrl(job.audio_file_id);$('status').textContent='Uchrashuv yozuvi';$('message').textContent='Ijroni boshlash uchun Play tugmasini bosing.';
     clock.addEventListener('timeupdate',draw);clock.addEventListener('seeking',draw);clock.addEventListener('pause',draw);clock.addEventListener('loadedmetadata',draw);
