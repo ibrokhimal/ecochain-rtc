@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'meet_design.dart';
 import 'artifact_export.dart';
 
 /// The fitted video rectangle, excluding letterbox bars.
@@ -78,6 +79,11 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
   Color _color = const Color(0xfff6c945);
   double _width = .004;
   List<Offset> _points = [];
+
+  /// Objects sent to the server but not yet in [CollaborationCanvas.state].
+  /// Drawn locally so a finished stroke stays on screen until its echo
+  /// arrives instead of vanishing for a round trip.
+  final List<Map<String, dynamic>> _pending = [];
   bool _busy = false;
   final _images = <String, ui.Image>{};
   final _loadingImages = <String>{};
@@ -125,12 +131,17 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
     super.didUpdateWidget(old);
     if (old.state.presentationId != widget.state.presentationId || old.state.page != widget.state.page) {
       _points = [];
+      _pending.clear();
       _redo.clear();
       _history.clear();
       _pointerData.clear();
       _transform.value = Matrix4.identity();
     }
     if (!_canDraw) _points = [];
+    if (_pending.isNotEmpty) {
+      final confirmed = {for (final o in widget.state.objects) o['id']};
+      _pending.removeWhere((o) => confirmed.contains(o['id']));
+    }
     _loadImages();
   }
 
@@ -193,9 +204,11 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
     }
   }
 
-  Future<bool> _run(Map<String, dynamic> action) async {
-    if (_busy) return false;
-    setState(() => _busy = true);
+  /// Sends [action]. Exclusive actions are dropped while another one runs;
+  /// new objects are not, so quick strokes are never lost.
+  Future<bool> _run(Map<String, dynamic> action, {bool exclusive = true}) async {
+    if (exclusive && _busy) return false;
+    if (exclusive) setState(() => _busy = true);
     try {
       await widget.onAction(action);
       return true;
@@ -207,7 +220,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
       }
       return false;
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (exclusive && mounted) setState(() => _busy = false);
     }
   }
 
@@ -315,14 +328,23 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
     final points = List<Offset>.of(_points);
     setState(() => _points = []);
     if (_canDraw) {
-      _addObject(_object(points));
+      unawaited(_addObject(_object(points)));
     }
   }
 
   Future<void> _addObject(Map<String, dynamic> object) async {
-    if (await _run({'type': 'object.add', 'presentation_id': widget.state.presentationId, 'object': object})) {
+    setState(() => _pending.add(object));
+    final added = await _run({
+      'type': 'object.add',
+      'presentation_id': widget.state.presentationId,
+      'object': object,
+    }, exclusive: false);
+    if (!mounted) return;
+    if (added) {
       _history.add((type: 'object.remove', id: object['id'] as String));
       _redo.clear();
+    } else {
+      setState(() => _pending.remove(object));
     }
   }
 
@@ -395,7 +417,10 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
     onPressed: action,
     isSelected: selected,
     style: selected
-        ? IconButton.styleFrom(backgroundColor: const Color(0xff14796e), foregroundColor: Colors.white)
+        ? IconButton.styleFrom(
+            backgroundColor: MeetColors.of(context).accent,
+            foregroundColor: MeetColors.of(context).onAccent,
+          )
         : null,
     icon: Icon(icon, size: 20),
   );
@@ -407,7 +432,10 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
       children: [
         if (state.presentation != null)
           Container(
-            color: const Color(0xff202a30),
+            decoration: BoxDecoration(
+              color: MeetColors.of(context).surfaceAlt,
+              border: Border(bottom: BorderSide(color: MeetColors.of(context).divider)),
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -494,7 +522,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
                     Icons.chevron_left,
                     state.page > 0 ? () => _run({'type': 'board.page', 'page': state.page - 1}) : null,
                   ),
-                  Text('${state.page + 1}', style: const TextStyle(color: Colors.white70)),
+                  Text('${state.page + 1}', style: MeetText.of(context).label),
                   _button(
                     'Keyingi sahifa',
                     Icons.chevron_right,
@@ -506,11 +534,9 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
           ),
         Expanded(
           child: state.paused
-              ? const ColoredBox(
-                  color: Color(0xff182127),
-                  child: Center(
-                    child: Text('Taqdimot vaqtincha to‘xtatildi', style: TextStyle(color: Colors.white70)),
-                  ),
+              ? ColoredBox(
+                  color: MeetColors.of(context).background,
+                  child: Center(child: Text('Taqdimot vaqtincha to‘xtatildi', style: MeetText.of(context).secondary)),
                 )
               : LayoutBuilder(
                   builder: (context, c) {
@@ -561,7 +587,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
                                       },
                                 child: CustomPaint(
                                   painter: _AnnotationPainter(
-                                    state.visibleObjects,
+                                    [...state.visibleObjects, ..._pending],
                                     _points,
                                     draft,
                                     _pointerData,

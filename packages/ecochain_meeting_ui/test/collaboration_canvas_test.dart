@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ecochain_rtc/ecochain_rtc.dart';
@@ -37,5 +39,52 @@ void main() {
     );
     expect(find.text('sensitive frame'), findsNothing);
     expect(find.text('Taqdimot vaqtincha to‘xtatildi'), findsOneWidget);
+  });
+
+  testWidgets('a finished stroke stays visible until the server confirms it', (tester) async {
+    RtcMeetingState board(List<Map<String, dynamic>> objects) => RtcMeetingState.fromJson({
+      'instance_id': 'a',
+      'revision': 1,
+      'presentation': {'id': 'p', 'presenter_id': 'me', 'paused': false, 'kind': 'board', 'page': 0},
+      'objects': objects,
+    });
+    final sent = <Map<String, dynamic>>[];
+    final reply = Completer<void>();
+    Widget canvas(RtcMeetingState state) => MaterialApp(
+      home: Scaffold(
+        body: CollaborationCanvas(
+          state: state,
+          participantId: 'me',
+          isHost: false,
+          onAction: (a) {
+            sent.add(a);
+            return reply.future;
+          },
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    List<dynamic> painted() => [
+      for (final w in tester.widgetList<CustomPaint>(find.byType(CustomPaint)))
+        if (w.painter.runtimeType.toString() == '_AnnotationPainter') ...(w.painter! as dynamic).objects as List,
+    ];
+
+    await tester.pumpWidget(canvas(board(const [])));
+    await tester.tap(find.byTooltip('Qalam'));
+    await tester.pump();
+    final area = tester.getRect(find.byType(CollaborationCanvas));
+    await tester.dragFrom(area.center, const Offset(80, 40));
+    await tester.pump();
+
+    // Released, the server has not answered yet: the stroke is still drawn.
+    final add = sent.singleWhere((a) => a['type'] == 'object.add');
+    expect(painted(), hasLength(1));
+
+    // The echo arrives: drawn once, from the server state.
+    final object = {...add['object'] as Map<String, dynamic>, 'presentation_id': 'p', 'page': 0};
+    await tester.pumpWidget(canvas(board([object])));
+    reply.complete();
+    await tester.pump();
+    expect(painted(), hasLength(1));
   });
 }

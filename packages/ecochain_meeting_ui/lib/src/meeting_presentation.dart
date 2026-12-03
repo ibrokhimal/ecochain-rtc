@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'meet_design.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'collaboration_canvas.dart';
@@ -30,30 +31,33 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
       return Column(
         children: [
           Container(
-            color: const Color(0xff182127),
-            padding: const EdgeInsets.only(left: 16),
+            height: 48,
+            color: MeetColors.of(context).surface,
+            padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
             child: Row(
               children: [
                 Icon(
-                  state.isBoard ? Icons.draw_outlined : Icons.screen_share_outlined,
-                  color: Colors.tealAccent,
+                  state.isBoard ? MeetIcons.board : MeetIcons.presentation,
+                  color: MeetColors.of(context).accent,
                   size: 18,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     '${state.isBoard ? 'Umumiy doska' : 'Taqdimot'} · ${presenter?.name ?? ''}',
-                    style: const TextStyle(color: Colors.white70),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MeetText.of(context).label,
                   ),
                 ),
                 if (!widget.fullscreen)
                   IconButton(
                     tooltip: 'To‘liq ekran',
-                    icon: const Icon(Icons.fullscreen, color: Colors.white70),
+                    icon: Icon(MeetIcons.fullscreen, size: 18, color: MeetColors.of(context).textSecondary),
                     onPressed: () => showDialog<void>(
                       context: context,
                       builder: (context) => Dialog.fullscreen(
-                        backgroundColor: const Color(0xff101418),
+                        backgroundColor: MeetColors.of(context).background,
                         child: SafeArea(
                           child: Column(
                             children: [
@@ -62,7 +66,11 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                                 child: IconButton(
                                   tooltip: 'Yopish',
                                   onPressed: () => Navigator.pop(context),
-                                  icon: const Icon(Icons.fullscreen_exit, color: Colors.white),
+                                  icon: Icon(
+                                    MeetIcons.exitFullscreen,
+                                    size: 20,
+                                    color: MeetColors.of(context).textPrimary,
+                                  ),
                                 ),
                               ),
                               Expanded(child: MeetingPresentation(session: session, fullscreen: true)),
@@ -75,7 +83,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                 if (state.presenterId == session.localParticipant?.id || session.isHost)
                   IconButton(
                     tooltip: 'Taqdimotni yopish',
-                    icon: const Icon(Icons.close, color: Colors.white70),
+                    icon: Icon(MeetIcons.close, size: 18, color: MeetColors.of(context).textSecondary),
                     onPressed: () async {
                       try {
                         if (!state.isBoard && session.screenShareEnabled) {
@@ -138,8 +146,8 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                       onVideoSizeChanged: (size) {
                         if (mounted && size != _videoSize) setState(() => _videoSize = size);
                       },
-                      placeholder: const Center(
-                        child: Text('Ekran tasviri kutilmoqda…', style: TextStyle(color: Colors.white70)),
+                      placeholder: Center(
+                        child: Text('Ekran tasviri kutilmoqda…', style: MeetText.of(context).secondary),
                       ),
                     ),
             ),

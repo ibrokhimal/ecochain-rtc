@@ -5,13 +5,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'keep_awake.dart';
+import 'meet_design.dart';
 import 'screen_source_picker.dart';
 import 'meeting_presentation.dart';
 import 'meeting_tools_panel.dart';
 import 'strings.dart';
 import 'tile_layout.dart';
 
-/// The in-call screen: gallery, status banner and controls.
+/// The in-call screen: top bar, stage (gallery / spotlight / presentation)
+/// and the control dock. Drawn with the Messenger design system in its dark
+/// variant, whatever the app theme is.
 ///
 /// The view never owns the session. Popping the route that shows it (for
 /// example to go back to a chat) leaves the call running; only the leave
@@ -28,7 +31,7 @@ import 'tile_layout.dart';
 ///   builder: (_) => MeetingView(session: controller.session, onMinimize: Navigator.of(context).pop),
 /// ));
 /// ```
-class MeetingView extends StatefulWidget {
+class MeetingView extends StatelessWidget {
   /// Creates the view.
   const MeetingView({super.key, required this.session, this.onMinimize, this.title = 'Ecochain Meet'});
 
@@ -38,30 +41,48 @@ class MeetingView extends StatefulWidget {
   /// Called by the minimize button; hidden when `null`.
   final VoidCallback? onMinimize;
 
-  /// App bar title.
+  /// Top bar title.
   final String title;
 
   @override
-  State<MeetingView> createState() => _MeetingViewState();
+  Widget build(BuildContext context) => Theme(
+    data: meetingTheme(brightness: Brightness.dark),
+    child: _MeetingScreen(session: session, onMinimize: onMinimize, title: title),
+  );
 }
 
-class _MeetingViewState extends State<MeetingView> {
+class _MeetingScreen extends StatefulWidget {
+  const _MeetingScreen({required this.session, required this.onMinimize, required this.title});
+
+  final RtcSession session;
+  final VoidCallback? onMinimize;
+  final String title;
+
+  @override
+  State<_MeetingScreen> createState() => _MeetingScreenState();
+}
+
+class _MeetingScreenState extends State<_MeetingScreen> {
   String? _pinned;
   String? _notice;
   bool _toolsOpen = false;
+  DateTime? _since;
   StreamSubscription<RtcEvent>? _events;
 
   final _keepAwake = KeepAwake();
 
   RtcSession get _session => widget.session;
 
-  void _updateKeepAwake() => _keepAwake.set(_session.isActive);
+  void _onSession() {
+    _keepAwake.set(_session.isActive);
+    if (_session.connectionState == RtcConnectionState.connected) _since ??= DateTime.now();
+  }
 
   @override
   void initState() {
     super.initState();
-    _session.addListener(_updateKeepAwake);
-    _updateKeepAwake();
+    _session.addListener(_onSession);
+    _onSession();
     _events = _session.events.listen((event) {
       if (event is RtcParticipantJoined && mounted) {
         _showNotice('${event.participant.name} qo‘shildi');
@@ -81,7 +102,7 @@ class _MeetingViewState extends State<MeetingView> {
 
   @override
   void dispose() {
-    _session.removeListener(_updateKeepAwake);
+    _session.removeListener(_onSession);
     _keepAwake.set(false);
     unawaited(_events?.cancel());
     super.dispose();
@@ -102,20 +123,24 @@ class _MeetingViewState extends State<MeetingView> {
     }
   }
 
+  bool get _wide => MediaQuery.sizeOf(context).width >= 1000;
+
   void _tools() {
-    if (MediaQuery.sizeOf(context).width < 1000) {
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: const Color(0xff182127),
-        builder: (context) => SizedBox(
-          height: MediaQuery.sizeOf(context).height * .85,
-          child: MeetingToolsPanel(session: _session, onClose: () => Navigator.pop(context)),
-        ),
-      );
-    } else {
+    if (_wide) {
       setState(() => _toolsOpen = !_toolsOpen);
+      return;
     }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: false,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(MeetShapes.lg))),
+      builder: (context) => SizedBox(
+        height: MediaQuery.sizeOf(context).height * .85,
+        child: MeetingToolsPanel(session: _session, onClose: () => Navigator.pop(context)),
+      ),
+    );
   }
 
   Future<void> _share() async {
@@ -124,20 +149,16 @@ class _MeetingViewState extends State<MeetingView> {
         context: context,
         builder: (context) => SimpleDialog(
           title: const Text('Ekran ulashish'),
+          contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
           children: [
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, 'switch'),
-              child: const Text('Boshqa oyna yoki monitor'),
-            ),
+            _DialogOption(icon: MeetIcons.share, label: 'Boshqa oyna yoki monitor', value: 'switch'),
             if (_session.supportsMeetingTools)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, 'pause'),
-                child: Text(_session.meetingState.paused ? 'Davom etish' : 'Vaqtincha yashirish'),
+              _DialogOption(
+                icon: _session.meetingState.paused ? MeetIcons.playSmall : MeetIcons.hourglass,
+                label: _session.meetingState.paused ? 'Davom etish' : 'Vaqtincha yashirish',
+                value: 'pause',
               ),
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, 'stop'),
-              child: const Text('Ulashishni to‘xtatish'),
-            ),
+            _DialogOption(icon: MeetIcons.stopShare, label: 'Ulashishni to‘xtatish', value: 'stop', danger: true),
           ],
         ),
       );
@@ -158,6 +179,7 @@ class _MeetingViewState extends State<MeetingView> {
 
   @override
   Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
     return ListenableBuilder(
       listenable: _session,
       builder: (context, _) {
@@ -173,140 +195,105 @@ class _MeetingViewState extends State<MeetingView> {
           for (final p in participants)
             if (p.id != spotlight?.id || presenter != null) p,
         ];
+        final hands = session.supportsMeetingTools
+            ? {for (final h in session.meetingState.items('hands')) h['participant_id'] as String?}
+            : const <String?>{};
         _reportLayout(gallery, spotlight);
+        final offered =
+            session.localParticipant != null &&
+            (session.meetingState.data['presentation_offer'] as Map?)?['participant_id'] ==
+                session.localParticipant?.id;
+        final sidePanel = _toolsOpen && _wide;
+
+        final Widget content;
+        if (session.connectionState == RtcConnectionState.disconnected) {
+          content = _StageMessage(
+            icon: MeetIcons.ended,
+            title: MeetingStrings.reason(session.disconnectReason),
+            tone: c.textSecondary,
+          );
+        } else if (session.waitingForAdmission) {
+          content = const _StageMessage(
+            icon: MeetIcons.hourglass,
+            title: 'Mezbon ruxsati kutilmoqda…',
+            subtitle: 'Hozircha mikrofon va kamera ulashilmayapti.',
+            loading: true,
+          );
+        } else if (session.supportsMeetingTools && session.meetingState.presentation != null) {
+          content = Padding(
+            padding: const EdgeInsets.all(12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(MeetShapes.lg),
+              child: MeetingPresentation(session: session),
+            ),
+          );
+        } else {
+          content = _Stage(
+            spotlight: spotlight,
+            showScreen: presenter != null,
+            duo: duo,
+            gallery: gallery,
+            hands: hands,
+            onTap: (p) => setState(() => _pinned = _pinned == p.id ? null : p.id),
+            pinnedId: _pinned,
+          );
+        }
+
         return Scaffold(
-          backgroundColor: const Color(0xff101418),
-          appBar: AppBar(
-            backgroundColor: const Color(0xff101418),
-            foregroundColor: Colors.white,
-            leading: widget.onMinimize == null
-                ? null
-                : IconButton(
-                    tooltip: 'Chatga qaytish',
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: widget.onMinimize,
-                  ),
-            title: Text(widget.title),
-            actions: [
-              if (session.recordingState?.isActive == true || session.recordingState?.isProcessing == true)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Center(
-                    child: Text(
-                      session.recordingState?.isProcessing == true ? 'Yozuv tayyorlanmoqda' : '● Yozilmoqda',
-                      style: TextStyle(
-                        color: session.recordingState?.isProcessing == true ? Colors.amber : Colors.redAccent,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-              if (session.supportsMeetingTools)
-                IconButton(
-                  tooltip: 'Uchrashuv vositalari',
-                  onPressed: _tools,
-                  icon: const Icon(Icons.view_sidebar_outlined),
-                ),
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('${participants.length} ${MeetingStrings.participants.toLowerCase()}'),
-                ),
-              ),
-            ],
-          ),
+          backgroundColor: c.background,
           body: SafeArea(
             child: Column(
               children: [
-                _StatusBanner(session: session, notice: _notice),
-                if (session.supportsCaptions && session.captionsState['status'] != null)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    color: const Color(0xff202b30),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(switch (session.captionsState['status']) {
-                          'starting' => 'Transkript boshlanmoqda…',
-                          'running' => '● Jonli transkript',
-                          'stopping' => 'Transkript yakunlanmoqda…',
-                          'failed' => 'Transkriptni tayyorlab bo‘lmadi',
-                          _ => 'Transkript saqlandi',
-                        }, style: const TextStyle(color: Colors.tealAccent, fontSize: 12)),
-                        for (final row in session.captionSegments.reversed.take(2).toList().reversed)
-                          Text(
-                            '${row['name']}: ${row['text']}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                      ],
-                    ),
-                  ),
-                if ((session.meetingState.data['presentation_offer'] as Map?)?['participant_id'] ==
-                        session.localParticipant?.id &&
-                    session.localParticipant != null)
-                  MaterialBanner(
-                    content: const Text('Sizga taqdimot qilish taklif qilindi.'),
-                    actions: [
-                      TextButton(onPressed: _share, child: const Text('Manbani tanlash')),
-                      TextButton(
-                        onPressed: () => _run(() async {
-                          await session.meetingAction({'type': 'presentation.decline'});
-                        }),
-                        child: const Text('Rad etish'),
-                      ),
-                    ],
-                  ),
+                _TopBar(
+                  title: widget.title,
+                  session: session,
+                  since: _since,
+                  onMinimize: widget.onMinimize,
+                  toolsOpen: sidePanel,
+                  onTools: session.supportsMeetingTools ? _tools : null,
+                ),
                 Expanded(
                   child: Row(
                     children: [
                       Expanded(
-                        child: session.connectionState == RtcConnectionState.disconnected
-                            ? Center(
-                                child: Text(
-                                  MeetingStrings.reason(session.disconnectReason),
-                                  style: const TextStyle(color: Colors.white70, fontSize: 16),
-                                  textAlign: TextAlign.center,
-                                ),
-                              )
-                            : session.waitingForAdmission
-                            ? const Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    CircularProgressIndicator(),
-                                    SizedBox(height: 20),
-                                    Text('Mezbon ruxsati kutilmoqda…', style: TextStyle(color: Colors.white)),
-                                    SizedBox(height: 8),
-                                    Text(
-                                      'Hozircha mikrofon va kamera ulashilmayapti.',
-                                      style: TextStyle(color: Colors.white54),
+                        child: Stack(
+                          children: [
+                            Positioned.fill(child: content),
+                            if (session.supportsCaptions && session.captionsState['status'] != null)
+                              Positioned(left: 16, right: 16, bottom: 12, child: _Captions(session: session)),
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              top: 12,
+                              child: Column(
+                                children: [
+                                  _StatusToast(session: session, notice: _notice),
+                                  if (offered)
+                                    _OfferCard(
+                                      onAccept: _share,
+                                      onDecline: () => _run(() async {
+                                        await session.meetingAction({'type': 'presentation.decline'});
+                                      }),
                                     ),
-                                  ],
-                                ),
-                              )
-                            : session.supportsMeetingTools && session.meetingState.presentation != null
-                            ? MeetingPresentation(session: session)
-                            : _Stage(
-                                spotlight: spotlight,
-                                showScreen: presenter != null,
-                                duo: duo,
-                                gallery: gallery,
-                                onTap: (p) => setState(() => _pinned = _pinned == p.id ? null : p.id),
-                                pinnedId: _pinned,
+                                ],
                               ),
+                            ),
+                          ],
+                        ),
                       ),
-                      if (_toolsOpen && MediaQuery.sizeOf(context).width >= 1000)
-                        SizedBox(
-                          width: 370,
+                      if (sidePanel)
+                        Container(
+                          width: 360,
+                          decoration: BoxDecoration(
+                            color: c.surface,
+                            border: Border(left: BorderSide(color: c.divider)),
+                          ),
                           child: MeetingToolsPanel(session: session, onClose: () => setState(() => _toolsOpen = false)),
                         ),
                     ],
                   ),
                 ),
-                _Controls(session: session, onError: _run, onShare: _share),
+                _Controls(session: session, onError: _run, onShare: _share, hands: hands),
               ],
             ),
           ),
@@ -330,46 +317,438 @@ class _MeetingViewState extends State<MeetingView> {
   }
 }
 
-class _StatusBanner extends StatelessWidget {
-  const _StatusBanner({required this.session, required this.notice});
+// ─── Top bar ────────────────────────────────────────────────────────────────
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.title,
+    required this.session,
+    required this.since,
+    required this.onMinimize,
+    required this.toolsOpen,
+    required this.onTools,
+  });
+
+  final String title;
+  final RtcSession session;
+  final DateTime? since;
+  final VoidCallback? onMinimize;
+  final bool toolsOpen;
+  final VoidCallback? onTools;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
+    final text = MeetText(c);
+    final recording = session.recordingState;
+    final count = session.participants.length;
+    final compact = MediaQuery.sizeOf(context).width < 560;
+    return Container(
+      height: 60,
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border(bottom: BorderSide(color: c.divider)),
+      ),
+      padding: EdgeInsetsDirectional.only(start: onMinimize == null ? 16 : 4, end: 8),
+      child: Row(
+        children: [
+          if (onMinimize != null) ...[
+            _BarButton(icon: MeetIcons.back, tooltip: 'Chatga qaytish', onPressed: onMinimize),
+            const SizedBox(width: 4),
+          ],
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.title),
+                const SizedBox(height: 1),
+                Row(
+                  children: [
+                    if (since != null && session.connectionState == RtcConnectionState.connected) ...[
+                      _Elapsed(
+                        since: since!,
+                        style: text.caption.copyWith(fontFeatures: _tabular),
+                      ),
+                      Text('  ·  ', style: text.caption.copyWith(color: c.textTertiary)),
+                    ],
+                    Flexible(
+                      child: Text(
+                        '$count ${MeetingStrings.participants.toLowerCase()}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.caption,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (recording?.isProcessing == true)
+            MeetPill(
+              label: compact ? 'Yozuv' : 'Yozuv tayyorlanmoqda',
+              icon: MeetIcons.hourglass,
+              color: c.warning,
+              background: c.warning.withValues(alpha: .14),
+            )
+          else if (recording?.isActive == true)
+            MeetPill(
+              label: compact ? 'REC' : 'Yozilmoqda',
+              dot: true,
+              color: c.danger,
+              background: c.danger.withValues(alpha: .14),
+            ),
+          if (onTools != null) ...[
+            const SizedBox(width: 6),
+            _BarButton(
+              icon: MeetIcons.sidePanel,
+              tooltip: 'Uchrashuv vositalari',
+              onPressed: onTools,
+              active: toolsOpen,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+const _tabular = [FontFeature.tabularFigures()];
+
+/// Time since the call connected: 04:12, 1:04:12.
+class _Elapsed extends StatefulWidget {
+  const _Elapsed({required this.since, required this.style});
+
+  final DateTime since;
+  final TextStyle style;
+
+  @override
+  State<_Elapsed> createState() => _ElapsedState();
+}
+
+class _ElapsedState extends State<_Elapsed> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = DateTime.now().difference(widget.since);
+    String two(int v) => v.toString().padLeft(2, '0');
+    final mm = '${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
+    return Text(d.inHours > 0 ? '${d.inHours}:$mm' : mm, style: widget.style);
+  }
+}
+
+/// Round icon button of a bar, like Messenger's `AppIconButton`.
+class _BarButton extends StatelessWidget {
+  const _BarButton({required this.icon, required this.tooltip, required this.onPressed, this.active = false});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
+    final fg = active ? c.accent : c.textSecondary;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: active ? c.accentSoft : Colors.transparent,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          hoverColor: c.hover,
+          child: SizedBox.square(
+            dimension: 40,
+            child: Icon(icon, size: 20, color: onPressed == null ? fg.withValues(alpha: .4) : fg),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Stage overlays ─────────────────────────────────────────────────────────
+
+/// Connection problems and short notices, floating over the top of the stage.
+class _StatusToast extends StatelessWidget {
+  const _StatusToast({required this.session, required this.notice});
 
   final RtcSession session;
   final String? notice;
 
   @override
   Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
     final state = session.connectionState;
-    final (color, text) = switch (state) {
-      RtcConnectionState.connecting => (Colors.blueGrey, MeetingStrings.state(state)),
-      RtcConnectionState.reconnecting => (Colors.orange.shade800, MeetingStrings.state(state)),
-      RtcConnectionState.disconnected => (Colors.red.shade800, MeetingStrings.state(state)),
-      _ when session.sendingPaused => (Colors.orange.shade800, MeetingStrings.paused(session.sendPauseReasons.last)),
+    final busy = state == RtcConnectionState.reconnecting || state == RtcConnectionState.connecting;
+    final (Color? tone, IconData? icon, String? text) = switch (state) {
+      RtcConnectionState.connecting => (c.accent, null, MeetingStrings.state(state)),
+      RtcConnectionState.reconnecting => (c.warning, null, MeetingStrings.state(state)),
+      // The stage itself says why the meeting ended.
+      RtcConnectionState.disconnected => (null, null, null),
+      _ when session.sendingPaused => (
+        c.warning,
+        MeetIcons.warning,
+        MeetingStrings.paused(session.sendPauseReasons.last),
+      ),
       _ => switch (session.lastError) {
         // A device that failed to open is shown until the next successful
         // toggle, so a silently missing camera is never a mystery.
-        final error? when notice == null => (Colors.red.shade900, MeetingStrings.error(error.code)),
-        _ => (null, notice),
+        final error? when notice == null => (c.danger, MeetIcons.warning, MeetingStrings.error(error.code)),
+        _ => (null, null, notice),
       },
     };
-    if (text == null) return const SizedBox(height: 4);
-    return Container(
-      width: double.infinity,
-      color: color ?? const Color(0xff2a3138),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 180),
+      child: text == null
+          ? const SizedBox.shrink()
+          : ConstrainedBox(
+              key: ValueKey(text),
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Color.alphaBlend((tone ?? c.textPrimary).withValues(alpha: .14), c.surface),
+                  borderRadius: BorderRadius.circular(MeetShapes.md),
+                  border: Border.all(color: (tone ?? c.border).withValues(alpha: tone == null ? 1 : .45)),
+                  boxShadow: [BoxShadow(color: c.shadow, blurRadius: 16, offset: const Offset(0, 4))],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (busy)
+                      SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: tone))
+                    else if (icon != null)
+                      Icon(icon, size: 16, color: tone),
+                    if (busy || icon != null) const SizedBox(width: 10),
+                    Flexible(child: Text(text, style: MeetText(c).body)),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({required this.onAccept, required this.onDecline});
+
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(MeetShapes.lg),
+            border: Border.all(color: c.border),
+            boxShadow: [BoxShadow(color: c.shadow, blurRadius: 20, offset: const Offset(0, 6))],
+          ),
+          child: Row(
+            children: [
+              _IconBadge(icon: MeetIcons.presentation, color: c.accent, background: c.accentSoft),
+              const SizedBox(width: 12),
+              Expanded(child: Text('Sizga taqdimot qilish taklif qilindi.', style: MeetText(c).bodyStrong)),
+              const SizedBox(width: 8),
+              TextButton(onPressed: onDecline, child: const Text('Rad etish')),
+              const SizedBox(width: 4),
+              FilledButton(onPressed: onAccept, child: const Text('Manbani tanlash')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Captions extends StatelessWidget {
+  const _Captions({required this.session});
+
+  final RtcSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
+    final text = MeetText(c);
+    final status = session.captionsState['status'];
+    final live = status == 'running';
+    final rows = session.captionSegments.reversed.take(2).toList().reversed;
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: BoxDecoration(color: c.overlay, borderRadius: BorderRadius.circular(MeetShapes.md)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (live) ...[
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(color: c.danger, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                  ] else ...[
+                    Icon(MeetIcons.captions, size: 13, color: c.textSecondary),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(switch (status) {
+                    'starting' => 'Transkript boshlanmoqda…',
+                    'running' => 'Jonli transkript',
+                    'stopping' => 'Transkript yakunlanmoqda…',
+                    'failed' => 'Transkriptni tayyorlab bo‘lmadi',
+                    _ => 'Transkript saqlandi',
+                  }, style: text.micro.copyWith(color: c.textSecondary, letterSpacing: .3)),
+                ],
+              ),
+              for (final row in rows) ...[
+                const SizedBox(height: 4),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${row['name']}  ',
+                        style: text.bodyStrong.copyWith(color: MeetColors.avatarColor('${row['name']}')),
+                      ),
+                      TextSpan(
+                        text: '${row['text']}',
+                        style: text.body.copyWith(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Centered state of an empty stage (waiting room, ended meeting).
+class _StageMessage extends StatelessWidget {
+  const _StageMessage({required this.icon, required this.title, this.subtitle, this.loading = false, this.tone});
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final bool loading;
+  final Color? tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
+    final text = MeetText(c);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox.square(
+              dimension: 72,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  _IconBadge(icon: icon, color: tone ?? c.accent, background: c.surfaceAlt, size: 72, iconSize: 30),
+                  if (loading)
+                    SizedBox.square(dimension: 72, child: CircularProgressIndicator(strokeWidth: 2, color: c.accent)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(title, textAlign: TextAlign.center, style: text.subtitle),
+            if (subtitle != null) ...[
+              const SizedBox(height: 6),
+              Text(subtitle!, textAlign: TextAlign.center, style: text.secondary),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IconBadge extends StatelessWidget {
+  const _IconBadge({
+    required this.icon,
+    required this.color,
+    required this.background,
+    this.size = 36,
+    this.iconSize = 18,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final double size;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+    child: Icon(icon, size: iconSize, color: color),
+  );
+}
+
+class _DialogOption extends StatelessWidget {
+  const _DialogOption({required this.icon, required this.label, required this.value, this.danger = false});
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
+    return SimpleDialogOption(
+      onPressed: () => Navigator.pop(context, value),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          if (state == RtcConnectionState.reconnecting || state == RtcConnectionState.connecting) ...[
-            const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Text(text, style: const TextStyle(color: Colors.white)),
-          ),
+          Icon(icon, size: 18, color: danger ? c.danger : c.textSecondary),
+          const SizedBox(width: 14),
+          Text(label, style: MeetText(c).body.copyWith(color: danger ? c.danger : null)),
         ],
       ),
     );
   }
 }
+
+// ─── Stage ──────────────────────────────────────────────────────────────────
 
 class _Stage extends StatelessWidget {
   const _Stage({
@@ -377,6 +756,7 @@ class _Stage extends StatelessWidget {
     required this.showScreen,
     required this.duo,
     required this.gallery,
+    required this.hands,
     required this.onTap,
     required this.pinnedId,
   });
@@ -387,6 +767,7 @@ class _Stage extends StatelessWidget {
   /// Float the gallery's only participant over the spotlight.
   final bool duo;
   final List<RtcParticipant> gallery;
+  final Set<String?> hands;
   final ValueChanged<RtcParticipant> onTap;
   final String? pinnedId;
 
@@ -396,14 +777,15 @@ class _Stage extends StatelessWidget {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 720;
         final spot = spotlight;
-        if (spot == null) return _Gallery(participants: gallery, onTap: onTap, pinnedId: pinnedId);
+        if (spot == null) return _Gallery(participants: gallery, hands: hands, onTap: onTap, pinnedId: pinnedId);
         final tile = ParticipantTile(
           participant: spot,
           showScreen: showScreen,
           onTap: () => onTap(spot),
           pinned: spot.id == pinnedId,
+          handRaised: hands.contains(spot.id),
         );
-        final main = Padding(padding: const EdgeInsets.all(8), child: tile);
+        final main = Padding(padding: const EdgeInsets.all(_pad), child: tile);
         if (gallery.isEmpty) return main;
         if (duo) {
           final other = gallery.single;
@@ -412,13 +794,19 @@ class _Stage extends StatelessWidget {
             children: [
               main,
               _Floating(
-                child: ParticipantTile(participant: other, onTap: () => onTap(other), compact: true),
+                child: ParticipantTile(
+                  participant: other,
+                  onTap: () => onTap(other),
+                  compact: true,
+                  handRaised: hands.contains(other.id),
+                ),
               ),
             ],
           );
         }
         final strip = _Strip(
           participants: gallery,
+          hands: hands,
           onTap: onTap,
           pinnedId: pinnedId,
           axis: wide ? Axis.vertical : Axis.horizontal,
@@ -443,18 +831,20 @@ class _Stage extends StatelessWidget {
 }
 
 const _gap = 8.0;
+const _pad = 12.0;
 
 class _Gallery extends StatelessWidget {
-  const _Gallery({required this.participants, required this.onTap, required this.pinnedId});
+  const _Gallery({required this.participants, required this.hands, required this.onTap, required this.pinnedId});
 
   final List<RtcParticipant> participants;
+  final Set<String?> hands;
   final ValueChanged<RtcParticipant> onTap;
   final String? pinnedId;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(_gap),
+      padding: const EdgeInsets.all(_pad),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final area = constraints.biggest;
@@ -473,7 +863,7 @@ class _Gallery extends StatelessWidget {
                     crossAxisSpacing: _gap,
                     childAspectRatio: grid.tile.aspectRatio,
                   ),
-                  itemBuilder: (context, index) => _tile(participants[index], onTap, pinnedId),
+                  itemBuilder: (context, index) => _tile(participants[index], onTap, pinnedId, hands),
                 ),
               ),
             );
@@ -482,7 +872,7 @@ class _Gallery extends StatelessWidget {
           return Stack(
             children: [
               for (final (i, p) in participants.indexed)
-                Positioned.fromRect(key: ValueKey(p.id), rect: rects[i], child: _tile(p, onTap, pinnedId)),
+                Positioned.fromRect(key: ValueKey(p.id), rect: rects[i], child: _tile(p, onTap, pinnedId, hands)),
             ],
           );
         },
@@ -493,9 +883,16 @@ class _Gallery extends StatelessWidget {
 
 /// A single line of small tiles next to the spotlight.
 class _Strip extends StatelessWidget {
-  const _Strip({required this.participants, required this.onTap, required this.pinnedId, required this.axis});
+  const _Strip({
+    required this.participants,
+    required this.hands,
+    required this.onTap,
+    required this.pinnedId,
+    required this.axis,
+  });
 
   final List<RtcParticipant> participants;
+  final Set<String?> hands;
   final ValueChanged<RtcParticipant> onTap;
   final String? pinnedId;
   final Axis axis;
@@ -504,28 +901,36 @@ class _Strip extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView.builder(
       scrollDirection: axis,
-      padding: const EdgeInsets.all(_gap / 2),
+      padding: axis == Axis.vertical
+          ? const EdgeInsets.fromLTRB(0, _pad - _gap / 2, _pad - _gap / 2, _pad - _gap / 2)
+          : const EdgeInsets.fromLTRB(_pad - _gap / 2, 0, _pad - _gap / 2, _pad - _gap / 2),
       itemCount: participants.length,
       itemBuilder: (context, index) => Padding(
         key: ValueKey(participants[index].id),
         padding: const EdgeInsets.all(_gap / 2),
         child: AspectRatio(
           aspectRatio: axis == Axis.vertical ? 16 / 9 : 3 / 4,
-          child: _tile(participants[index], onTap, pinnedId, compact: true),
+          child: _tile(participants[index], onTap, pinnedId, hands, compact: true),
         ),
       ),
     );
   }
 }
 
-Widget _tile(RtcParticipant p, ValueChanged<RtcParticipant> onTap, String? pinnedId, {bool compact = false}) =>
-    ParticipantTile(
-      key: ValueKey(p.id),
-      participant: p,
-      onTap: () => onTap(p),
-      pinned: p.id == pinnedId,
-      compact: compact,
-    );
+Widget _tile(
+  RtcParticipant p,
+  ValueChanged<RtcParticipant> onTap,
+  String? pinnedId,
+  Set<String?> hands, {
+  bool compact = false,
+}) => ParticipantTile(
+  key: ValueKey(p.id),
+  participant: p,
+  onTap: () => onTap(p),
+  pinned: p.id == pinnedId,
+  compact: compact,
+  handRaised: hands.contains(p.id),
+);
 
 /// The small picture of a two-person call. It can be dragged and settles in
 /// the nearest corner.
@@ -539,13 +944,14 @@ class _Floating extends StatefulWidget {
 }
 
 class _FloatingState extends State<_Floating> {
-  static const _margin = 20.0;
+  static const _margin = 24.0;
 
   Alignment _corner = Alignment.bottomRight;
   Offset? _drag;
 
   @override
   Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = floatingTileSize(constraints.biggest);
@@ -560,8 +966,8 @@ class _FloatingState extends State<_Floating> {
         return Stack(
           children: [
             AnimatedPositioned(
-              duration: _drag == null ? const Duration(milliseconds: 200) : Duration.zero,
-              curve: Curves.easeOut,
+              duration: _drag == null ? const Duration(milliseconds: 220) : Duration.zero,
+              curve: Curves.easeOutCubic,
               left: at.dx,
               top: at.dy,
               width: size.width,
@@ -580,8 +986,9 @@ class _FloatingState extends State<_Floating> {
                 onPanCancel: () => setState(() => _drag = null),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 12)],
+                    borderRadius: BorderRadius.circular(MeetShapes.md),
+                    border: Border.all(color: c.border),
+                    boxShadow: [BoxShadow(color: c.shadow, blurRadius: 24, offset: const Offset(0, 8))],
                   ),
                   child: widget.child,
                 ),
@@ -594,9 +1001,9 @@ class _FloatingState extends State<_Floating> {
   }
 }
 
-/// One participant: video or initials, name, microphone and connection
-/// indicators. Highlighted while speaking.
-class ParticipantTile extends StatelessWidget {
+/// One participant: video or avatar, name with a muted marker, raised hand,
+/// pin and connection indicators. Ringed in the accent colour while speaking.
+class ParticipantTile extends StatefulWidget {
   /// Creates a tile.
   const ParticipantTile({
     super.key,
@@ -605,6 +1012,7 @@ class ParticipantTile extends StatelessWidget {
     this.onTap,
     this.pinned = false,
     this.compact = false,
+    this.handRaised = false,
   });
 
   /// Who to show.
@@ -619,244 +1027,496 @@ class ParticipantTile extends StatelessWidget {
   /// Draw the pinned marker.
   final bool pinned;
 
-  /// Smaller avatar, for small tiles.
+  /// Smaller avatar and labels, for small tiles.
   final bool compact;
+
+  /// Draw the raised-hand marker.
+  final bool handRaised;
+
+  @override
+  State<ParticipantTile> createState() => _ParticipantTileState();
+}
+
+class _ParticipantTileState extends State<ParticipantTile> {
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
-    final p = participant;
-    final track = showScreen ? p.screen : p.camera;
-    final initials = p.name.isEmpty ? '?' : p.name.characters.first.toUpperCase();
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          color: const Color(0xff1f262d),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: p.isSpeaking ? const Color(0xff2ecc71) : Colors.transparent, width: 3),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            RtcVideoView(
-              track: track,
-              mirror: p.isLocal && !showScreen,
-              placeholder: Center(
-                child: CircleAvatar(
-                  radius: compact ? 22 : 32,
-                  backgroundColor: const Color(0xff00776d),
-                  child: Text(
-                    initials,
-                    style: TextStyle(fontSize: compact ? 18 : 26, color: Colors.white),
+    final c = MeetColors.of(context);
+    final text = MeetText(c);
+    final p = widget.participant;
+    final compact = widget.compact;
+    final track = widget.showScreen ? p.screen : p.camera;
+    final radius = BorderRadius.circular(compact ? MeetShapes.md : MeetShapes.lg);
+    final tint = MeetColors.avatarColor(p.identity);
+    final label = p.isLocal ? '${p.name} ${MeetingStrings.you}' : p.name;
+
+    return MouseRegion(
+      cursor: widget.onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(color: c.surface, borderRadius: radius),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: p.isSpeaking
+                  ? c.accent
+                  : _hover
+                  ? c.border
+                  : Colors.transparent,
+              width: p.isSpeaking ? 2.5 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              RtcVideoView(
+                track: track,
+                mirror: p.isLocal && !widget.showScreen,
+                placeholder: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      radius: 1.1,
+                      colors: [Color.alphaBlend(tint.withValues(alpha: .16), c.surface), c.surface],
+                    ),
+                  ),
+                  child: Center(
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final size = (box.biggest.shortestSide * .38).clamp(28.0, compact ? 56.0 : 96.0);
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: p.isSpeaking ? c.accent.withValues(alpha: .6) : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                          child: MeetAvatar(name: p.name, seed: p.identity, size: size),
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 8,
-              bottom: 8,
-              right: 8,
-              child: Row(
-                children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(p.microphoneOn ? Icons.mic : Icons.mic_off, size: 14, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              p.isLocal ? '${p.name} ${MeetingStrings.you}' : p.name,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white, fontSize: 13),
+              Positioned(
+                left: compact ? 6 : 10,
+                bottom: compact ? 6 : 10,
+                right: compact ? 6 : 10,
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 3 : 4),
+                        decoration: BoxDecoration(color: c.overlay, borderRadius: BorderRadius.circular(MeetShapes.sm)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!p.microphoneOn) ...[
+                              Icon(MeetIcons.micOff, size: compact ? 12 : 14, color: c.danger),
+                              const SizedBox(width: 5),
+                            ],
+                            Flexible(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.label.copyWith(color: Colors.white, fontSize: compact ? 11.5 : 13),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            if (!p.connected)
-              const Positioned(top: 8, right: 8, child: Icon(Icons.wifi_off, color: Colors.orangeAccent, size: 18)),
-            if (pinned && !showScreen)
-              const Positioned(top: 8, left: 8, child: Icon(Icons.push_pin, color: Colors.white70, size: 16)),
-          ],
+              Positioned(
+                top: compact ? 6 : 10,
+                left: compact ? 6 : 10,
+                child: Row(
+                  children: [
+                    if (widget.handRaised)
+                      _TileBadge(icon: MeetIcons.hand, color: const Color(0xFF1A1200), background: c.warning),
+                    if (widget.pinned && !widget.showScreen) ...[
+                      if (widget.handRaised) const SizedBox(width: 6),
+                      _TileBadge(icon: MeetIcons.pin, color: Colors.white, background: c.overlay),
+                    ],
+                  ],
+                ),
+              ),
+              if (!p.connected)
+                Positioned(
+                  top: compact ? 6 : 10,
+                  right: compact ? 6 : 10,
+                  child: _TileBadge(icon: MeetIcons.offline, color: c.warning, background: c.overlay),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+class _TileBadge extends StatelessWidget {
+  const _TileBadge({required this.icon, required this.color, required this.background});
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 26,
+    height: 26,
+    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(MeetShapes.sm)),
+    child: Icon(icon, size: 14, color: color),
+  );
+}
+
+// ─── Control dock ───────────────────────────────────────────────────────────
+
+enum _Tone { normal, off, active, danger }
+
 class _Controls extends StatelessWidget {
-  const _Controls({required this.session, required this.onError, required this.onShare});
+  const _Controls({required this.session, required this.onError, required this.onShare, required this.hands});
 
   final RtcSession session;
   final VoidCallback onShare;
+  final Set<String?> hands;
   final Future<void> Function(Future<void> Function()) onError;
 
   @override
   Widget build(BuildContext context) {
+    final c = MeetColors.of(context);
     final active = session.connectionState == RtcConnectionState.connected;
     final canSend = active && !session.sendingPaused;
     final mobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
     final desktop = defaultTargetPlatform == TargetPlatform.macOS || defaultTargetPlatform == TargetPlatform.windows;
-    return Container(
-      color: const Color(0xff161b20),
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 12,
-        runSpacing: 8,
-        children: [
-          _RoundButton(
-            icon: session.microphoneEnabled ? Icons.mic : Icons.mic_off,
-            label: MeetingStrings.microphone,
-            off: !session.microphoneEnabled,
-            onPressed: canSend ? () => onError(() => session.setMicrophoneEnabled(!session.microphoneEnabled)) : null,
-          ),
-          _RoundButton(
-            icon: session.cameraEnabled ? Icons.videocam : Icons.videocam_off,
-            label: MeetingStrings.camera,
-            off: !session.cameraEnabled,
-            onPressed: canSend ? () => onError(() => session.setCameraEnabled(!session.cameraEnabled)) : null,
-          ),
-          if (mobile)
-            _RoundButton(
-              icon: Icons.cameraswitch_outlined,
-              label: MeetingStrings.switchCamera,
-              onPressed: canSend && session.cameraEnabled ? () => onError(session.switchCamera) : null,
-            ),
-          if (desktop)
-            _RoundButton(
-              icon: session.screenShareEnabled ? Icons.stop_screen_share_outlined : Icons.screen_share_outlined,
-              label: MeetingStrings.screen,
-              onPressed: active ? onShare : null,
-            ),
-          if (session.isHost && session.supportsCaptions)
-            _RoundButton(
-              icon: Icons.closed_caption_outlined,
-              label: ['starting', 'running'].contains(session.captionsState['status'])
-                  ? 'Transkriptni to‘xtatish'
-                  : 'Jonli transkript',
-              onPressed: active && session.captionsState['status'] != 'stopping'
-                  ? () => onError(
-                      ['starting', 'running'].contains(session.captionsState['status'])
-                          ? session.stopCaptions
-                          : session.startCaptions,
-                    )
-                  : null,
-            ),
-          if (session.isHost && session.supportsRecording)
-            _RoundButton(
-              icon: session.recordingState?.isActive == true ? Icons.stop_circle_outlined : Icons.fiber_manual_record,
-              label: session.recordingState?.isActive == true ? 'Yozuvni to‘xtatish' : 'Yozib olish',
-              onPressed: active && session.recordingState?.isProcessing != true
-                  ? () => onError(
-                      session.recordingState?.isActive == true ? session.stopRecording : session.startRecording,
-                    )
-                  : null,
-            ),
-          if (session.supportsMeetingTools) ...[
-            PopupMenuButton<String>(
-              tooltip: 'Reaksiya',
-              icon: const Icon(Icons.emoji_emotions_outlined, color: Colors.white),
-              onSelected: (value) => onError(() async {
-                await session.meetingAction(
+    final size = MediaQuery.sizeOf(context);
+    final labels = size.width >= 720 && size.height >= 560;
+    final captionsOn = ['starting', 'running'].contains(session.captionsState['status']);
+    final recordingOn = session.recordingState?.isActive == true;
+    final handUp = hands.contains(session.localParticipant?.id);
+    final sharing = session.screenShareEnabled;
+
+    final hostTools = <_MenuEntry>[
+      if (session.isHost && session.supportsCaptions)
+        _MenuEntry(
+          icon: MeetIcons.captions,
+          label: captionsOn ? 'Transkriptni to‘xtatish' : 'Jonli transkript',
+          enabled: active && session.captionsState['status'] != 'stopping',
+          onSelected: () => onError(captionsOn ? session.stopCaptions : session.startCaptions),
+        ),
+      if (session.isHost && session.supportsRecording)
+        _MenuEntry(
+          icon: recordingOn ? MeetIcons.stopRecord : MeetIcons.record,
+          label: recordingOn ? 'Yozuvni to‘xtatish' : 'Yozib olish',
+          enabled: active && session.recordingState?.isProcessing != true,
+          danger: !recordingOn,
+          onSelected: () => onError(recordingOn ? session.stopRecording : session.startRecording),
+        ),
+    ];
+
+    Future<void> meetingAction(Map<String, dynamic> action) => onError(() async {
+      await session.meetingAction(action);
+    });
+
+    final media = [
+      _DockButton(
+        icon: session.microphoneEnabled ? MeetIcons.mic : MeetIcons.micOff,
+        label: MeetingStrings.microphone,
+        tone: session.microphoneEnabled ? _Tone.normal : _Tone.off,
+        showLabel: labels,
+        onPressed: canSend ? () => onError(() => session.setMicrophoneEnabled(!session.microphoneEnabled)) : null,
+      ),
+      _DockButton(
+        icon: session.cameraEnabled ? MeetIcons.camera : MeetIcons.cameraOff,
+        label: MeetingStrings.camera,
+        tone: session.cameraEnabled ? _Tone.normal : _Tone.off,
+        showLabel: labels,
+        onPressed: canSend ? () => onError(() => session.setCameraEnabled(!session.cameraEnabled)) : null,
+      ),
+      if (mobile)
+        _DockButton(
+          icon: MeetIcons.switchCamera,
+          label: 'Almashtirish',
+          tooltip: MeetingStrings.switchCamera,
+          showLabel: labels,
+          onPressed: canSend && session.cameraEnabled ? () => onError(session.switchCamera) : null,
+        ),
+      if (desktop)
+        _DockButton(
+          icon: sharing ? MeetIcons.stopShare : MeetIcons.share,
+          label: MeetingStrings.screen,
+          tone: sharing ? _Tone.active : _Tone.normal,
+          showLabel: labels,
+          onPressed: active ? onShare : null,
+        ),
+    ];
+
+    final collaboration = [
+      if (session.supportsMeetingTools) ...[
+        _DockButton(
+          icon: MeetIcons.reaction,
+          label: 'Reaksiya',
+          showLabel: labels,
+          menu: [
+            for (final (value, label) in const [
+              ('thumbs_up', '👍  Ma’qullash'),
+              ('clap', '👏  Qarsak'),
+              ('heart', '❤️  Rahmat'),
+              ('understood', '✅  Tushundim'),
+              ('confused', '❓  Tushunmadim'),
+            ])
+              _MenuEntry(
+                label: label,
+                onSelected: () => meetingAction(
                   value == 'understood' || value == 'confused'
                       ? {'type': 'feedback.set', 'value': value}
                       : {'type': 'reaction.send', 'reaction': value},
-                );
-              }),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'thumbs_up', child: Text('👍 Ma’qullash')),
-                PopupMenuItem(value: 'clap', child: Text('👏 Qarsak')),
-                PopupMenuItem(value: 'heart', child: Text('❤️ Rahmat')),
-                PopupMenuItem(value: 'understood', child: Text('Tushundim')),
-                PopupMenuItem(value: 'confused', child: Text('Tushunmadim')),
-              ],
-            ),
-            _RoundButton(
-              icon: Icons.draw_outlined,
-              label: 'Umumiy doska',
-              onPressed: active
-                  ? () => onError(() async {
-                      await session.meetingAction({'type': 'board.open'});
-                    })
-                  : null,
-            ),
-            _RoundButton(
-              icon: Icons.front_hand_outlined,
-              label: 'Qo‘l ko‘tarish / tushirish',
-              onPressed: active
-                  ? () => onError(() async {
-                      final raised = session.meetingState
-                          .items('hands')
-                          .any((h) => h['participant_id'] == session.localParticipant?.id);
-                      await session.meetingAction({'type': 'hand.set', 'raised': !raised});
-                    })
-                  : null,
-            ),
+                ),
+              ),
           ],
-          _RoundButton(
-            icon: Icons.call_end,
-            label: MeetingStrings.leave,
-            danger: true,
-            onPressed: session.isActive ? () => onError(session.leave) : null,
-          ),
-          if (session.isHost)
-            TextButton(
-              onPressed: active ? () => onError(session.endMeeting) : null,
-              child: const Text(MeetingStrings.endForAll, style: TextStyle(color: Colors.redAccent)),
-            ),
+          onPressed: active ? () {} : null,
+        ),
+        _DockButton(
+          icon: MeetIcons.hand,
+          label: handUp ? 'Qo‘lni tushirish' : 'Qo‘l ko‘tarish',
+          tone: handUp ? _Tone.active : _Tone.normal,
+          showLabel: labels,
+          onPressed: active ? () => meetingAction({'type': 'hand.set', 'raised': !handUp}) : null,
+        ),
+        _DockButton(
+          icon: MeetIcons.board,
+          label: 'Doska',
+          showLabel: labels,
+          onPressed: active ? () => meetingAction({'type': 'board.open'}) : null,
+        ),
+      ],
+      if (hostTools.isNotEmpty)
+        _DockButton(
+          icon: MeetIcons.more,
+          label: 'Yana',
+          showLabel: labels,
+          dot: recordingOn || captionsOn ? (recordingOn ? c.danger : c.accent) : null,
+          menu: hostTools,
+          onPressed: active ? () {} : null,
+        ),
+    ];
+
+    final leave = _DockButton(
+      icon: MeetIcons.leave,
+      label: MeetingStrings.leave,
+      tone: _Tone.danger,
+      wide: true,
+      showLabel: labels,
+      onPressed: session.isActive ? () => onError(session.leave) : null,
+      menu: session.isHost
+          ? [
+              _MenuEntry(icon: MeetIcons.leave, label: MeetingStrings.leave, onSelected: () => onError(session.leave)),
+              _MenuEntry(
+                icon: MeetIcons.ended,
+                label: MeetingStrings.endForAll,
+                danger: true,
+                enabled: active,
+                onSelected: () => onError(session.endMeeting),
+              ),
+            ]
+          : null,
+    );
+
+    final divider = Container(
+      width: 1,
+      height: 28,
+      margin: EdgeInsets.only(bottom: labels ? 18 : 0),
+      color: c.divider,
+    );
+
+    return Container(
+      width: double.infinity,
+      color: c.background,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: labels ? 6 : 10,
+        runSpacing: 10,
+        children: [
+          ...media,
+          if (collaboration.isNotEmpty && labels) divider,
+          ...collaboration,
+          if (labels) divider,
+          leave,
         ],
       ),
     );
   }
 }
 
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
+class _MenuEntry {
+  const _MenuEntry({
+    required this.label,
+    required this.onSelected,
+    this.icon,
+    this.danger = false,
+    this.enabled = true,
+  });
+
+  final String label;
+  final IconData? icon;
+  final bool danger;
+  final bool enabled;
+  final VoidCallback onSelected;
+}
+
+/// Round dock button (pill for leave), optional label below and an optional
+/// menu that opens above it.
+class _DockButton extends StatefulWidget {
+  const _DockButton({
     required this.icon,
     required this.label,
     required this.onPressed,
-    this.off = false,
-    this.danger = false,
+    this.tone = _Tone.normal,
+    this.showLabel = false,
+    this.wide = false,
+    this.menu,
+    this.dot,
+    this.tooltip,
   });
 
   final IconData icon;
   final String label;
+
+  /// Longer text for the tooltip and screen readers; defaults to [label].
+  final String? tooltip;
   final VoidCallback? onPressed;
-  final bool off;
-  final bool danger;
+  final _Tone tone;
+  final bool showLabel;
+  final bool wide;
+  final List<_MenuEntry>? menu;
+  final Color? dot;
+
+  @override
+  State<_DockButton> createState() => _DockButtonState();
+}
+
+class _DockButtonState extends State<_DockButton> {
+  bool _hover = false;
+
+  Future<void> _openMenu() async {
+    final c = MeetColors.of(context);
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay = Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    final rect = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
+    final entries = widget.menu!;
+    final chosen = await showMenu<int>(
+      context: context,
+      // Open above the dock, left-aligned with the button.
+      position: RelativeRect.fromLTRB(rect.left, rect.top - 8, overlay.size.width - rect.right, rect.top),
+      popUpAnimationStyle: const AnimationStyle(duration: Duration(milliseconds: 150)),
+      items: [
+        for (final (i, e) in entries.indexed)
+          PopupMenuItem<int>(
+            value: i,
+            enabled: e.enabled,
+            height: 40,
+            child: Row(
+              children: [
+                if (e.icon != null) ...[
+                  Icon(e.icon, size: 18, color: e.danger ? c.danger : c.textSecondary),
+                  const SizedBox(width: 12),
+                ],
+                Text(e.label, style: MeetText(c).body.copyWith(color: e.danger ? c.danger : null)),
+              ],
+            ),
+          ),
+      ],
+    );
+    if (chosen != null) entries[chosen].onSelected();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final background = danger ? Colors.red.shade700 : (off ? Colors.white : const Color(0xff2a3138));
-    final foreground = danger ? Colors.white : (off ? Colors.black87 : Colors.white);
-    return Tooltip(
-      message: label,
-      child: Semantics(
-        button: true,
-        label: label,
-        child: IconButton.filled(
-          style: IconButton.styleFrom(
-            backgroundColor: background,
-            foregroundColor: foreground,
-            disabledBackgroundColor: const Color(0xff22282e),
-            disabledForegroundColor: Colors.white38,
-            minimumSize: const Size(52, 52),
+    final c = MeetColors.of(context);
+    final enabled = widget.onPressed != null;
+    final (Color bg, Color fg) = switch (widget.tone) {
+      _Tone.normal => (_hover ? Color.alphaBlend(c.hover, c.surfaceAlt) : c.surfaceAlt, c.textPrimary),
+      _Tone.off => (c.danger.withValues(alpha: _hover ? .26 : .18), c.danger),
+      _Tone.active => (c.accent, c.onAccent),
+      _Tone.danger => (_hover ? Color.alphaBlend(Colors.black26, c.danger) : c.danger, c.onDanger),
+    };
+    final shape = widget.wide ? const StadiumBorder() : const CircleBorder() as OutlinedBorder;
+    final button = Semantics(
+      button: true,
+      label: widget.tooltip ?? widget.label,
+      enabled: enabled,
+      child: MouseRegion(
+        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: !enabled ? null : (widget.menu != null ? _openMenu : widget.onPressed),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 150),
+            opacity: enabled ? 1 : .4,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              width: widget.wide ? 68 : 48,
+              height: 48,
+              decoration: ShapeDecoration(color: bg, shape: shape),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Icon(widget.icon, size: 20, color: fg),
+                  if (widget.dot != null)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: widget.dot,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: bg, width: 1.5),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-          onPressed: onPressed,
-          icon: Icon(icon),
         ),
       ),
     );
+    final labelled = widget.showLabel
+        ? SizedBox(
+            width: 76,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                button,
+                const SizedBox(height: 5),
+                Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: MeetText(c).caption.copyWith(fontSize: 11.5),
+                ),
+              ],
+            ),
+          )
+        : button;
+    return Tooltip(message: widget.tooltip ?? widget.label, child: labelled);
   }
 }

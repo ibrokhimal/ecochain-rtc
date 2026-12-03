@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/material.dart';
+import 'meet_design.dart';
 import 'artifact_export.dart';
 
 /// Shared workspace panels, backed by the same session in both applications.
@@ -92,10 +93,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                     TextField(
                       controller: date,
                       readOnly: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Muddat',
-                        suffixIcon: Icon(Icons.calendar_today_outlined),
-                      ),
+                      decoration: const InputDecoration(labelText: 'Muddat', suffixIcon: Icon(MeetIcons.calendar)),
                       onTap: () async {
                         final now = DateTime.now();
                         final selected = await showDatePicker(
@@ -217,11 +215,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
 
   Widget _empty(String text) => Padding(
     padding: const EdgeInsets.all(24),
-    child: Text(
-      text,
-      style: const TextStyle(color: Colors.white54),
-      textAlign: TextAlign.center,
-    ),
+    child: Text(text, style: MeetText.of(context).secondary, textAlign: TextAlign.center),
   );
   Widget _items(String collection, String type, String title, IconData icon, {bool hostOnly = false}) {
     final state = widget.session.meetingState;
@@ -262,8 +256,8 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                     }
                     return ListTile(
                       leading: Icon(
-                        active ? Icons.play_circle_outline : icon,
-                        color: active ? Colors.tealAccent : Colors.white54,
+                        active ? MeetIcons.play : icon,
+                        color: active ? MeetColors.of(context).accent : MeetColors.of(context).textSecondary,
                       ),
                       title: Text(item['text'] as String),
                       subtitle: subtitle.isEmpty ? null : Text(subtitle),
@@ -272,7 +266,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                           ? IconButton(
                               tooltip: 'Mavzuni boshlash',
                               onPressed: _busy ? null : () => _action({'type': 'agenda.start', 'id': item['id']}),
-                              icon: const Icon(Icons.play_arrow),
+                              icon: const Icon(MeetIcons.playSmall, size: 18),
                             )
                           : null,
                     );
@@ -284,7 +278,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
             padding: const EdgeInsets.all(12),
             child: FilledButton.icon(
               onPressed: _busy ? null : () => _edit(type, title),
-              icon: const Icon(Icons.add),
+              icon: const Icon(MeetIcons.add, size: 18),
               label: Text('$title qo‘shish'),
             ),
           ),
@@ -311,7 +305,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                           icon: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.thumb_up_outlined, size: 18),
+                              const Icon(MeetIcons.thumbsUp, size: 18),
                               Text('${(q['votes'] as List).length}'),
                             ],
                           ),
@@ -319,11 +313,11 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                         trailing: widget.session.isHost && q['answered'] != true
                             ? IconButton(
                                 tooltip: 'Javob berish',
-                                icon: const Icon(Icons.reply),
+                                icon: const Icon(MeetIcons.reply),
                                 onPressed: () => _answer(q),
                               )
                             : q['answered'] == true
-                            ? const Icon(Icons.check_circle_outline, color: Colors.tealAccent)
+                            ? Icon(MeetIcons.done, color: MeetColors.of(context).success)
                             : null,
                       ),
                   ],
@@ -333,7 +327,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
           padding: const EdgeInsets.all(12),
           child: FilledButton.icon(
             onPressed: _busy ? null : () => _edit('question.add', 'Savol'),
-            icon: const Icon(Icons.add),
+            icon: const Icon(MeetIcons.add),
             label: const Text('Savol berish'),
           ),
         ),
@@ -370,7 +364,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                               ),
                             Text(
                               '${(p['votes'] as Map).length} ovoz · ${p['closed'] == true ? 'Yakunlangan' : 'Ochiq'}',
-                              style: const TextStyle(color: Colors.white54),
+                              style: MeetText.of(context).caption,
                             ),
                             if (widget.session.isHost && p['closed'] != true)
                               TextButton(
@@ -389,7 +383,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
             padding: const EdgeInsets.all(12),
             child: FilledButton.icon(
               onPressed: _busy ? null : _poll,
-              icon: const Icon(Icons.add),
+              icon: const Icon(MeetIcons.add),
               label: const Text('So‘rov yaratish'),
             ),
           ),
@@ -426,7 +420,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
           ),
           for (final guest in session.waitingParticipants)
             ListTile(
-              leading: const Icon(Icons.hourglass_top),
+              leading: const Icon(MeetIcons.hourglass),
               title: Text(guest['name'] as String),
               subtitle: const Text('Ruxsat kutilmoqda'),
               trailing: Row(
@@ -435,19 +429,19 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                   IconButton(
                     tooltip: 'Qabul qilish',
                     onPressed: _busy ? null : () => _action({'type': 'lobby.admit', 'id': guest['id']}),
-                    icon: const Icon(Icons.check, color: Colors.tealAccent),
+                    icon: Icon(MeetIcons.check, color: MeetColors.of(context).success),
                   ),
                   IconButton(
                     tooltip: 'Rad etish',
                     onPressed: _busy ? null : () => _action({'type': 'lobby.reject', 'id': guest['id']}),
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(MeetIcons.close),
                   ),
                 ],
               ),
             ),
           TextButton.icon(
             onPressed: _busy ? null : () => _action({'type': 'participant.mute', 'participant_id': 'all'}),
-            icon: const Icon(Icons.mic_off_outlined),
+            icon: const Icon(MeetIcons.micOff),
             label: const Text('Barchani ovozsiz qilish'),
           ),
         ],
@@ -478,7 +472,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                   : ''}',
             ),
             leading: Icon(
-              state.items('hands').any((v) => v['participant_id'] == p.id) ? Icons.front_hand : Icons.person_outline,
+              state.items('hands').any((v) => v['participant_id'] == p.id) ? MeetIcons.hand : MeetIcons.person,
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -533,56 +527,58 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
 
   @override
   Widget build(BuildContext context) => Theme(
-    data: ThemeData.dark(useMaterial3: true).copyWith(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff169c89), brightness: Brightness.dark),
-      scaffoldBackgroundColor: const Color(0xff182127),
-    ),
+    data: meetingTheme(brightness: Brightness.dark),
     child: ListenableBuilder(
       listenable: widget.session,
       builder: (context, _) => DefaultTabController(
         length: 7,
         child: Material(
-          color: const Color(0xff182127),
+          color: MeetColors.dark.surface,
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Text('Uchrashuv vositalari', style: TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                    PopupMenuButton<String>(
-                      tooltip: 'Eksport',
-                      icon: const Icon(Icons.download_outlined),
-                      onSelected: (value) async {
-                        try {
-                          if (value == 'json') {
-                            await exportMeetingJson(widget.session.meetingState.data);
-                          } else {
-                            await saveMeetingArtifact(
-                              Uint8List.fromList(
-                                utf8.encode(meetingTasksCsv(widget.session.meetingState.items('tasks'))),
-                              ),
-                              'vazifalar.csv',
-                              'csv',
-                            );
+                padding: const EdgeInsetsDirectional.only(start: 16, end: 6),
+                child: SizedBox(
+                  height: 60,
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('Uchrashuv vositalari', style: MeetText(MeetColors.dark).title)),
+                      PopupMenuButton<String>(
+                        tooltip: 'Eksport',
+                        icon: const Icon(MeetIcons.download, size: 20),
+                        onSelected: (value) async {
+                          try {
+                            if (value == 'json') {
+                              await exportMeetingJson(widget.session.meetingState.data);
+                            } else {
+                              await saveMeetingArtifact(
+                                Uint8List.fromList(
+                                  utf8.encode(meetingTasksCsv(widget.session.meetingState.items('tasks'))),
+                                ),
+                                'vazifalar.csv',
+                                'csv',
+                              );
+                            }
+                          } catch (_) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(const SnackBar(content: Text('Eksport bajarilmadi.')));
+                            }
                           }
-                        } catch (_) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(
-                              context,
-                            ).showSnackBar(const SnackBar(content: Text('Eksport bajarilmadi.')));
-                          }
-                        }
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'json', child: Text('Uchrashuv JSON')),
-                        PopupMenuItem(value: 'csv', child: Text('Vazifalar CSV')),
-                      ],
-                    ),
-                    IconButton(tooltip: 'Panelni yopish', onPressed: widget.onClose, icon: const Icon(Icons.close)),
-                  ],
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'json', child: Text('Uchrashuv JSON')),
+                          PopupMenuItem(value: 'csv', child: Text('Vazifalar CSV')),
+                        ],
+                      ),
+                      IconButton(
+                        tooltip: 'Panelni yopish',
+                        onPressed: widget.onClose,
+                        icon: const Icon(MeetIcons.close, size: 20),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const TabBar(
@@ -601,10 +597,10 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
               Expanded(
                 child: TabBarView(
                   children: [
-                    _items('notes', 'note.put', 'Qayd', Icons.notes),
-                    _items('agenda', 'agenda.put', 'Mavzu', Icons.list_alt, hostOnly: true),
-                    _items('tasks', 'task.put', 'Vazifa', Icons.task_alt),
-                    _items('decisions', 'decision.put', 'Qaror', Icons.gavel_outlined),
+                    _items('notes', 'note.put', 'Qayd', MeetIcons.notes),
+                    _items('agenda', 'agenda.put', 'Mavzu', MeetIcons.agenda, hostOnly: true),
+                    _items('tasks', 'task.put', 'Vazifa', MeetIcons.tasks),
+                    _items('decisions', 'decision.put', 'Qaror', MeetIcons.decisions),
                     _questions(),
                     _polls(),
                     _people(),

@@ -79,7 +79,7 @@ void main() {
     Finder tile(String id) => find.byWidgetPredicate((w) => w is ParticipantTile && w.participant.id == id);
     await tester.pumpWidget(MaterialApp(home: MeetingView(session: _FakeSession(2))));
     await tester.pump();
-    expect(tester.getSize(tile('p1')).width, 374);
+    expect(tester.getSize(tile('p1')).width, 366);
     expect(tester.getSize(tile('p0')).width, lessThan(130));
     final before = tester.getCenter(tile('p0'));
     await tester.drag(tile('p0'), const Offset(-300, -500));
@@ -88,7 +88,7 @@ void main() {
     expect(tester.getCenter(tile('p0')).dy, lessThan(before.dy));
     await tester.tap(tile('p0'));
     await tester.pump();
-    expect(tester.getSize(tile('p0')).width, 374);
+    expect(tester.getSize(tile('p0')).width, 366);
     expect(tester.getSize(tile('p1')).width, lessThan(130));
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

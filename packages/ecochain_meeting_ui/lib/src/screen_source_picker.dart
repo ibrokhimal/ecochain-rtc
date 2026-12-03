@@ -1,5 +1,6 @@
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/material.dart';
+import 'meet_design.dart';
 
 /// Cancellation never starts capture. The caller shares only the returned source.
 Future<RtcScreenSource?> showScreenSourcePicker(
@@ -64,18 +65,18 @@ class _SourcePickerState extends State<_SourcePicker> {
                 Expanded(
                   child: SegmentedButton<bool>(
                     segments: const [
-                      ButtonSegment(
-                        value: false,
-                        label: Text('Monitorlar'),
-                        icon: Icon(Icons.desktop_windows_outlined),
-                      ),
-                      ButtonSegment(value: true, label: Text('Oynalar'), icon: Icon(Icons.web_asset)),
+                      ButtonSegment(value: false, label: Text('Monitorlar'), icon: Icon(MeetIcons.monitor, size: 16)),
+                      ButtonSegment(value: true, label: Text('Oynalar'), icon: Icon(MeetIcons.window, size: 16)),
                     ],
                     selected: {_windows},
                     onSelectionChanged: (v) => setState(() => _windows = v.single),
                   ),
                 ),
-                IconButton(tooltip: 'Yangilash', onPressed: _loading ? null : _reload, icon: const Icon(Icons.refresh)),
+                IconButton(
+                  tooltip: 'Yangilash',
+                  onPressed: _loading ? null : _reload,
+                  icon: const Icon(MeetIcons.refresh, size: 18),
+                ),
               ],
             ),
             const SizedBox(height: 16),
@@ -107,8 +108,8 @@ class _SourcePickerState extends State<_SourcePicker> {
                             child: Container(
                               decoration: BoxDecoration(
                                 border: Border.all(
-                                  color: selected ? Theme.of(context).colorScheme.primary : Colors.grey.shade400,
-                                  width: selected ? 3 : 1,
+                                  color: selected ? MeetColors.of(context).accent : MeetColors.of(context).border,
+                                  width: selected ? 2 : 1,
                                 ),
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -117,7 +118,11 @@ class _SourcePickerState extends State<_SourcePicker> {
                                 children: [
                                   Expanded(
                                     child: s.thumbnail == null
-                                        ? Icon(s.isWindow ? Icons.web_asset : Icons.desktop_windows, size: 44)
+                                        ? Icon(
+                                            s.isWindow ? MeetIcons.window : MeetIcons.monitor,
+                                            size: 36,
+                                            color: MeetColors.of(context).textTertiary,
+                                          )
                                         : Image.memory(
                                             s.thumbnail!,
                                             fit: BoxFit.contain,
