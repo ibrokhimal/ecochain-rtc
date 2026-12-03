@@ -7,7 +7,7 @@ use crate::{
 };
 use axum::{
     body::Bytes,
-    extract::{DefaultBodyLimit, Path, State},
+    extract::{DefaultBodyLimit, Path, Query, State},
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -241,10 +241,16 @@ async fn read(
         Err(e) => e,
     }
 }
+#[derive(Deserialize)]
+struct FileQuery {
+    /// Any value asks the browser to save rather than play the file.
+    download: Option<String>,
+}
 async fn file(
     State(app): State<Arc<App>>,
     headers: HeaderMap,
     Path((instance, id)): Path<(String, String)>,
+    Query(query): Query<FileQuery>,
 ) -> Response {
     if let Err(e) = authorized_member(&app, &headers, &instance).await {
         return e;
@@ -299,6 +305,17 @@ async fn file(
         h.insert("accept-ranges", "bytes".parse().unwrap());
         h.insert("cache-control", "private, no-store".parse().unwrap());
         h.insert("x-content-type-options", "nosniff".parse().unwrap());
+        if query.download.is_some() {
+            let name = match mime {
+                "video/mp4" => "meeting.mp4",
+                "audio/mp4" => "meeting-audio.m4a",
+                _ => "meeting-events.ndjson",
+            };
+            h.insert(
+                "content-disposition",
+                format!("attachment; filename=\"{name}\"").parse().unwrap(),
+            );
+        }
         if status == StatusCode::PARTIAL_CONTENT {
             h.insert(
                 "content-range",

@@ -133,6 +133,22 @@ class _MeetingResultsState extends State<MeetingResults> {
     );
   }
 
+  /// Opens the browser player, which starts the composed MP4 download when [download] is set.
+  Future<void> _openRecording(BuildContext context, Map<String, dynamic> recording, {bool download = false}) async {
+    try {
+      final uri = await widget.session.archive!.playbackLink(recording['id'] as String, download: download);
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        throw StateError('browser unavailable');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(download ? 'Yozuvni yuklab bo‘lmadi.' : 'Yozuvni ochib bo‘lmadi.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: 6,
@@ -213,22 +229,14 @@ class _MeetingResultsState extends State<MeetingResults> {
                           'recording' => 'Yozilmoqda',
                           _ => 'Tayyorlanmoqda…',
                         }),
-                        onTap: recording['status'] == 'ready'
-                            ? () async {
-                                try {
-                                  final uri = await widget.session.archive!.playbackLink(recording['id'] as String);
-                                  if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-                                    throw StateError('browser unavailable');
-                                  }
-                                } catch (_) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(
-                                      context,
-                                    ).showSnackBar(const SnackBar(content: Text('Yozuvni ochib bo‘lmadi.')));
-                                  }
-                                }
-                              }
+                        trailing: recording['status'] == 'ready' && recording['video_file_id'] != null
+                            ? IconButton(
+                                tooltip: 'Yuklab olish (MP4)',
+                                icon: const Icon(Icons.download_outlined),
+                                onPressed: () => _openRecording(context, recording, download: true),
+                              )
                             : null,
+                        onTap: recording['status'] == 'ready' ? () => _openRecording(context, recording) : null,
                       ),
                   ],
                 ),

@@ -304,6 +304,20 @@ async fn archive_http_serves_decrypted_ranges_across_encrypted_chunks() {
         response.bytes().await.unwrap().as_ref(),
         fixture.plaintext.as_slice()
     );
+    assert!(response_without_disposition(&fixture, &path).await);
+    let response = fixture
+        .client
+        .get(format!("{path}?download=1"))
+        .bearer_auth(&fixture.token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()[header::CONTENT_DISPOSITION],
+        "attachment; filename=\"meeting-audio.m4a\""
+    );
+    assert_eq!(response.bytes().await.unwrap().len(), len);
 
     for invalid in [
         format!("bytes={len}-"),
@@ -427,4 +441,19 @@ async fn expired_or_wrong_instance_playback_handoffs_cannot_set_a_cookie() {
         fixture.exchange(&fixture.instance, expired).await.status(),
         StatusCode::UNAUTHORIZED
     );
+}
+
+async fn response_without_disposition(fixture: &RecordedArchive, path: &str) -> bool {
+    let response = fixture
+        .client
+        .get(path)
+        .bearer_auth(&fixture.token)
+        .header(header::RANGE, "bytes=0-0")
+        .send()
+        .await
+        .unwrap();
+    response
+        .headers()
+        .get(header::CONTENT_DISPOSITION)
+        .is_none()
 }

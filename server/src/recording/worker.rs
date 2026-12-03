@@ -397,6 +397,7 @@ fn run(
     processing["duration_ms"] = json!(duration_ms);
     notify(processing)?;
     let mut video = Vec::new();
+    let mut composed = Vec::new();
     let mut audio = Vec::new();
     let mut audio_sources = Vec::new();
     for (index, segment) in segments.iter().enumerate() {
@@ -454,10 +455,26 @@ fn run(
             audio.push((output, segment.start_ms));
             audio_sources.push(item);
         } else {
+            composed.push(ComposeTrack {
+                path: output,
+                participant_id: segment.participant_id.clone(),
+                screen: segment.source == "screen",
+                start_ms: segment.start_ms,
+                end_ms: segment.end_ms.min(duration_ms),
+                rotation: segment.rotation,
+            });
             video.push(item);
         }
     }
     let mixed = mix_audio(config, &work.0, audio, duration_ms)?;
+    // A single downloadable file is a convenience; per-track media stays authoritative.
+    let meeting_video = match compose_meeting(config, &work.0, &composed, &mixed, duration_ms) {
+        Ok(path) => Some(vault.put_file(instance, &path, "video/mp4")?),
+        Err(error) => {
+            tracing::warn!(error = %error, "meeting video composition failed");
+            None
+        }
+    };
     let audio_id = vault.put_file(instance, &mixed, "audio/mp4")?;
     let events_id = vault.put_file(instance, &event_path, "application/x-ndjson")?;
     let mut ready = recording_job(id, "ready", started_at_ms);
@@ -466,6 +483,9 @@ fn run(
     ready["audio_sources"] = json!(audio_sources);
     ready["audio_file_id"] = json!(audio_id);
     ready["events_file_id"] = json!(events_id);
+    if let Some(file_id) = meeting_video {
+        ready["video_file_id"] = json!(file_id);
+    }
     notify(ready)?;
     Ok(())
 }
@@ -556,4 +576,181 @@ fn mix_audio(
         inputs = mixed;
         round += 1;
     }
+}
+
+/// One finalized video segment placed on the composed meeting canvas.
+pub struct ComposeTrack {
+    /// Finalized H.264 MP4 segment.
+    pub path: PathBuf,
+    /// Publisher identity; each camera keeps one stable tile.
+    pub participant_id: String,
+    /// Screen shares take the main stage.
+    pub screen: bool,
+    /// Segment start relative to recording start.
+    pub start_ms: u64,
+    /// Segment end relative to recording start.
+    pub end_ms: u64,
+    /// Clockwise display rotation.
+    pub rotation: u16,
+}
+
+const CANVAS_W: u32 = 1280;
+const CANVAS_H: u32 = 720;
+const OVERLAYS_PER_PASS: usize = 24;
+
+/// Tile rectangle `(x, y, w, h)` for every track, using one layout for the whole meeting.
+fn layout(tracks: &[ComposeTrack]) -> Vec<Option<(u32, u32, u32, u32)>> {
+    let mut cameras: Vec<&str> = Vec::new();
+    for track in tracks.iter().filter(|t| !t.screen) {
+        if !cameras.contains(&track.participant_id.as_str()) {
+            cameras.push(&track.participant_id);
+        }
+    }
+    let even = |v: u32| v & !1;
+    let has_screen = tracks.iter().any(|t| t.screen);
+    let slot = |participant: &str| cameras.iter().position(|p| *p == participant);
+    tracks
+        .iter()
+        .map(|track| {
+            if has_screen {
+                // Stage on the left, up to four camera tiles in the right column.
+                let side = CANVAS_W / 4;
+                if track.screen {
+                    return Some((0, 0, CANVAS_W - side, CANVAS_H));
+                }
+                let index = slot(&track.participant_id)? as u32;
+                let tile_h = even(side * 9 / 16);
+                (index < CANVAS_H / tile_h).then(|| (CANVAS_W - side, index * tile_h, side, tile_h))
+            } else {
+                // Equal grid, at most 3x3 participants.
+                let count = cameras.len().min(9) as u32;
+                let index = slot(&track.participant_id)? as u32;
+                if index >= count {
+                    return None;
+                }
+                let cols = (1..=3).find(|c| c * c >= count).unwrap_or(3);
+                let rows = count.div_ceil(cols);
+                let (w, h) = (even(CANVAS_W / cols), even(CANVAS_H / rows));
+                Some(((index % cols) * w, (index / cols) * h, w, h))
+            }
+        })
+        .collect()
+}
+
+/// Renders every video segment and the mixed audio into one H.264/AAC MP4.
+pub fn compose_meeting(
+    config: &RecordingConfig,
+    work: &Path,
+    tracks: &[ComposeTrack],
+    audio: &Path,
+    duration_ms: u64,
+) -> Result<PathBuf> {
+    let duration = format!("{:.3}", duration_ms as f64 / 1000.0);
+    let placed: Vec<_> = tracks
+        .iter()
+        .zip(layout(tracks))
+        .filter_map(|(track, rect)| Some((track, rect?)))
+        .filter(|(track, _)| track.end_ms > track.start_ms)
+        .collect();
+    let mut background: Option<PathBuf> = None;
+    let chunks: Vec<_> = placed.chunks(OVERLAYS_PER_PASS).collect();
+    for (pass, chunk) in chunks.iter().enumerate() {
+        let mut args = Vec::new();
+        match &background {
+            Some(path) => args.extend(strings(&["-i", &path.to_string_lossy()])),
+            None => args.extend(strings(&[
+                "-f",
+                "lavfi",
+                "-i",
+                &format!("color=c=0x111418:s={CANVAS_W}x{CANVAS_H}:r=25:d={duration}"),
+            ])),
+        }
+        let mut filter = String::from("[0:v]setpts=PTS-STARTPTS[base0];");
+        for (index, (track, (x, y, w, h))) in chunk.iter().enumerate() {
+            args.extend(strings(&["-i", &track.path.to_string_lossy()]));
+            let rotate = match track.rotation {
+                90 => "transpose=1,",
+                180 => "hflip,vflip,",
+                270 => "transpose=2,",
+                _ => "",
+            };
+            let (start, end) = (track.start_ms as f64 / 1000.0, track.end_ms as f64 / 1000.0);
+            filter.push_str(&format!(
+                "[{input}:v]{rotate}scale={w}:{h}:force_original_aspect_ratio=decrease,\
+                 pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x111418,setsar=1,fps=25,\
+                 setpts=PTS-STARTPTS+{start:.3}/TB[v{index}];\
+                 [base{index}][v{index}]overlay={x}:{y}:eof_action=pass:\
+                 enable='between(t,{start:.3},{end:.3})'[base{next}];",
+                input = index + 1,
+                next = index + 1,
+            ));
+        }
+        filter.pop();
+        let output = work.join(format!("compose-{pass}.mp4"));
+        let last = pass + 1 == chunks.len();
+        args.extend(strings(&[
+            "-filter_complex",
+            &filter,
+            "-map",
+            &format!("[base{}]", chunk.len()),
+            "-t",
+            &duration,
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            if last { "24" } else { "18" },
+            "-pix_fmt",
+            "yuv420p",
+        ]));
+        args.push(output.to_string_lossy().into_owned());
+        ffmpeg(config, work, &args)?;
+        if let Some(previous) = background.replace(output) {
+            let _ = fs::remove_file(previous);
+        }
+    }
+    let output = work.join("meeting.mp4");
+    let mut args = Vec::new();
+    match &background {
+        Some(path) => args.extend(strings(&["-i", &path.to_string_lossy()])),
+        None => args.extend(strings(&[
+            "-f",
+            "lavfi",
+            "-i",
+            &format!("color=c=0x111418:s={CANVAS_W}x{CANVAS_H}:r=25:d={duration}"),
+        ])),
+    }
+    args.extend(strings(&[
+        "-i",
+        &audio.to_string_lossy(),
+        "-map",
+        "0:v",
+        "-map",
+        "1:a",
+        "-t",
+        &duration,
+    ]));
+    if background.is_some() {
+        args.extend(strings(&["-c:v", "copy"]));
+    } else {
+        args.extend(strings(&[
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-tune",
+            "stillimage",
+            "-pix_fmt",
+            "yuv420p",
+        ]));
+    }
+    args.extend(strings(&["-c:a", "copy", "-movflags", "+faststart"]));
+    args.push(output.to_string_lossy().into_owned());
+    ffmpeg(config, work, &args)?;
+    if let Some(previous) = background {
+        let _ = fs::remove_file(previous);
+    }
+    Ok(output)
 }

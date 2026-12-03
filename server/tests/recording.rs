@@ -264,6 +264,11 @@ async fn sfu_worker_finalizes_encrypted_audio_and_annotation_history() {
     let vault = server.app.vault.as_ref().unwrap();
     let instance = joined["meeting"]["instance_id"].as_str().unwrap();
     assert!(!ready["audio_sources"].as_array().unwrap().is_empty());
+    let video_id = ready["video_file_id"].as_str().unwrap();
+    assert_eq!(
+        vault.stream_metadata(instance, video_id).unwrap().1,
+        "video/mp4"
+    );
     let id = ready["audio_file_id"].as_str().unwrap();
     let (length, _) = vault.stream_metadata(instance, id).unwrap();
     let bytes = vault.read_range(instance, id, 0, length as usize).unwrap();
@@ -280,4 +285,130 @@ async fn sfu_worker_finalizes_encrypted_audio_and_annotation_history() {
     tokio::time::sleep(Duration::from_millis(50)).await;
     assert_eq!(fs::read_dir(root.join("work")).unwrap().count(), 0);
     fs::remove_dir_all(root).unwrap();
+}
+#[test]
+#[ignore = "requires FFmpeg with libx264/AAC and ffprobe"]
+fn meeting_composition_produces_one_downloadable_mp4() {
+    use ecochain_rtc_server::{
+        config::RecordingConfig,
+        recording::{compose_meeting, ComposeTrack},
+    };
+    let dir = std::env::temp_dir().join(format!("ecochain-compose-{}", uuid::Uuid::new_v4()));
+    fs::create_dir(&dir).unwrap();
+    let clip = |name: &str, size: &str, seconds: &str| {
+        let path = dir.join(name);
+        run(
+            "ffmpeg",
+            &[
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                &format!("testsrc2=s={size}:r=15:d={seconds}"),
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                path.to_str().unwrap(),
+            ],
+        );
+        path
+    };
+    let audio = dir.join("mixed.m4a");
+    run(
+        "ffmpeg",
+        &[
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=f=440:d=4",
+            "-c:a",
+            "aac",
+            audio.to_str().unwrap(),
+        ],
+    );
+    let track = |path, participant: &str, screen, start_ms, end_ms, rotation| ComposeTrack {
+        path,
+        participant_id: participant.into(),
+        screen,
+        start_ms,
+        end_ms,
+        rotation,
+    };
+    let tracks = [
+        track(clip("cam-a.mp4", "640x360", "4"), "a", false, 0, 4000, 0),
+        track(
+            clip("cam-b.mp4", "360x640", "2"),
+            "b",
+            false,
+            1000,
+            3000,
+            90,
+        ),
+        track(
+            clip("screen.mp4", "1920x1080", "2"),
+            "a",
+            true,
+            1500,
+            3500,
+            0,
+        ),
+    ];
+    let config = RecordingConfig {
+        ffmpeg: "ffmpeg".into(),
+        temp_path: dir.clone(),
+        max_duration_secs: 60,
+        max_bytes: 1024 * 1024,
+    };
+    for tracks in [&tracks[..], &[]] {
+        let output = compose_meeting(&config, &dir, tracks, &audio, 4000).unwrap();
+        let info = probe(&output);
+        let streams = info["streams"].as_array().unwrap();
+        let video = streams.iter().find(|s| s["codec_type"] == "video").unwrap();
+        assert_eq!(video["codec_name"], "h264");
+        assert_eq!(
+            (video["width"].as_u64(), video["height"].as_u64()),
+            (Some(1280), Some(720))
+        );
+        assert!(streams
+            .iter()
+            .any(|s| s["codec_type"] == "audio" && s["codec_name"] == "aac"));
+        let duration: f64 = info["format"]["duration"]
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap();
+        assert!((3.8..=4.3).contains(&duration), "duration {duration}");
+        if !tracks.is_empty() {
+            // Stage is empty before the screen share starts and filled while it runs.
+            let pixel = |at: &str, x: usize, y: usize| {
+                let out = Command::new("ffmpeg")
+                    .args(["-v", "error", "-ss", at, "-i"])
+                    .arg(&output)
+                    .args(["-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+                    .output()
+                    .unwrap();
+                let i = (y * 1280 + x) * 3;
+                (
+                    out.stdout[i] as i32,
+                    out.stdout[i + 1] as i32,
+                    out.stdout[i + 2] as i32,
+                )
+            };
+            let background = |p: (i32, i32, i32)| {
+                (p.0 - 0x11).abs() + (p.1 - 0x14).abs() + (p.2 - 0x18).abs() < 24
+            };
+            assert!(background(pixel("0.5", 480, 360)));
+            assert!(!background(pixel("2.5", 480, 360)));
+            assert!(!background(pixel("0.5", 1120, 90)));
+            assert!(!background(pixel("2.0", 1120, 270)));
+            assert!(background(pixel("3.5", 1120, 270)));
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
 }

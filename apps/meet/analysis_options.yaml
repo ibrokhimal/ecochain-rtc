@@ -7,3 +7,10 @@ linter:
   rules:
     public_member_api_docs: true
     unawaited_futures: true
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**

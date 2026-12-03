@@ -78,4 +78,28 @@ void main() {
     expect(requests.length, 4);
     await server.close(force: true);
   });
+  test('download playback link keeps the handoff fragment and asks for the composed MP4', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write('{"url":"/v1/archives/instance/player?recording=rec#handoff=nonce"}');
+      await request.response.close();
+    });
+    final client = RtcArchiveClient(
+      signalingUrl: Uri.parse('ws://127.0.0.1:${server.port}'),
+      instanceId: 'instance',
+      archiveToken: 'read',
+      liveToken: 'live',
+    );
+    try {
+      final play = await client.playbackLink('rec');
+      expect(play.queryParameters, {'recording': 'rec'});
+      final download = await client.playbackLink('rec', download: true);
+      expect(download.path, '/v1/archives/instance/player');
+      expect(download.queryParameters, {'recording': 'rec', 'download': '1'});
+      expect(download.fragment, 'handoff=nonce');
+    } finally {
+      await server.close(force: true);
+    }
+  });
 }
