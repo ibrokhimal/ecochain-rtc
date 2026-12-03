@@ -1,4 +1,5 @@
 import 'package:ecochain_rtc/ecochain_rtc.dart';
+import 'package:ecochain_meeting_ui/ecochain_meeting_ui.dart';
 import 'package:flutter/material.dart';
 
 import 'meeting_controller.dart';
@@ -52,6 +53,7 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: const Text('Ecochain jamoasi'),
         actions: [
+          ListenableBuilder(listenable:session,builder:(context,_)=>session.meetingState.instanceId==null?const SizedBox.shrink():IconButton(tooltip:'Uchrashuv natijalari',icon:const Icon(Icons.assignment_outlined),onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>MeetingResults(session:session))))),
           ListenableBuilder(
             listenable: session,
             builder: (context, _) => IconButton(
