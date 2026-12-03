@@ -217,4 +217,4 @@ Host management bearer `archive_manage` is additionally required for:
   payload **and origin**. Pending/uncertain retries reconcile only and do not repeat
   POST. Ready/failed jobs and uncertain status remain visible in archive results.
 
-See [workplace setup](WORK_MEETING_TOOLS.md) for limits and platform boundaries.
+See [client tools](WORK_MEETING_TOOLS.md) and [backend setup](WORK_MEETING_BACKEND.md) for limits and platform boundaries.
