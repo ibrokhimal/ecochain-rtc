@@ -30,6 +30,20 @@ cargo run --release -- serve --config config/development.toml
 * Media: UDP `7882`, LAN manzili va `127.0.0.1` avtomatik e’lon qilinadi (`media.listen` bilan o‘zgartiriladi).
 * Kuzatuv: `curl localhost:7880/metrics` (faol xonalar, ishtirokchilar, ulanishlar, join xatolari kod bo‘yicha, peer xatolari, media hisoblagichlari), `curl localhost:7880/healthz`.
 
+### Yozib olish bilan
+
+`config/development.toml` da yozib olish o‘chiq, shuning uchun meetda **Yana → Yozib olish** chiqmaydi.
+Yozib olish uchun FFmpeg (`brew install ffmpeg`) va shifrlash kaliti kerak:
+
+```bash
+cd server
+export ECOCHAIN_ARCHIVE_MASTER_KEY="$(openssl rand -base64 32)"   # kalitni saqlang: qayta ishga tushirganda o‘sha kalit kerak
+cargo run --release -- serve --config config/development-recording.toml
+```
+
+Tugma faqat **host** tokeni bilan kirganlarga chiqadi (`--host` yoki `"role":"host"`).
+Yozuvlar `server/dev-data/` ichida shifrlangan holda saqlanadi.
+
 ## 2. Development tokenlari
 
 Uchta usul (hammasi faqat `mode = "development"`da yoki admin kaliti bilan):
@@ -59,10 +73,10 @@ curl -s -X POST localhost:7880/v1/rooms -H 'authorization: Bearer dev-only-admin
 
 ## 3. Ilovalarni ishga tushirish
 
-Alohida Meet (macOS):
+Alohida Meet (macOS). Ilova Messenger arxitekturasida (appgen): batafsil — [apps/meet/README.md](apps/meet/README.md).
 
 ```bash
-cd apps/meet && flutter run -d macos
+cd apps/meet && make get gen && make run DEVICE=macos
 ```
 
 Messenger demo (iOS Simulator yoki boshqa qurilma):

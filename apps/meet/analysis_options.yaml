@@ -1,16 +1,32 @@
 include: package:flutter_lints/flutter.yaml
 
+# `dart format` settings (appgen formats generated code the same way).
+# trailing_commas: preserve → a trailing comma keeps one item per line,
+# like Flutter before Dart 3.7. Remove the comma to let it join again.
 formatter:
   page_width: 120
+  trailing_commas: preserve
 
-linter:
-  rules:
-    public_member_api_docs: true
-    unawaited_futures: true
 analyzer:
   exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
     - build/**
     - android/**
     - ios/**
     - windows/**
     - macos/**
+    - linux/**
+    - web/**
+  errors:
+    invalid_annotation_target: ignore
+
+linter:
+  rules:
+    always_use_package_imports: true
+    prefer_single_quotes: true
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    require_trailing_commas: true
+    unawaited_futures: true
+    avoid_print: true

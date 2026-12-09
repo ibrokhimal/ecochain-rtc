@@ -103,6 +103,10 @@ class _RtcVideoViewState extends State<RtcVideoView> {
     if (!_ready) return;
     final track = widget.track;
     _renderer.srcObject = track != null && track.canRender ? track.renderStream : null;
+    // flutter_webrtc never calls onFirstFrameRendered on the web, so waiting
+    // for it would keep the placeholder over the video forever. The <video>
+    // element shows frames as soon as it has a stream.
+    if (kIsWeb) _hasFrame = _renderer.srcObject != null;
   }
 
   @override
@@ -158,7 +162,10 @@ class _RtcVideoViewState extends State<RtcVideoView> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (visible && !widget.cover) _blurredFill(),
+        // Not on the web: a second view of the same renderer is a second
+        // <video> element with the same id, and ImageFiltered cannot blur an
+        // HTML platform view anyway.
+        if (visible && !widget.cover && !kIsWeb) _blurredFill(),
         if (visible) _video(cover: widget.cover),
         if (!visible || !_hasFrame) widget.placeholder,
         if (kDebugMode && track != null && track.isVideo && !track.muted)

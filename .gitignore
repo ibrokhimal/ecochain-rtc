@@ -8,3 +8,4 @@ server/target/
 *.pem
 *.key
 .env
+server/dev-data/

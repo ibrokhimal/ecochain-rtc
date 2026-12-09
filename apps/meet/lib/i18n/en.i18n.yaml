@@ -1,0 +1,24 @@
+common:
+  ok: OK
+  cancel: Cancel
+  save: Save
+  retry: Try again
+  yes: Yes
+  no: No
+  close: Close
+  done: Done
+  empty: Nothing here yet
+errors:
+  unknown: Something went wrong. Please try again.
+  noInternet: No internet connection
+  timeout: The server is not responding. Please try again.
+  server: Server error. Please try again later.
+  unauthorized: Your session has expired. Please sign in again.
+  required: Required field
+meet:
+  title: Ecochain Meet
+  defaultName: Meet user
+  results: Meeting results
+notFound:
+  title: Page not found
+  back: Go home

@@ -30,7 +30,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/v1/rooms", post(create_room).get(list_rooms))
         .route("/v1/rooms/{room_id}", delete(end_room))
         .route("/v1/tokens", post(issue_token))
-        .route("/v1/dev/token", post(dev_token))
+        .route("/v1/dev/token", post(dev_token).options(dev_token_preflight))
         .merge(crate::archive::routes())
         .merge(crate::providers::jobs::routes())
         .with_state(app)
@@ -206,8 +206,28 @@ async fn dev_token(State(app): State<Arc<App>>, Json(body): Json<TokenRequest>) 
         return error(StatusCode::NOT_FOUND, "not found");
     }
     tracing::info!(room = %body.room, identity = %body.identity, "issued development token");
-    match sign(&app, body) {
+    let response = match sign(&app, body) {
         Ok(value) => Json(value).into_response(),
         Err(message) => error(StatusCode::BAD_REQUEST, message),
+    };
+    with_dev_cors(response)
+}
+
+/// Answers the browser's CORS preflight for `/v1/dev/token`, so a web build
+/// served from another origin (e.g. `flutter run -d chrome`) can fetch a
+/// development token. Development mode only, like the endpoint itself.
+async fn dev_token_preflight(State(app): State<Arc<App>>) -> Response {
+    if app.config.mode != Mode::Development {
+        return error(StatusCode::NOT_FOUND, "not found");
     }
+    with_dev_cors(StatusCode::NO_CONTENT.into_response())
+}
+
+fn with_dev_cors(mut response: Response) -> Response {
+    use axum::http::HeaderValue;
+    let headers = response.headers_mut();
+    headers.insert("access-control-allow-origin", HeaderValue::from_static("*"));
+    headers.insert("access-control-allow-methods", HeaderValue::from_static("POST, OPTIONS"));
+    headers.insert("access-control-allow-headers", HeaderValue::from_static("content-type"));
+    response
 }

@@ -1,11 +1,14 @@
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:http/http.dart' as http;
 
 /// Fetches a token from the development-only `POST /v1/dev/token` endpoint.
 ///
 /// [signalingUrl] is the WebSocket URL the user typed (`ws://host:7880/v1/rtc`);
 /// the HTTP origin is derived from it. Production servers answer 404, which
-/// throws a [HttpException]: real apps get tokens from their own backend.
+/// throws a [http.ClientException]: real apps get tokens from their own backend.
+///
+/// Uses `package:http`, so it works on the web as well as on native platforms.
 ///
 /// ```dart
 /// final token = await fetchDevToken(
@@ -20,21 +23,16 @@ Future<String> fetchDevToken(
   String? name,
   bool host = false,
 }) async {
-  final http = signalingUrl.replace(scheme: signalingUrl.scheme == 'wss' ? 'https' : 'http', path: '/v1/dev/token');
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
-  try {
-    final request = await client.postUrl(http);
-    request.headers.contentType = ContentType.json;
-    request.write(
-      jsonEncode({'room': room, 'identity': identity, 'name': ?name, 'role': host ? 'host' : 'participant'}),
-    );
-    final response = await request.close();
-    final body = await utf8.decodeStream(response);
-    if (response.statusCode != 200) {
-      throw HttpException('dev token endpoint answered ${response.statusCode}', uri: http);
-    }
-    return (jsonDecode(body) as Map<String, dynamic>)['token'] as String;
-  } finally {
-    client.close(force: true);
+  final url = signalingUrl.replace(scheme: signalingUrl.scheme == 'wss' ? 'https' : 'http', path: '/v1/dev/token');
+  final response = await http
+      .post(
+        url,
+        headers: {'content-type': 'application/json'},
+        body: jsonEncode({'room': room, 'identity': identity, 'name': ?name, 'role': host ? 'host' : 'participant'}),
+      )
+      .timeout(const Duration(seconds: 5));
+  if (response.statusCode != 200) {
+    throw http.ClientException('dev token endpoint answered ${response.statusCode}', url);
   }
+  return (jsonDecode(response.body) as Map<String, dynamic>)['token'] as String;
 }

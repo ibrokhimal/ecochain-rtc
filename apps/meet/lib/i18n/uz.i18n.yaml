@@ -1,0 +1,24 @@
+common:
+  ok: OK
+  cancel: Bekor qiliş
+  save: Saqlaş
+  retry: Qayta uriniş
+  yes: Ha
+  no: Yöq
+  close: Yopiş
+  done: Tayyor
+  empty: Hozirça heç narsa yöq
+errors:
+  unknown: Nimadir xato ketdi. Qaytadan urinib köring.
+  noInternet: Internet aloqasi yöq
+  timeout: Server javob bermayapti. Qaytadan urinib köring.
+  server: Server xatosi. Birozdan söng urinib köring.
+  unauthorized: Sessiya muddati tugadi. Qaytadan kiring.
+  required: Majburiy maydon
+meet:
+  title: Ecochain Meet
+  defaultName: Meet foydalanuvçisi
+  results: Uçraşuv natijalari
+notFound:
+  title: Sahifa topilmadi
+  back: Boş sahifaga

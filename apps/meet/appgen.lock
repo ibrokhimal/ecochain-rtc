@@ -1,0 +1,149 @@
+{
+  "appgen": "0.1.0",
+  "files": {
+    "lib/core/bootstrap.dart": {
+      "owner": "core",
+      "hash": "13a7ec66ab880c5cb2c339cd4311ba4ce6771b7bafb83079618a6948dd84ca8e"
+    },
+    "lib/core/extensions/context_x.dart": {
+      "owner": "core",
+      "hash": "969fea148cc061369a31c0fe5b30ab3a8636ba3eb140c4ac5dcedc23bd498932"
+    },
+    "lib/core/i18n/locale.dart": {
+      "owner": "core",
+      "hash": "68c8add54ad02174d78b200cbb08422c0fb149b55f82d6cd608ef9dd1567a132"
+    },
+    "lib/core/lifecycle/app_lifecycle.dart": {
+      "owner": "core",
+      "hash": "30549f762dc4e9339d6d7989ad0bbc68beb64178cf9a3a73bf553e5e61b7f4f7"
+    },
+    "lib/core/logging/app_logger.dart": {
+      "owner": "core",
+      "hash": "617ae0b0eecbdfd6a41a228da03750492e21324e75d832e7dfe3044707389882"
+    },
+    "lib/core/logging/compact_printer.dart": {
+      "owner": "core",
+      "hash": "fa23eeb3357955ee56503a39e04fbd3b799a31cd942b8f84a336b4e2e6c4d14f"
+    },
+    "lib/core/logging/provider_logger.dart": {
+      "owner": "core",
+      "hash": "765ed7d05b80711366577da06e30c412f61a711c221f75e39213e508204b5219"
+    },
+    "lib/core/modules/app_module.dart": {
+      "owner": "core",
+      "hash": "d93ee2baa942efec4cd9ebb05f49dd11ba44f9627908920d2a3036ce1a3dcbd5"
+    },
+    "lib/core/modules/module_registry.dart": {
+      "owner": "core",
+      "hash": "39363519dd46dd2d3bc8e14abb8d0cf9cf42304125d62d77134dbe6113f86380"
+    },
+    "lib/core/network/dio_provider.dart": {
+      "owner": "core",
+      "hash": "7c4d5a0e80df015e692d75cb3ef419f32dd0f620ef90ba9a22aadea9ccb3d561"
+    },
+    "lib/core/network/failure.dart": {
+      "owner": "core",
+      "hash": "ce47b94580bcc7c53f0dfda7c9fc83d768d49b5459c3afaff75f5d72dbb4de2e"
+    },
+    "lib/core/network/failure_message.dart": {
+      "owner": "core",
+      "hash": "27cca89080bfefc2cc1a365410dc46bf4f0653a53e4193e0b2f252af7d2d8a4b"
+    },
+    "lib/core/network/http_log_interceptor.dart": {
+      "owner": "core",
+      "hash": "6bac3d25fe877fc20b626e782021563d6e66468f4265a85ea6f3728914ef535f"
+    },
+    "lib/core/network/result.dart": {
+      "owner": "core",
+      "hash": "f320986e01a3d08c13810c459b6beeb0fd6f6c884deda0080d1c813050f4f515"
+    },
+    "lib/core/network/result_call_adapter.dart": {
+      "owner": "core",
+      "hash": "0310ad065241b2e36ec06775dc565113248d7e8a9c69396e33bbd7f966029a36"
+    },
+    "lib/core/network/safe_call.dart": {
+      "owner": "core",
+      "hash": "113b1bc127834879b3def00d7763d347750311d4291e59bff4f5dc561c727797"
+    },
+    "lib/core/router/app_router.dart": {
+      "owner": "core",
+      "hash": "3253f5ef03158142558c15832924d1d489a14aefe6de0c64301b873048b2b5b9"
+    },
+    "lib/core/router/current_route.dart": {
+      "owner": "core",
+      "hash": "e478a0d7462729db2c372897d1c6c7cb5a95818001ca1b4137ecd78ae506136d"
+    },
+    "lib/core/router/not_found_page.dart": {
+      "owner": "core",
+      "hash": "7acd297ca815eff5a3e55bc72417934ddb982380a5a4ad66fb9ce2883e054d03"
+    },
+    "lib/core/storage/app_settings.dart": {
+      "owner": "core",
+      "hash": "7a4b838c3cdb4a69e8d13777d4a5d05f6ee37aa34c294504ce52bf7d6e9459b4"
+    },
+    "lib/core/storage/preferences.dart": {
+      "owner": "core",
+      "hash": "8233d701fdf75444c947c142515c979df0fb7e9a4ca917748759ce53ba49c65f"
+    },
+    "lib/core/storage/secure_storage.dart": {
+      "owner": "core",
+      "hash": "a767be4049240f239316c4808bdefe044cfa85b76bc81dab81e57c95bd5c1714"
+    },
+    "lib/core/storage/storage.dart": {
+      "owner": "core",
+      "hash": "6408ad9d462ae341f1317c50098e3b4d0dff595993722983f7fd6e7e2ca775e7"
+    },
+    "lib/core/theme/app_palette.dart": {
+      "owner": "core",
+      "hash": "865076527785775158e8ac3acff656680f41ca72292d2f3e4153fbb79bd8fda9"
+    },
+    "lib/core/theme/app_spacing.dart": {
+      "owner": "core",
+      "hash": "bf90f9f6c3b5420b9d1b7d95674bfba31f33a05ee9e264a318cddd7a1b90dda5"
+    },
+    "lib/core/theme/app_theme.dart": {
+      "owner": "core",
+      "hash": "3cbbac6ab6d10f821f03f9855e9a90e572a56675c975af7a4ba7ecdeeffaa485"
+    },
+    "lib/core/widgets/async_value_view.dart": {
+      "owner": "core",
+      "hash": "251c2ba02c071a90501f10c4786ca9778fc8a80fdfad00d5dbcdd7726a9d1697"
+    },
+    "lib/core/widgets/snackbar.dart": {
+      "owner": "core",
+      "hash": "98a6ae4346353909116edb623265b535e7a9d902b97d138d50c979fce7611b05"
+    }
+  },
+  "scaffold": [
+    ".claude/settings.json",
+    ".claude/skills/new-endpoint/SKILL.md",
+    ".claude/skills/new-feature/SKILL.md",
+    ".run/dev.run.xml",
+    ".run/prod_release.run.xml",
+    ".vscode/launch.json",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "Makefile",
+    "README.md",
+    "analysis_options.yaml",
+    "build.yaml",
+    "env/dev.json",
+    "env/prod.json",
+    "lib/app.dart",
+    "lib/config/env.dart",
+    "lib/config/error_parser.dart",
+    "lib/config/http_config.dart",
+    "lib/config/logger_config.dart",
+    "lib/config/redirect.dart",
+    "lib/config/startup.dart",
+    "lib/config/theme_config.dart",
+    "lib/features/counter/data/counter_storage.dart",
+    "lib/features/counter/presentation/counter_page.dart",
+    "lib/main.dart",
+    "lib/routes.dart",
+    "slang.yaml",
+    "test/core/app_lifecycle_test.dart",
+    "test/core/result_call_adapter_test.dart",
+    "test/core/result_test.dart"
+  ]
+}
