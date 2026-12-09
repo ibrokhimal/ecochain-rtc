@@ -369,6 +369,7 @@ impl Room {
                         || (participant.host_muted && offered.source == TrackSource::Microphone),
                     layers,
                     keyframes: HashMap::new(),
+                    layer_seen: HashMap::new(),
                     orientation: None,
                 };
                 kept.insert(track.id.clone());
@@ -872,6 +873,12 @@ impl Room {
                 gate.keyframe_received();
             }
         }
+        if let Some(rid) = data.rid {
+            // Never inserts an unknown rid: it comes from the network.
+            if track.layers.contains(&rid) {
+                track.layer_seen.insert(rid, Instant::now());
+            }
+        }
         if data.ext_vals.video_orientation.is_some() {
             track.orientation = data.ext_vals.video_orientation;
         }
@@ -1253,6 +1260,14 @@ impl Room {
             .filter(|t| t.kind == MediaKind::Video)
             .map(|t| (t.id.clone(), (t.layers.clone(), t.muted)))
             .collect();
+        // Track lookup for layer liveness, see `PublishedTrack::live_layer`.
+        let published: HashMap<_, _> = self
+            .participants
+            .iter()
+            .flat_map(|p| p.tracks.iter())
+            .filter(|t| t.kind == MediaKind::Video)
+            .map(|t| (t.id.clone(), t.clone()))
+            .collect();
         let participant = &mut self.participants[index];
         let Some(sub) = participant.subscriber.as_mut() else {
             return;
@@ -1314,10 +1329,17 @@ impl Room {
             .enumerate()
             .filter(|(_, o)| o.kind == MediaKind::Video)
         {
-            let allocation = selected
-                .get(&i)
-                .copied()
-                .unwrap_or(layers::Allocation::Paused);
+            let allocation = match selected.get(&i).copied() {
+                // Waiting for a keyframe of a layer the publisher does not
+                // send would leave this receiver black indefinitely (a late
+                // joiner has no older layer to keep showing).
+                Some(layers::Allocation::Layer(layer)) => layers::Allocation::Layer(
+                    published
+                        .get(&out.track_id)
+                        .map_or(layer, |t| t.live_layer(layer, now)),
+                ),
+                other => other.unwrap_or(layers::Allocation::Paused),
+            };
             let target = match allocation {
                 layers::Allocation::Layer(layer) => tracks
                     .get(&out.track_id)

@@ -179,6 +179,7 @@ fn track(id: &str, source: TrackSource, muted: bool) -> PublishedTrack {
             vec![]
         },
         keyframes: HashMap::new(),
+        layer_seen: HashMap::new(),
         orientation: None,
     }
 }
@@ -289,6 +290,52 @@ async fn room_reserves_audio_and_updates_speaker_priority() {
             .allocation,
         Allocation::Paused
     );
+}
+
+#[tokio::test]
+async fn late_receiver_falls_back_to_a_layer_the_publisher_sends() {
+    let mut room = fixture().await;
+    let mut publisher = participant("publisher");
+    publisher.tracks = vec![track("cam", TrackSource::Camera, false)];
+    room.participants.push(publisher);
+    add_receiver(&mut room);
+    room.participants[1]
+        .subscriber
+        .as_mut()
+        .unwrap()
+        .estimate_kbps = Some(2500);
+    let target = |room: &Room| {
+        let out = &room.participants[1].subscriber.as_ref().unwrap().out[0];
+        (out.video.allocation, out.video.target_rid)
+    };
+    // Nothing seen yet: the budget decides.
+    room.allocate_layers(1);
+    assert_eq!(target(&room), (Allocation::Layer(1), Some(Rid::from("h"))));
+    // Weak uplink: the publisher's encoder sends only the lowest layer.
+    room.participants[0].tracks[0]
+        .layer_seen
+        .insert(Rid::from("q"), Instant::now());
+    room.allocate_layers(1);
+    assert_eq!(target(&room), (Allocation::Layer(0), Some(Rid::from("q"))));
+    // The wanted layer comes back.
+    room.participants[0].tracks[0]
+        .layer_seen
+        .insert(Rid::from("h"), Instant::now());
+    room.allocate_layers(1);
+    assert_eq!(target(&room), (Allocation::Layer(1), Some(Rid::from("h"))));
+}
+
+#[test]
+fn live_layer_prefers_lower_then_higher_layers() {
+    let now = Instant::now();
+    let stale = now - super::participant::LAYER_STALE;
+    let mut t = track("cam", TrackSource::Camera, false);
+    assert_eq!(t.live_layer(2, now), 2);
+    t.layer_seen.insert(Rid::from("h"), now);
+    assert_eq!(t.live_layer(2, now), 1);
+    assert_eq!(t.live_layer(0, now), 1);
+    t.layer_seen.insert(Rid::from("h"), stale);
+    assert_eq!(t.live_layer(2, now), 2);
 }
 
 async fn control(server: &crate::Server, id: &str, estimate: Option<Option<u64>>) -> Value {
