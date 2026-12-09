@@ -1,0 +1,56 @@
+import 'package:ecochain_meet_app/config/env.dart';
+import 'package:ecochain_meet_app/i18n/strings.g.dart';
+import 'package:ecochain_meet_app/features/meeting/presentation/meeting_results_page.dart';
+import 'package:ecochain_meet_app/services/meeting_service.dart';
+import 'package:ecochain_meeting_ui/ecochain_meeting_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+/// Home: the join form, or the meeting screen while a call is active.
+class MeetPage extends ConsumerWidget {
+  const MeetPage({super.key});
+
+  static const path = '/';
+  static const name = 'meet';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final meeting = ref.watch(meetingServiceProvider);
+    final session = meeting.session;
+    return ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        if (session.isActive) return MeetingView(session: session);
+        final hasResults = session.meetingState.instanceId != null;
+        return Scaffold(
+          appBar: hasResults ? AppBar(title: Text(context.t.meet.title), actions: const [_ResultsButton()]) : null,
+          body: SafeArea(
+            child: JoinPanel(
+              onJoin: meeting.join,
+              initialUrl: Env.rtcUrl,
+              room: Env.room,
+              identity: Env.identity,
+              displayName: Env.displayName.isEmpty ? context.t.meet.defaultName : Env.displayName,
+              lastEndReason: session.disconnectReason,
+              initialMicrophone: Env.microphone,
+              initialCamera: Env.camera,
+              autoJoin: Env.autoJoin,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ResultsButton extends StatelessWidget {
+  const _ResultsButton();
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: () => context.pushNamed(MeetingResultsPage.name),
+    icon: const Icon(Icons.assignment_outlined),
+    label: Text(context.t.meet.results),
+  );
+}

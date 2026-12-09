@@ -64,7 +64,9 @@ class SignalClient {
   /// Random per-socket prefix. The server remembers request ids for the
   /// whole session, across resumes, so ids must not restart at `r1` on a new
   /// socket: a reused id would be answered from the cache without running.
-  final String _idPrefix = 'r${Random.secure().nextInt(1 << 32).toRadixString(36)}-';
+  // 0x100000000, not `1 << 32`: on the web shifts are 32-bit and give 0,
+  // which makes nextInt throw.
+  final String _idPrefix = 'r${Random.secure().nextInt(0x100000000).toRadixString(36)}-';
 
   /// Push events from the server.
   Stream<SignalEvent> get events => _events.stream;

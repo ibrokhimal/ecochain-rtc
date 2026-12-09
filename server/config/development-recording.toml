@@ -1,0 +1,47 @@
+# Local development with recording. Never expose this configuration to the internet:
+# it serves plain ws://, uses inline secrets and enables /v1/dev/token.
+mode = "development"
+
+[http]
+bind = "0.0.0.0:7880"
+
+[auth]
+issuer = "ecochain-dev"
+token_secret = "dev-only-token-secret-change-me-0123456789"
+admin_key = "dev-only-admin-key"
+
+[rooms]
+auto_create = true
+default_max_participants = 25
+max_participants_limit = 150
+max_video_subscriptions = 9
+max_forwarded_audio = 3       # only the loudest this many speakers are forwarded (1..=8)
+reconnect_grace_secs = 30
+empty_room_ttl_secs = 60
+removal_memory_secs = 86400   # host removal lasts at least this long (and until the removed token expires)
+
+[media]
+udp_port = 7882
+# Empty list: the primary LAN address and 127.0.0.1 are used, so phones on
+# the same Wi-Fi, the iOS Simulator and the Android emulator (via the LAN IP)
+# can connect.
+listen = []
+# With an empty list the server follows the primary address when the
+# machine joins another network (no restart needed). Set false to pin it.
+follow_primary = true
+ice_servers = []
+
+# Encrypted local archive for recordings, boards and notes.
+# Requires: export ECOCHAIN_ARCHIVE_MASTER_KEY="$(openssl rand -base64 32)"
+# Keep the same key between restarts, otherwise earlier recordings cannot be read.
+[storage]
+path = "../dev-data/archives"
+master_key_env = "ECOCHAIN_ARCHIVE_MASTER_KEY"
+retention_days = 7
+
+# Server-side recording; needs FFmpeg with libx264 and AAC (brew install ffmpeg).
+[recording]
+ffmpeg = "ffmpeg"
+temp_path = "../dev-data/processing"
+max_duration_secs = 14400
+max_bytes = 4294967296

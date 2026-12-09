@@ -1,0 +1,28 @@
+/// Values from `env/<flavor>.json` (`--dart-define-from-file`), or single
+/// `--dart-define=KEY=value` flags.
+abstract final class Env {
+  static const String flavor = String.fromEnvironment('FLAVOR', defaultValue: 'dev');
+  static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://127.0.0.1:7880/');
+
+  static const String devLogin = String.fromEnvironment('DEV_LOGIN');
+  static const String devPassword = String.fromEnvironment('DEV_PASSWORD');
+
+  /// Signaling endpoint of the Ecochain RTC server.
+  static const String rtcUrl = String.fromEnvironment('ECOCHAIN_RTC_URL', defaultValue: 'ws://127.0.0.1:7880/v1/rtc');
+
+  /// Join form presets (development): room, identity, display name, devices.
+  static const String room = String.fromEnvironment('ECOCHAIN_ROOM', defaultValue: 'demo');
+  static const String identity = String.fromEnvironment('ECOCHAIN_IDENTITY', defaultValue: 'meet-user');
+  static const String displayName = String.fromEnvironment('ECOCHAIN_NAME');
+  static const bool microphone = bool.fromEnvironment('ECOCHAIN_MIC', defaultValue: true);
+  static const bool camera = bool.fromEnvironment('ECOCHAIN_CAMERA', defaultValue: true);
+
+  /// Joins as soon as the form opens (fetches a development token).
+  static const bool autoJoin = bool.fromEnvironment('ECOCHAIN_AUTOJOIN');
+
+  /// Accepts `ws://localhost` / `ws://127.0.0.1` without TLS.
+  static bool get allowInsecureLocalhost => !isProd;
+
+  static bool get isProd => flavor == 'prod';
+  static bool get isDev => flavor == 'dev';
+}

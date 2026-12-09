@@ -1,0 +1,24 @@
+common:
+  ok: OK
+  cancel: Отмена
+  save: Сохранить
+  retry: Повторить
+  yes: Да
+  no: Нет
+  close: Закрыть
+  done: Готово
+  empty: Пока здесь пусто
+errors:
+  unknown: Что-то пошло не так. Попробуйте ещё раз.
+  noInternet: Нет подключения к интернету
+  timeout: Сервер не отвечает. Попробуйте ещё раз.
+  server: Ошибка сервера. Попробуйте позже.
+  unauthorized: Сессия истекла. Войдите снова.
+  required: Обязательное поле
+meet:
+  title: Ecochain Meet
+  defaultName: Участник Meet
+  results: Итоги встречи
+notFound:
+  title: Страница не найдена
+  back: На главную

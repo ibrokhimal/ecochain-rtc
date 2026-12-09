@@ -1,0 +1,14 @@
+# Managed by appgen. Commands read this file; edit with care.
+appgen: 0.1.0
+name: ecochain_meet_app
+display_name: "Ecochain Meet"
+description: "Standalone Ecochain Meet application."
+bundle_id: uz.ecochain.ecochainMeetApp
+platforms: [android, ios, web, macos, windows]
+languages: [uz, ru, en]
+default_language: uz
+api_base_url: "http://127.0.0.1:7880/"
+material_ui: false
+i18n_format: yaml
+json_keys: snake
+modules: {}

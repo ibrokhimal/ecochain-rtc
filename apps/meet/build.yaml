@@ -1,0 +1,9 @@
+# build_runner options (`make gen`).
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          # The API uses snake_case keys: Dart `createdAt` ↔ JSON `created_at`.
+          # Add @JsonKey(name: '...') only for keys that break this rule.
+          field_rename: snake

@@ -803,6 +803,18 @@ listen = [{ bind_ip = "127.0.0.1" }]
     }
 
     #[test]
+    fn development_recording_enables_storage_and_recording() {
+        let key = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        let env = |name: &str| (name == "ECOCHAIN_ARCHIVE_MASTER_KEY").then(|| key.to_owned());
+        let text = include_str!("../config/development-recording.toml");
+        let config = parse(text, Path::new("config"), &env).unwrap();
+        assert_eq!(config.mode, Mode::Development);
+        assert!(config.storage.is_some());
+        assert!(config.recording.is_some());
+        assert!(parse(text, Path::new("config"), &no_env).is_err());
+    }
+
+    #[test]
     fn development_accepts_inline_secrets() {
         let config = parse(DEV, Path::new("."), &no_env).unwrap();
         assert_eq!(config.mode, Mode::Development);

@@ -4,7 +4,7 @@ publish_to: none
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.10.0
+  sdk: ^3.13.7
 
 dependencies:
   flutter:
@@ -13,6 +13,20 @@ dependencies:
     path: ../../packages/ecochain_rtc
   ecochain_meeting_ui:
     path: ../../packages/ecochain_meeting_ui
+  flutter_riverpod: ^3.5.0
+  riverpod_annotation: ^4.0.8
+  go_router: ^18.2.0
+  dio: ^5.11.1
+  retrofit: ^4.10.0
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.12.0
+  slang: ^4.19.3
+  slang_flutter: ^4.19.0
+  shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
+  logger: ^2.8.0
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
@@ -20,6 +34,11 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  build_runner: ^2.17.1
+  riverpod_generator: ^4.0.10
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
+  retrofit_generator: ^10.3.3
 
 flutter:
   uses-material-design: true

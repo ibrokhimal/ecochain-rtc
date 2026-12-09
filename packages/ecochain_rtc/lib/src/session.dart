@@ -1232,8 +1232,22 @@ class RtcSession extends ChangeNotifier {
     final transceivers = await pc.getTransceivers();
     final tracks = <Map<String, dynamic>>[];
     for (final entry in _senders.entries) {
-      final senderId = entry.value.sender.senderId;
-      final mid = transceivers.where((t) => t.sender.senderId == senderId).map((t) => t.mid).firstOrNull;
+      final String? mid;
+      if (kIsWeb) {
+        // On the web senderId is the JS object's hashCode, which is the same
+        // for every sender, so matching by it gives every source the first
+        // mid. The web transceiver reads its mid live instead.
+        String? live;
+        try {
+          live = entry.value.mid;
+        } catch (_) {}
+        mid = live;
+      } else {
+        // Native transceivers keep the mid they had when created (none yet),
+        // so look up the negotiated one.
+        final senderId = entry.value.sender.senderId;
+        mid = transceivers.where((t) => t.sender.senderId == senderId).map((t) => t.mid).firstOrNull;
+      }
       if (mid == null || mid.isEmpty) continue;
       final simulcast = entry.key == RtcTrackSource.camera && (_options?.simulcast ?? true);
       tracks.add({
