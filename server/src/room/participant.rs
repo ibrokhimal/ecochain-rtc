@@ -57,6 +57,10 @@ pub struct PublishedTrack {
     pub layers: Vec<Rid>,
     /// Keyframe request throttling per layer (`None` = no simulcast).
     pub keyframes: HashMap<Option<Rid>, KeyframeGate>,
+    /// When media of each simulcast layer last arrived. The publisher's
+    /// encoder turns upper layers off on its own (weak uplink, CPU), so a
+    /// subscriber must not wait for a keyframe of a layer that is not sent.
+    pub layer_seen: HashMap<Rid, Instant>,
     /// Last camera rotation the publisher signalled (RTP
     /// `urn:3gpp:video-orientation`). Phones send unrotated frames plus this
     /// value; it is copied onto every forwarded frame so that receivers,
@@ -64,7 +68,28 @@ pub struct PublishedTrack {
     pub orientation: Option<str0m::rtp::VideoOrientation>,
 }
 
+/// A simulcast layer without media for this long counts as switched off.
+pub const LAYER_STALE: std::time::Duration = std::time::Duration::from_millis(1000);
+
 impl PublishedTrack {
+    /// Layer index to forward instead of `wanted`: the highest layer at or
+    /// below it that the publisher is sending, else the lowest one above.
+    /// `wanted` itself while nothing has been seen yet (track just started).
+    pub fn live_layer(&self, wanted: usize, now: Instant) -> usize {
+        let live = |i: &usize| {
+            self.layers.get(*i).is_some_and(|rid| {
+                self.layer_seen
+                    .get(rid)
+                    .is_some_and(|seen| now.saturating_duration_since(*seen) < LAYER_STALE)
+            })
+        };
+        (0..=wanted.min(self.layers.len().saturating_sub(1)))
+            .rev()
+            .find(live)
+            .or_else(|| (wanted + 1..self.layers.len()).find(live))
+            .unwrap_or(wanted)
+    }
+
     /// Public description.
     pub fn info(&self) -> TrackInfo {
         TrackInfo {
