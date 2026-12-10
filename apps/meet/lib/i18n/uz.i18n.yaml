@@ -19,6 +19,44 @@ meet:
   title: Ecochain Meet
   defaultName: Meet foydalanuvçisi
   results: Uçraşuv natijalari
+join:
+  title: Uçraşuvga kiriş
+  subtitle: "Server: {server}"
+  name: Ismingiz
+  microphone: Mikrofon
+  camera: Kamera
+  submit: Kiriş
+  retryIn: "{seconds} soniyadan söng uriniş"
+  home: Boş sahifa
+  link: Uçraşuv havolasi
+  openLink: Oçiş
+  linkInvalid: "Havola notöğri. Namuna: https://meet.ecochain.uz/j/…"
+  linkInsecure: Havola https:// bilan boşlanişi kerak
+  unknownServer: “{server}” serveriga ulanasizmi?
+  unknownServerHint: Bu serverga hali ulanmagansiz. Faqat havolani yuborgan odamga işonsangiz, davom eting.
+  connect: Ulaniş
+  errors:
+    nameRequired: Ismingizni kiriting.
+    loginRequired: Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.
+    forbidden: Bu uçraşuvga kiriş huquqingiz yöq.
+    licenseLimit: Taşkilotning litsenziya limiti tugagan. Taşkilotçiga murojaat qiling.
+    linkNotFound: Havola notöğri. Uni tekşiring yoki yangisini sörang.
+    notStarted: Uçraşuv hali boşlanmagan.
+    linkExpired: Havola muddati ötgan yoki bekor qilingan. Yangisini sörang.
+    meetingEnded: Uçraşuv tugagan.
+    rateLimited: Urinişlar juda köp. Biroz kuting.
+    rtcUnavailable: Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.
+    connectionFailed: Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.
+    timeout: Server javob bermayapti. Qaytadan urinib köring.
+    unknown: Server kutilmagan javob berdi. Qaytadan urinib köring.
+    roomFull: Uçraşuvda böş joy yöq.
+    rtcFailed: Uçraşuvga ulanib bölmadi. Qaytadan urinib köring.
+  ended:
+    left: Siz uçraşuvdan çiqdingiz.
+    removed: Mezbon sizni uçraşuvdan çiqardi.
+    replaced: Boşqa qurilmadan ulandingiz.
+    unauthorized: Uçraşuvga kiriş ruxsati tugadi. Qaytadan kiring.
+    connectionLost: Uçraşuv bilan aloqa uzildi. Qaytadan kiring.
 notFound:
   title: Sahifa topilmadi
   back: Boş sahifaga

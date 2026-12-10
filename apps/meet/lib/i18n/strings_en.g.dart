@@ -42,6 +42,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$common$en common = _Translations$common$en._(_root);
 	@override late final _Translations$errors$en errors = _Translations$errors$en._(_root);
 	@override late final _Translations$meet$en meet = _Translations$meet$en._(_root);
+	@override late final _Translations$join$en join = _Translations$join$en._(_root);
 	@override late final _Translations$notFound$en notFound = _Translations$notFound$en._(_root);
 }
 
@@ -90,6 +91,32 @@ class _Translations$meet$en extends Translations$meet$uz {
 	@override String get results => 'Meeting results';
 }
 
+// Path: join
+class _Translations$join$en extends Translations$join$uz {
+	_Translations$join$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Join the meeting';
+	@override String subtitle({required Object server}) => 'Server: ${server}';
+	@override String get name => 'Your name';
+	@override String get microphone => 'Microphone';
+	@override String get camera => 'Camera';
+	@override String get submit => 'Join';
+	@override String retryIn({required Object seconds}) => 'Try again in ${seconds} s';
+	@override String get home => 'Home';
+	@override String get link => 'Meeting link';
+	@override String get openLink => 'Open';
+	@override String get linkInvalid => 'The link is wrong. Example: https://meet.ecochain.uz/j/…';
+	@override String get linkInsecure => 'The link must start with https://';
+	@override String unknownServer({required Object server}) => 'Connect to the server “${server}”?';
+	@override String get unknownServerHint => 'You have not used this server before. Continue only if you trust whoever sent the link.';
+	@override String get connect => 'Connect';
+	@override late final _Translations$join$errors$en errors = _Translations$join$errors$en._(_root);
+	@override late final _Translations$join$ended$en ended = _Translations$join$ended$en._(_root);
+}
+
 // Path: notFound
 class _Translations$notFound$en extends Translations$notFound$uz {
 	_Translations$notFound$en._(TranslationsEn root) : this._root = root, super.internal(root);
@@ -99,6 +126,44 @@ class _Translations$notFound$en extends Translations$notFound$uz {
 	// Translations
 	@override String get title => 'Page not found';
 	@override String get back => 'Go home';
+}
+
+// Path: join.errors
+class _Translations$join$errors$en extends Translations$join$errors$uz {
+	_Translations$join$errors$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get nameRequired => 'Enter your name.';
+	@override String get loginRequired => 'Guests cannot join this meeting. You need an account of the organization.';
+	@override String get forbidden => 'You do not have access to this meeting.';
+	@override String get licenseLimit => 'The organization has reached its license limit. Contact the organizer.';
+	@override String get linkNotFound => 'The link is wrong. Check it or ask for a new one.';
+	@override String get notStarted => 'The meeting has not started yet.';
+	@override String get linkExpired => 'The link has expired or was revoked. Ask for a new one.';
+	@override String get meetingEnded => 'The meeting is over.';
+	@override String get rateLimited => 'Too many attempts. Wait a little.';
+	@override String get rtcUnavailable => 'The meeting server is temporarily unavailable. Try again later.';
+	@override String get connectionFailed => 'Could not connect to the server. Check the network and the link.';
+	@override String get timeout => 'The server is not responding. Please try again.';
+	@override String get unknown => 'The server gave an unexpected answer. Please try again.';
+	@override String get roomFull => 'The meeting is full.';
+	@override String get rtcFailed => 'Could not connect to the meeting. Please try again.';
+}
+
+// Path: join.ended
+class _Translations$join$ended$en extends Translations$join$ended$uz {
+	_Translations$join$ended$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get left => 'You left the meeting.';
+	@override String get removed => 'The host removed you from the meeting.';
+	@override String get replaced => 'You joined from another device.';
+	@override String get unauthorized => 'Your access to the meeting has ended. Join again.';
+	@override String get connectionLost => 'The connection to the meeting was lost. Join again.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -127,6 +192,41 @@ extension on TranslationsEn {
 			'meet.title' => 'Ecochain Meet',
 			'meet.defaultName' => 'Meet user',
 			'meet.results' => 'Meeting results',
+			'join.title' => 'Join the meeting',
+			'join.subtitle' => ({required Object server}) => 'Server: ${server}',
+			'join.name' => 'Your name',
+			'join.microphone' => 'Microphone',
+			'join.camera' => 'Camera',
+			'join.submit' => 'Join',
+			'join.retryIn' => ({required Object seconds}) => 'Try again in ${seconds} s',
+			'join.home' => 'Home',
+			'join.link' => 'Meeting link',
+			'join.openLink' => 'Open',
+			'join.linkInvalid' => 'The link is wrong. Example: https://meet.ecochain.uz/j/…',
+			'join.linkInsecure' => 'The link must start with https://',
+			'join.unknownServer' => ({required Object server}) => 'Connect to the server “${server}”?',
+			'join.unknownServerHint' => 'You have not used this server before. Continue only if you trust whoever sent the link.',
+			'join.connect' => 'Connect',
+			'join.errors.nameRequired' => 'Enter your name.',
+			'join.errors.loginRequired' => 'Guests cannot join this meeting. You need an account of the organization.',
+			'join.errors.forbidden' => 'You do not have access to this meeting.',
+			'join.errors.licenseLimit' => 'The organization has reached its license limit. Contact the organizer.',
+			'join.errors.linkNotFound' => 'The link is wrong. Check it or ask for a new one.',
+			'join.errors.notStarted' => 'The meeting has not started yet.',
+			'join.errors.linkExpired' => 'The link has expired or was revoked. Ask for a new one.',
+			'join.errors.meetingEnded' => 'The meeting is over.',
+			'join.errors.rateLimited' => 'Too many attempts. Wait a little.',
+			'join.errors.rtcUnavailable' => 'The meeting server is temporarily unavailable. Try again later.',
+			'join.errors.connectionFailed' => 'Could not connect to the server. Check the network and the link.',
+			'join.errors.timeout' => 'The server is not responding. Please try again.',
+			'join.errors.unknown' => 'The server gave an unexpected answer. Please try again.',
+			'join.errors.roomFull' => 'The meeting is full.',
+			'join.errors.rtcFailed' => 'Could not connect to the meeting. Please try again.',
+			'join.ended.left' => 'You left the meeting.',
+			'join.ended.removed' => 'The host removed you from the meeting.',
+			'join.ended.replaced' => 'You joined from another device.',
+			'join.ended.unauthorized' => 'Your access to the meeting has ended. Join again.',
+			'join.ended.connectionLost' => 'The connection to the meeting was lost. Join again.',
 			'notFound.title' => 'Page not found',
 			'notFound.back' => 'Go home',
 			_ => null,

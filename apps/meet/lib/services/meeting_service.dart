@@ -18,6 +18,7 @@ class MeetingService {
     RtcConnectOptions(
       url: request.url,
       token: request.token,
+      tokenProvider: request.tokenProvider,
       microphone: request.microphone,
       camera: request.camera,
       systemCall: MeetingStrings.systemCall('Ecochain Meet'),

@@ -2,12 +2,13 @@ import 'package:ecochain_meet_app/config/env.dart';
 import 'package:ecochain_meet_app/i18n/strings.g.dart';
 import 'package:ecochain_meet_app/features/meeting/presentation/meeting_results_page.dart';
 import 'package:ecochain_meet_app/services/meeting_service.dart';
+import 'package:ecochain_meet_app/shared/widgets/meeting_link_field.dart';
 import 'package:ecochain_meeting_ui/ecochain_meeting_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Home: the join form, or the meeting screen while a call is active.
+/// Home: a field for a meeting link and the join form, or the meeting screen while a call is active.
 class MeetPage extends ConsumerWidget {
   const MeetPage({super.key});
 
@@ -26,16 +27,27 @@ class MeetPage extends ConsumerWidget {
         return Scaffold(
           appBar: hasResults ? AppBar(title: Text(context.t.meet.title), actions: const [_ResultsButton()]) : null,
           body: SafeArea(
-            child: JoinPanel(
-              onJoin: meeting.join,
-              initialUrl: Env.rtcUrl,
-              room: Env.room,
-              identity: Env.identity,
-              displayName: Env.displayName.isEmpty ? context.t.meet.defaultName : Env.displayName,
-              lastEndReason: session.disconnectReason,
-              initialMicrophone: Env.microphone,
-              initialCamera: Env.camera,
-              autoJoin: Env.autoJoin,
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  constraints: const BoxConstraints(maxWidth: 492), // as wide as the card of JoinPanel
+                  child: const MeetingLinkField(),
+                ),
+                Expanded(
+                  child: JoinPanel(
+                    onJoin: meeting.join,
+                    initialUrl: Env.rtcUrl,
+                    room: Env.room,
+                    identity: Env.identity,
+                    displayName: Env.displayName.isEmpty ? context.t.meet.defaultName : Env.displayName,
+                    lastEndReason: session.disconnectReason,
+                    initialMicrophone: Env.microphone,
+                    initialCamera: Env.camera,
+                    autoJoin: Env.autoJoin,
+                  ),
+                ),
+              ],
             ),
           ),
         );
