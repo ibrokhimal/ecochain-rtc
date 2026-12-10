@@ -53,13 +53,16 @@ pub async fn join(
         app.limits.hit(unknown, limits.unknown_codes_per_ip)?;
         return Err(ApiError::LinkNotFound);
     };
-    app.limits.hit(Key::Code(request.code), limits.per_code)?;
     if meeting.code_revoked_at.is_some() || meeting.expires_at.is_some_and(|at| at <= unix_now()) {
         return Err(ApiError::LinkExpired);
     }
 
     let who = app.oidc.principal(headers).await?;
     let joiner = joiner(app, &meeting, who, request.name.as_deref()).await?;
+    if joiner.user_id.is_none() {
+        // Guests only: whoever has the link could otherwise lock out the host.
+        app.limits.hit(Key::Code(request.code), limits.per_code)?;
+    }
     let session = running_session(app, &meeting, joiner.user_id.is_some()).await?;
 
     let now = unix_now();

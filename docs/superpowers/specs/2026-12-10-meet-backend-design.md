@@ -135,7 +135,7 @@ Tekshiruv keyingi kirishga qoldirilmaydi: RTC yakunlangan xonani faqat 24 soat e
 | --- | --- |
 | Bitta IP, barcha `join` va `token` | 120 |
 | Bitta IP, topilmagan kodlar | 20 |
-| Bitta kod | 300 |
+| Bitta kod, faqat mehmonlar | 300 |
 
 Oshsa, `429 rate_limited` va `Retry-After`. Klient IP’si `X-Forwarded-For` dan faqat ishonchli proksi orqali kelganda olinadi.
 

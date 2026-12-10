@@ -34,4 +34,5 @@ admin_key_env = "MEET_RTC1_ADMIN_KEY"
 [limits]
 per_ip = 120
 unknown_codes_per_ip = 20
+# Guests only; employees of the tenant are not counted.
 per_code = 300
