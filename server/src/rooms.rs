@@ -13,6 +13,31 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Why [`Rooms::create`] refused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum CreateError {
+    /// `max_participants` is zero or above `rooms.max_participants_limit`.
+    #[error("max_participants out of range")]
+    InvalidMaxParticipants,
+    /// A room with this id is running.
+    #[error("room already exists")]
+    Exists,
+    /// The meeting was ended and the caller did not ask to reopen it.
+    #[error("room has ended")]
+    Ended,
+}
+
+impl CreateError {
+    /// Stable code for API clients; the message is for logs only.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::InvalidMaxParticipants => "invalid_max_participants",
+            Self::Exists => "room_exists",
+            Self::Ended => "room_ended",
+        }
+    }
+}
+
 /// Finds, creates and forgets rooms.
 ///
 /// The registry only maps ids to handles. Everything else about a room lives
@@ -86,6 +111,7 @@ impl Rooms {
             room_id.to_owned(),
             self.config.rooms.default_max_participants,
             false,
+            false,
             self.services(),
         );
         running.insert(room_id.to_owned(), handle.clone());
@@ -93,21 +119,39 @@ impl Rooms {
     }
 
     /// Creates a room through the admin API. Fails if it already runs.
+    ///
+    /// * `lobby_enabled` turns the waiting room on before anybody joins, so
+    ///   guests who arrive before the host wait as well.
+    /// * `reopen` brings back an id that was ended recently. Without it such
+    ///   an id is refused, so an old meeting link cannot revive the meeting.
     pub fn create(
         &self,
         room_id: &str,
         max_participants: usize,
-    ) -> Result<RoomHandle, &'static str> {
+        lobby_enabled: bool,
+        reopen: bool,
+    ) -> Result<RoomHandle, CreateError> {
         if max_participants == 0 || max_participants > self.config.rooms.max_participants_limit {
-            return Err("max_participants out of range");
+            return Err(CreateError::InvalidMaxParticipants);
         }
         let mut running = self.running.lock().expect("rooms lock");
-        if running.get(room_id).is_some_and(|h| !h.is_closed()) {
-            return Err("room already exists");
+        // Order matters: a room is marked ended before its task stops, so
+        // once it is seen closed the mark is already visible below.
+        let exists = running.get(room_id).is_some_and(|h| !h.is_closed());
+        if !reopen && self.is_ended(room_id) {
+            return Err(CreateError::Ended);
         }
-        // Creating a room explicitly re-opens an id that was ended before.
+        if exists {
+            return Err(CreateError::Exists);
+        }
         self.ended.lock().expect("rooms lock").remove(room_id);
-        let handle = room::spawn(room_id.to_owned(), max_participants, true, self.services());
+        let handle = room::spawn(
+            room_id.to_owned(),
+            max_participants,
+            true,
+            lobby_enabled,
+            self.services(),
+        );
         running.insert(room_id.to_owned(), handle.clone());
         Ok(handle)
     }
