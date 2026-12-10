@@ -559,6 +559,21 @@ async fn limits(db: PgPool) {
     join(&code, "203.0.113.5").await.fails(429, "rate_limited");
 }
 
+#[sqlx::test]
+async fn guests_cannot_use_up_the_link_for_staff(db: PgPool) {
+    let b = start_with(db, "", "[limits]\nper_code = 2", None).await;
+    let (_, code) = b.meeting(json!({})).await;
+    for _ in 0..2 {
+        b.join(&code, None).await.ok();
+    }
+    b.join(&code, None).await.fails(429, "rate_limited");
+    let other = b.login_as("o", json!({"org_id": "other"}));
+    b.join(&code, Some(&other)).await.fails(429, "rate_limited");
+    for _ in 0..3 {
+        b.join(&code, Some(&b.login("owner"))).await.ok();
+    }
+}
+
 // Token refresh
 
 #[sqlx::test]
