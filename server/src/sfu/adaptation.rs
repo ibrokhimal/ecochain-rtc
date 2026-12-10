@@ -17,7 +17,7 @@ pub fn video_budget(
     usable.saturating_sub(audio) as u64
 }
 
-use super::layers::{allocate, Allocation, VideoDemand};
+use super::layers::{allocate, Allocation, VideoDemand, SCREEN_KBPS};
 use std::{
     collections::HashMap,
     time::{Duration, Instant},
@@ -97,6 +97,76 @@ impl AdaptationState {
             }
         }
         requests.iter().map(|(id, _)| self.current[*id]).collect()
+    }
+}
+
+/// Video budget left for a single-encoding screen after the other videos.
+/// `None` when there is no such screen or it does not fit at all.
+pub fn screen_share(
+    demands: &[VideoDemand],
+    chosen: &[Allocation],
+    budget_kbps: u64,
+) -> Option<u64> {
+    let screens = demands.iter().filter(|d| d.is_elastic()).count() as u64;
+    let others: u64 = demands
+        .iter()
+        .zip(chosen)
+        .filter(|(d, _)| !d.is_elastic())
+        .map(|(d, &a)| d.cost_kbps(a))
+        .sum();
+    let share = budget_kbps
+        .saturating_sub(others)
+        .checked_div(screens)?
+        .min(*SCREEN_KBPS.end());
+    (share >= *SCREEN_KBPS.start()).then_some(share)
+}
+
+/// Shortest time between a change and a following decrease.
+const SCREEN_LOWER_INTERVAL: Duration = Duration::from_millis(500);
+/// How long more capacity must last before the bitrate is raised.
+const SCREEN_RAISE_AFTER: Duration = Duration::from_secs(2);
+/// Limits are multiples of this, so small estimate changes send no events.
+const SCREEN_STEP_KBPS: u64 = 100;
+
+/// Bitrate limit the publisher of a single-encoding screen was told.
+#[derive(Debug, Clone, Default)]
+pub struct ScreenBitrate {
+    limit: Option<(u64, Instant)>,
+    /// Since when every target was above the limit, and the lowest of them.
+    raise: Option<(Instant, u64)>,
+}
+
+impl ScreenBitrate {
+    /// Takes the smallest share of all receivers (`None`: no receiver limits
+    /// the screen) and returns a new limit when the publisher must be told.
+    pub fn update(&mut self, share_kbps: Option<u64>, now: Instant) -> Option<u64> {
+        let target = share_kbps.unwrap_or(*SCREEN_KBPS.end()) / SCREEN_STEP_KBPS * SCREEN_STEP_KBPS;
+        let target = target.clamp(*SCREEN_KBPS.start(), *SCREEN_KBPS.end());
+        let next = match self.limit {
+            None => share_kbps.map(|_| target),
+            Some((limit, changed)) if target < limit => {
+                self.raise = None;
+                (now.saturating_duration_since(changed) >= SCREEN_LOWER_INTERVAL).then_some(target)
+            }
+            Some((limit, _)) if target > limit => {
+                let (since, lowest) = self.raise.unwrap_or((now, target));
+                let lowest = lowest.min(target);
+                self.raise = Some((since, lowest));
+                (now.saturating_duration_since(since) >= SCREEN_RAISE_AFTER).then_some(lowest)
+            }
+            Some(_) => {
+                self.raise = None;
+                None
+            }
+        }?;
+        self.limit = Some((next, now));
+        self.raise = None;
+        Some(next)
+    }
+
+    /// Forgets what the publisher was told, after its connection changed.
+    pub fn reset(&mut self) {
+        *self = Self::default();
     }
 }
 
@@ -254,6 +324,45 @@ mod tests {
         assert_eq!(video_budget(Some(0), 1, 0, 3), 0);
         assert_eq!(video_budget(Some(100), 3, 1, 3), 0);
         assert_eq!(video_budget(Some(1000), 0, 0, 3), 850);
+    }
+
+    #[test]
+    fn screen_share_is_what_other_videos_leave() {
+        let screen = VideoDemand {
+            layers: 0,
+            screen: true,
+            ..camera()
+        };
+        let chosen = [Allocation::Layer(0), Allocation::Layer(1)];
+        let demands = [screen, camera()];
+        assert_eq!(screen_share(&demands, &chosen, 1200), Some(700));
+        assert_eq!(screen_share(&demands, &chosen, 9000), Some(1500));
+        assert_eq!(screen_share(&demands, &chosen, 899), None);
+        assert_eq!(
+            screen_share(&[camera()], &[Allocation::Layer(0)], 9000),
+            None
+        );
+    }
+
+    #[test]
+    fn screen_bitrate_drops_fast_and_rises_after_stable_capacity() {
+        let t = Instant::now();
+        let at = |ms| t + Duration::from_millis(ms);
+        let mut b = ScreenBitrate::default();
+        assert_eq!(b.update(None, t), None, "nobody watches yet");
+        assert_eq!(b.update(Some(1500), t), Some(1500));
+        assert_eq!(b.update(Some(700), at(100)), None, "rate limited");
+        assert_eq!(b.update(Some(740), at(500)), Some(700));
+        assert_eq!(b.update(Some(799), at(1100)), None, "same step");
+        assert_eq!(b.update(Some(1400), at(2000)), None);
+        assert_eq!(b.update(Some(900), at(3000)), None);
+        assert_eq!(b.update(Some(1300), at(4000)), Some(900), "lowest seen");
+        assert_eq!(b.update(Some(1300), at(5000)), None);
+        assert_eq!(b.update(Some(900), at(6000)), None, "restarts the wait");
+        assert_eq!(b.update(Some(1300), at(7000)), None);
+        assert_eq!(b.update(None, at(9000)), Some(1300));
+        b.reset();
+        assert_eq!(b.update(Some(1300), at(9001)), Some(1300), "told again");
     }
 
     #[test]

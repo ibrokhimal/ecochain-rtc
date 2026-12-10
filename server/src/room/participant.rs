@@ -66,6 +66,8 @@ pub struct PublishedTrack {
     /// value; it is copied onto every forwarded frame so that receivers,
     /// including ones that join mid-stream, render the picture upright.
     pub orientation: Option<str0m::rtp::VideoOrientation>,
+    /// Bitrate limit for a screen without simulcast; unused otherwise.
+    pub screen_bitrate: crate::sfu::adaptation::ScreenBitrate,
 }
 
 /// A simulcast layer without media for this long counts as switched off.
@@ -159,6 +161,8 @@ pub struct OutTrack {
     pub quality: Quality,
     /// Video pause, selected encoding, and independent keyframe gate.
     pub video: super::video::VideoGate,
+    /// Bitrate this receiver can take of a screen without simulcast.
+    pub screen_kbps: Option<u64>,
     #[cfg(test)]
     pub frames_written: u64,
     /// Keeps RTP time continuous across layer switches.

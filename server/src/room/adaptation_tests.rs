@@ -181,6 +181,7 @@ fn track(id: &str, source: TrackSource, muted: bool) -> PublishedTrack {
         keyframes: HashMap::new(),
         layer_seen: HashMap::new(),
         orientation: None,
+        screen_bitrate: Default::default(),
     }
 }
 
@@ -193,6 +194,7 @@ fn out(publisher: &str, t: &PublishedTrack, quality: Quality) -> OutTrack {
         state: OutState::ToOpen,
         quality,
         video: Default::default(),
+        screen_kbps: None,
         frames_written: 0,
         timeline: Default::default(),
     }
@@ -738,4 +740,86 @@ async fn screen_policy_and_pause_gate_both_screen_sources_before_background_taps
     assert!(room.screen_media_allowed("publisher", false));
     room.collaboration.state["presentation"] = Value::Null;
     assert!(!room.screen_media_allowed("publisher", false));
+}
+
+fn screen_room(room: &mut Room) -> mpsc::Receiver<Outbound> {
+    let mut publisher = participant("publisher");
+    let (tx, events) = mpsc::channel(100);
+    publisher.conn = Some(Connection { id: 2, tx });
+    publisher.tracks = vec![track("screen", TrackSource::Screen, false)];
+    room.participants.push(publisher);
+    add_receiver(room);
+    room.collaboration.state["presentation"] =
+        json!({"kind":"screen","presenter_id":"publisher","paused":false});
+    events
+}
+
+/// `max_kbps` of every `track.bitrate` event queued for the publisher.
+fn bitrates(events: &mut mpsc::Receiver<Outbound>) -> Vec<u64> {
+    let mut found = vec![];
+    while let Ok(message) = events.try_recv() {
+        if let Outbound::Event {
+            kind: "track.bitrate",
+            data,
+        } = message
+        {
+            assert_eq!(data["source"], "screen");
+            found.push(data["max_kbps"].as_u64().unwrap());
+        }
+    }
+    found
+}
+
+#[tokio::test]
+async fn new_viewer_gets_the_screen_at_the_startup_estimate() {
+    let mut room = fixture().await;
+    let mut events = screen_room(&mut room);
+    // No transport feedback yet: 800 kbps is assumed, 680 of it for video.
+    room.allocate_layers(1);
+    let sub = room.participants[1].subscriber.as_ref().unwrap();
+    assert_eq!(sub.out[0].video.allocation, Allocation::Layer(0));
+    assert_eq!(bitrates(&mut events), vec![600]);
+}
+
+#[tokio::test]
+async fn slowest_viewer_that_can_show_the_screen_limits_its_bitrate() {
+    let mut room = fixture().await;
+    let mut events = screen_room(&mut room);
+    room.test_estimates.insert("receiver".into(), 3000);
+    room.allocate_layers(1);
+    assert_eq!(bitrates(&mut events), vec![1500]);
+
+    let screen = room.participants[0].tracks[0].clone();
+    let mut slow = participant("slow");
+    slow.video_subscriptions
+        .insert("screen".into(), Quality::High);
+    let mut sub = Subscriber::new(Peer::new(
+        PeerKind::Subscriber,
+        &room.services.sockets,
+        &room.packets_tx,
+        Instant::now(),
+    ));
+    sub.out.push(out("publisher", &screen, Quality::High));
+    slow.subscriber = Some(sub);
+    room.participants.push(slow);
+
+    // 255 kbps of video cannot carry any screen: the others keep full quality.
+    room.test_estimates.insert("slow".into(), 300);
+    let later = Instant::now() + Duration::from_secs(1);
+    room.allocate_layers(2);
+    room.adapt_screens(later);
+    assert_eq!(bitrates(&mut events), Vec::<u64>::new());
+
+    // 595 kbps can, if the publisher sends less.
+    room.test_estimates.insert("slow".into(), 700);
+    room.allocate_layers(2);
+    room.adapt_screens(later);
+    assert_eq!(bitrates(&mut events), vec![500]);
+
+    // The slow viewer leaves: full quality returns after two stable seconds.
+    room.participants.pop();
+    room.adapt_screens(later + Duration::from_secs(1));
+    assert_eq!(bitrates(&mut events), Vec::<u64>::new());
+    room.adapt_screens(later + Duration::from_secs(3));
+    assert_eq!(bitrates(&mut events), vec![1500]);
 }

@@ -10,6 +10,7 @@ import 'events.dart';
 import 'internal/backoff.dart';
 import 'internal/capture_transaction.dart';
 import 'internal/interruptions.dart';
+import 'internal/screen_bitrate.dart';
 import 'internal/serial.dart';
 import 'internal/signal_client.dart';
 import 'internal/system_call.dart';
@@ -250,7 +251,13 @@ class RtcSession extends ChangeNotifier {
     _notify();
   }
 
-  /// Enumerates desktop windows and displays with native previews.
+  /// How screen sharing starts on this platform. Check it before showing a
+  /// share button or calling [listScreenSources].
+  RtcScreenShareSupport get screenShareSupport =>
+      RtcScreenShareSupport.of(web: kIsWeb, platform: defaultTargetPlatform);
+
+  /// Enumerates desktop windows and displays with native previews. Only for
+  /// [RtcScreenShareSupport.appPicker].
   Future<List<RtcScreenSource>> listScreenSources() async {
     final sources = await desktopCapturer.getSources(
       types: [SourceType.Screen, SourceType.Window],
@@ -521,7 +528,9 @@ class RtcSession extends ChangeNotifier {
   /// Starts sharing the screen.
   ///
   /// On macOS and Windows the first screen is shared unless
-  /// [desktopSourceId] names another `desktopCapturer` source. Android needs
+  /// [desktopSourceId] names another `desktopCapturer` source. In a desktop
+  /// browser the browser asks what to share; call this from a user gesture.
+  /// See [screenShareSupport]. Android needs
   /// a media projection foreground service declared by the app; iOS needs a
   /// broadcast upload extension, which is not provided yet (see README).
   Future<void> startScreenShare({String? desktopSourceId}) async {
@@ -580,7 +589,8 @@ class RtcSession extends ChangeNotifier {
   }
 
   /// Opens the replacement first. A failed capture or commit preserves the old source.
-  Future<void> switchScreenShare(String sourceId) => _media.run(() async {
+  /// Without [sourceId] the browser asks what to share.
+  Future<void> switchScreenShare([String? sourceId]) => _media.run(() async {
     if (!screenShareEnabled) throw const RtcException(RtcErrorCode.invalidState, 'screen share is not active');
     final generation = _generation;
     final previousId = _screenSourceId;
@@ -853,7 +863,7 @@ class RtcSession extends ChangeNotifier {
               RTCRtpEncoding(rid: rid, scaleResolutionDownBy: scale, maxBitrate: bitrate, active: true),
           ],
           RtcTrackSource.camera => [RTCRtpEncoding(maxBitrate: 800000, active: true)],
-          RtcTrackSource.screen => [RTCRtpEncoding(maxBitrate: 1500000, maxFramerate: 15, active: true)],
+          RtcTrackSource.screen => [RTCRtpEncoding(maxBitrate: maxScreenKbps * 1000, maxFramerate: 15, active: true)],
           _ => null,
         },
       ),
@@ -1141,6 +1151,10 @@ class RtcSession extends ChangeNotifier {
         }
       case 'participant.mute':
         if (data['participant_id'] == localParticipant?.id) await setMicrophoneEnabled(false);
+      case 'track.bitrate':
+        final sender = _senders[RtcTrackSource.screen]?.sender;
+        final kbps = data['max_kbps'];
+        if (sender != null && data['source'] == 'screen' && kbps is int) await limitScreenBitrate(sender, kbps);
       case 'meeting.storage_error':
         _lastError = const RtcException(RtcErrorCode.unavailable, 'workspace storage unavailable');
       case 'meeting.changed':

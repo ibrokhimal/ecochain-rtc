@@ -167,15 +167,28 @@ class _MeetingScreenState extends State<_MeetingScreen> {
       if (choice == 'pause') return _run(() => _session.setPresentationPaused(!_session.meetingState.paused));
     }
     if (!mounted) return;
-    final source = await showScreenSourcePicker(context, load: _session.listScreenSources);
-    if (source != null && mounted) {
-      await _run(
-        () => _session.screenShareEnabled
-            ? _session.switchScreenShare(source.id)
-            : _session.startScreenShare(desktopSourceId: source.id),
-      );
+    switch (_session.screenShareSupport) {
+      case RtcScreenShareSupport.appPicker:
+        final source = await showScreenSourcePicker(context, load: _session.listScreenSources);
+        if (source != null && mounted) await _capture(source.id);
+      case RtcScreenShareSupport.browserPicker:
+        await _capture(null);
+      case RtcScreenShareSupport.unsupported:
+        break; // No share button, and the offer card cannot be accepted.
     }
   }
+
+  /// Shares [sourceId], or what the user picks in the browser when `null`.
+  Future<void> _capture(String? sourceId) => _run(() async {
+    try {
+      await (_session.screenShareEnabled
+          ? _session.switchScreenShare(sourceId)
+          : _session.startScreenShare(desktopSourceId: sourceId));
+    } on RtcException catch (e) {
+      if (e.code != RtcErrorCode.permissionDenied) rethrow;
+      if (mounted) _showNotice(MeetingStrings.screenShareDenied);
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +283,9 @@ class _MeetingScreenState extends State<_MeetingScreen> {
                                   _StatusToast(session: session, notice: _notice),
                                   if (offered)
                                     _OfferCard(
-                                      onAccept: _share,
+                                      onAccept: session.screenShareSupport == RtcScreenShareSupport.unsupported
+                                          ? null
+                                          : _share,
                                       onDecline: () => _run(() async {
                                         await session.meetingAction({'type': 'presentation.decline'});
                                       }),
@@ -549,7 +564,8 @@ class _StatusToast extends StatelessWidget {
 class _OfferCard extends StatelessWidget {
   const _OfferCard({required this.onAccept, required this.onDecline});
 
-  final VoidCallback onAccept;
+  /// `null` when this device cannot share its screen.
+  final VoidCallback? onAccept;
   final VoidCallback onDecline;
 
   @override
@@ -571,11 +587,18 @@ class _OfferCard extends StatelessWidget {
             children: [
               _IconBadge(icon: MeetIcons.presentation, color: c.accent, background: c.accentSoft),
               const SizedBox(width: 12),
-              Expanded(child: Text('Sizga taqdimot qilish taklif qilindi.', style: MeetText(c).bodyStrong)),
+              Expanded(
+                child: Text(
+                  onAccept == null ? MeetingStrings.screenShareUnsupported : 'Sizga taqdimot qilish taklif qilindi.',
+                  style: MeetText(c).bodyStrong,
+                ),
+              ),
               const SizedBox(width: 8),
               TextButton(onPressed: onDecline, child: const Text('Rad etish')),
-              const SizedBox(width: 4),
-              FilledButton(onPressed: onAccept, child: const Text('Manbani tanlash')),
+              if (onAccept != null) ...[
+                const SizedBox(width: 4),
+                FilledButton(onPressed: onAccept, child: const Text('Manbani tanlash')),
+              ],
             ],
           ),
         ),
@@ -1200,7 +1223,6 @@ class _Controls extends StatelessWidget {
     final active = session.connectionState == RtcConnectionState.connected;
     final canSend = active && !session.sendingPaused;
     final mobile = defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
-    final desktop = defaultTargetPlatform == TargetPlatform.macOS || defaultTargetPlatform == TargetPlatform.windows;
     final size = MediaQuery.sizeOf(context);
     final labels = size.width >= 720 && size.height >= 560;
     final captionsOn = ['starting', 'running'].contains(session.captionsState['status']);
@@ -1253,7 +1275,7 @@ class _Controls extends StatelessWidget {
           showLabel: labels,
           onPressed: canSend && session.cameraEnabled ? () => onError(session.switchCamera) : null,
         ),
-      if (desktop)
+      if (session.screenShareSupport != RtcScreenShareSupport.unsupported)
         _DockButton(
           icon: sharing ? MeetIcons.stopShare : MeetIcons.share,
           label: MeetingStrings.screen,
