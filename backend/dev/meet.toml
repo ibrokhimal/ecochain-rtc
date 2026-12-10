@@ -1,0 +1,23 @@
+# Local development with dev/compose.yml and server/config/development.toml.
+mode = "development"
+# The address people open: the web app, with /api/* passed to this backend.
+public_meet_url = "http://localhost:8095"
+
+[http]
+bind = "127.0.0.1:8090"
+trusted_proxies = ["127.0.0.1"]
+
+[database]
+url = "postgres://meet:meet@127.0.0.1:5434/meet"
+
+[oidc]
+issuer = "http://localhost:8180/realms/ecochain"
+audience = "ecochain-meet"
+
+[[rtc_servers]]
+id = "dev"
+public_url = "ws://localhost:7880/v1/rtc"
+admin_url = "http://127.0.0.1:7880"
+issuer = "ecochain-dev"
+token_secret = "dev-only-token-secret-change-me-0123456789"
+admin_key = "dev-only-admin-key"

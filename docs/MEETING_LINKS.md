@@ -1,6 +1,6 @@
 # Uchrashuvga link orqali kirish
 
-**Holat:** RTC server qismi (§5, `POST /v1/rooms`) tayyor; backend va Meet ilovasi qismi hali implementatsiya qilinmagan. Hujjat asosiy backend, Meet ilovasi va RTC server orasidagi kelishuvni belgilaydi. `meet.ecochain.uz`, `rtc2.ecochain.uz` va `meet.acme.uz` — misol domenlar.
+**Holat:** RTC server (§5), Meet ilovasida mehmon kirishi (§6) va backendning birinchi bosqichi ([backend/](../backend/README.md)) yozilgan. Hali yo‘q: ilovada xodim logini, deep link, litsenziya limiti, mijoz o‘rnatish paketi. Hujjat asosiy backend, Meet ilovasi va RTC server orasidagi kelishuvni belgilaydi. `meet.ecochain.uz`, `rtc2.ecochain.uz` va `meet.acme.uz` — misol domenlar.
 
 ## 1. Qarorlar
 
@@ -8,7 +8,7 @@
 2. **Linkning domeni — backend manzili.** Ilova `https://<meet-domen>/api/...` ga murojaat qiladi. SaaS va mijoz serveri uchun qoida bir xil.
 3. Backend kodni tekshirib, `rtc.url` va qisqa muddatli RTC token qaytaradi. Media va signaling backend orqali o‘tmaydi.
 4. Backend kodi bitta, o‘rnatish ikki xil: SaaS (ko‘p tenant) va mijoz serveri (bitta tenant, internetsiz ham ishlaydi).
-5. Link hech qachon `host` rolini bermaydi. `host` faqat login qilgan uchrashuv egasi yoki hammezbonga beriladi.
+5. Link hech qachon `host` rolini bermaydi. `host` faqat login qilgan uchrashuv egasiga yoki `staff_can_host` yoqilgan uchrashuvda shu tenant xodimiga beriladi.
 
 ```text
 Ilova ── POST https://<meet-domen>/api/meetings/join {code} ──► Asosiy backend
@@ -42,12 +42,13 @@ url = (tenant.public_meet_url ?? PUBLIC_MEET_URL) + "/j/" + code
 
 | Jadval | Asosiy maydonlar |
 | --- | --- |
-| `tenants` | `id`, `public_meet_url?`, `guests_allowed` |
-| `meetings` | `id`, `tenant_id`, `owner_id`, `title`, `code` (unique), `code_revoked_at?`, `expires_at?`, `recurring`, `guests_allowed`, `lobby_enabled` |
-| `meeting_sessions` | `id`, `meeting_id`, `room_id`, `rtc_server_id`, `started_at`, `ended_at?` |
+| `tenants` | `id`, `external_id` (kirish tizimidagi tashkilot), `name`, `public_meet_url?`, `guests_allowed` |
+| `users` | `id`, `tenant_id`, `issuer`, `subject`, `name`. Parol yo‘q: xodimni tashqi kirish tizimi tanitadi |
+| `meetings` | `id`, `tenant_id`, `owner_id`, `title`, `code` (unique), `code_revoked_at?`, `expires_at?`, `recurring`, `guests_allowed`, `lobby_enabled`, `staff_can_host` |
+| `meeting_sessions` | `id`, `meeting_id`, `room_id`, `rtc_server_id`, `started_at`, `active_at`, `ended_at?`, `end_reason?` |
 | `session_participants` | `session_id`, `identity`, `user_id?`, `name`, `role`, `rejoin_key_hash` |
-| `rtc_servers` | `id`, `public_url` (ilova uchun), `admin_url` (backend uchun), secret va admin kalitga havola, `enabled` |
 
+* **RTC serverlar** jadvalda emas, backend sozlamasida: `id`, `public_url` (ilova uchun), `admin_url` (backend uchun), secret va admin kalit.
 * **`room_id`** = `<tenant_id>:<session_id>`. RTC server tenantni bilmaydi, shuning uchun ID global noyob bo‘lishi shart. Ruxsat etilgan belgilar: `[A-Za-z0-9_.:@-]{1,128}`.
 * **Bitta ochiq sessiya.** Bir uchrashuvda bir vaqtda bitta tugamagan sessiya bo‘ladi (`ended_at IS NULL` bo‘yicha unique indeks). Bir vaqtda kirgan ikki kishi ikki xonaga tushib qolmaydi.
 * **RTC server sessiya ochilganda bir marta tanlanadi.** Xona bitta RTC jarayoni xotirasida yashaydi, shuning uchun hamma ishtirokchi o‘sha serverga yuboriladi.
@@ -62,8 +63,10 @@ Faqat HTTPS. Xato ko‘rinishi: `{"error":{"code":"link_not_found","message":"..
 Login talab qilinadi.
 
 ```json
-{"title": "Haftalik yig‘ilish", "recurring": false, "expires_at": null, "guests_allowed": true, "lobby_enabled": true}
+{"title": "Haftalik yig‘ilish", "recurring": false, "expires_at": null, "guests_allowed": true, "lobby_enabled": true, "staff_can_host": false}
 ```
+
+Faqat `title` majburiy; qolganlarining standart qiymati yuqoridagidek. `expires_at` — Unix soniya. `staff_can_host` yoqilsa, shu tenantning har bir xodimi `host` bo‘ladi.
 
 `201`:
 
@@ -112,6 +115,7 @@ Backend tartibi:
 | 410 | `meeting_ended` | Uchrashuv tugagan |
 | 429 | `rate_limited` | `Retry-After` dan keyin urinadi |
 | 503 | `rtc_unavailable` | Backoff bilan qayta urinadi |
+| 503 | `auth_unavailable` | Kirish tizimi javob bermayapti (faqat `Authorization` bilan): qayta urinadi |
 
 ### 4.3. `POST /api/meetings/token` — tokenni yangilash
 
@@ -121,7 +125,7 @@ Backend tartibi:
 
 `200`: `{"token": "eyJ...", "expires_at": 1796900900}`
 
-Yangi token **o‘sha xona va o‘sha `identity`** uchun beriladi. Aks holda mehmon qayta ulanganda ikkinchi ishtirokchi bo‘lib ko‘rinadi. `rejoin_key` — tasodifiy 32 bayt; bazada faqat hash saqlanadi va sessiya tugashi bilan yaroqsiz bo‘ladi. Tugagan sessiyaga `410 meeting_ended` qaytadi. Backend bu yerda ham ruxsatni qayta tekshiradi: xodim bloklangan bo‘lsa, `403 forbidden`.
+Yangi token **o‘sha xona va o‘sha `identity`** uchun beriladi. Aks holda mehmon qayta ulanganda ikkinchi ishtirokchi bo‘lib ko‘rinadi. `rejoin_key` — tasodifiy 32 bayt; bazada faqat hash saqlanadi va sessiya tugashi bilan yaroqsiz bo‘ladi. Tugagan sessiyaga `410 meeting_ended` qaytadi. Backend bu yerda ham ruxsatni qayta tekshiradi: xodim bloklangan bo‘lsa, `403 forbidden`. Shuning uchun **xodim bu so‘rovga `Authorization` ham qo‘shadi**; usiz `401 login_required`. Mehmonga `rejoin_key` yetadi.
 
 ### 4.4. RTC token
 
@@ -130,7 +134,7 @@ Claim’lar [PROTOCOL.md §4](PROTOCOL.md#4-token) bo‘yicha:
 | Claim | Xodim | Mehmon |
 | --- | --- | --- |
 | `sub` | `user:<user_id>` | `guest:<uuid>` |
-| `role` | Egasi yoki hammezbon — `host`, qolganlar — `participant` | `participant` |
+| `role` | Egasi — `host`; `staff_can_host` yoqilgan bo‘lsa, hamma xodim `host`; qolganlar — `participant` | `participant` |
 | `room` | Sessiyaning `room_id`si | Xuddi shunday |
 | `exp` | 15 daqiqa | 15 daqiqa |
 

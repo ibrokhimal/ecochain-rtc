@@ -1,0 +1,28 @@
+# Development only: well-known passwords, reachable from this machine alone.
+name: ecochain-meet-dev
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: meet
+      POSTGRES_PASSWORD: meet
+      POSTGRES_DB: meet
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "meet", "-h", "127.0.0.1"]
+      interval: 2s
+      retries: 30
+
+  # Stands in for the company login system.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports: ["127.0.0.1:8180:8080"]
+    volumes: ["./keycloak-realm.json:/opt/keycloak/data/import/realm.json:ro"]
+
+volumes:
+  postgres:

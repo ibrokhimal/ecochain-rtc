@@ -1,0 +1,37 @@
+mode = "production"
+public_meet_url = "https://meet.example.com"
+# Customer installation: one organization, no org claim needed.
+single_tenant = false
+# Names of participants are deleted this long after the meeting.
+participant_retention_days = 30
+
+[http]
+# Plain HTTP for the reverse proxy on this machine.
+bind = "127.0.0.1:8090"
+trusted_proxies = ["127.0.0.1"]
+
+[database]
+url_env = "MEET_DATABASE_URL"
+
+[oidc]
+# Exactly the `iss` claim of access tokens.
+issuer = "https://id.example.com/realms/example"
+audience = "ecochain-meet"
+org_claim = "org_id"
+access_claim = "access"
+
+[[rtc_servers]]
+id = "rtc1"
+public_url = "wss://rtc.example.com/v1/rtc"
+# https, or http on loopback: the admin key is sent here.
+admin_url = "https://rtc.example.com"
+# auth.issuer, token secret and admin key of that RTC server.
+issuer = "ecochain"
+token_secret_env = "MEET_RTC1_TOKEN_SECRET"
+admin_key_env = "MEET_RTC1_ADMIN_KEY"
+
+# Requests per minute.
+[limits]
+per_ip = 120
+unknown_codes_per_ip = 20
+per_code = 300
