@@ -11,7 +11,7 @@ apps/messenger_demo/        Meet ichiga joylangan Messenger demo
 docs/                       Reja, arxitektura, protokol, sinovlar, litsenziyalar
 ```
 
-Hujjatlar: [PLAN](docs/PLAN.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [PROTOCOL](docs/PROTOCOL.md) · [TESTING](docs/TESTING.md) · [LICENSES](docs/LICENSES.md) · [SDK README](packages/ecochain_rtc/README.md)
+Hujjatlar: [PLAN](docs/PLAN.md) · [ARCHITECTURE](docs/ARCHITECTURE.md) · [PROTOCOL](docs/PROTOCOL.md) · [MEETING_LINKS](docs/MEETING_LINKS.md) · [TESTING](docs/TESTING.md) · [LICENSES](docs/LICENSES.md) · [SDK README](packages/ecochain_rtc/README.md)
 
 > Mavjud `../meet_demo` (LiveKit asosidagi prototip) o‘zgartirilmadi; yangi tizim shu papkada.
 
@@ -70,6 +70,8 @@ Xonani oldindan `max_participants` bilan yaratish:
 ```bash
 curl -s -X POST localhost:7880/v1/rooms -H 'authorization: Bearer dev-only-admin-key' -H 'content-type: application/json' -d '{"room_id":"board","max_participants":10}'
 ```
+
+Ixtiyoriy maydonlar: `lobby_enabled` (lobby boshidan yoqilgan) va `reopen` (`false` — tugagan xona qayta ochilmaydi). Tafsilot: [MEETING_LINKS.md §5](docs/MEETING_LINKS.md#5-rtc-server-bilan-ishlash).
 
 ## 3. Ilovalarni ishga tushirish
 

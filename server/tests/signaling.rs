@@ -571,3 +571,134 @@ async fn unsubscribing_a_gone_track_does_not_block_other_changes() {
     assert_eq!(error.code(), Some(ErrorCode::BadRequest));
     alice.leave().await;
 }
+
+/// `POST /v1/rooms` as a backend calls it: status and JSON body.
+async fn create_room(
+    server: &common::TestServer,
+    body: serde_json::Value,
+) -> (u16, serde_json::Value) {
+    let response = reqwest::Client::new()
+        .post(server.http_url("/v1/rooms"))
+        .bearer_auth(common::ADMIN)
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    (response.status().as_u16(), response.json().await.unwrap())
+}
+
+/// Joins `room` as host and ends it for everybody.
+async fn host_ends(server: &common::TestServer, room: &str) {
+    let mut host = server.signal().await;
+    host.request(
+        "join",
+        json!({"token": server.token(room, "host", Role::Host)}),
+    )
+    .await
+    .unwrap();
+    host.request("room.end", json!({})).await.unwrap();
+    assert_eq!(host.wait_closed(WAIT).await, Some(4004));
+}
+
+#[tokio::test]
+async fn guest_arriving_before_the_host_waits_when_room_is_created_with_lobby() {
+    let server = common::start("auto_create = false").await;
+    let (status, _) =
+        create_room(&server, json!({"room_id": "early", "lobby_enabled": true})).await;
+    assert_eq!(status, 201);
+
+    let mut guest = server.signal().await;
+    let waiting = guest
+        .request(
+            "join",
+            json!({"token": server.token("early", "guest", Role::Participant)}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(waiting["waiting"], true);
+
+    let mut host = server.signal().await;
+    let joined = host
+        .request(
+            "join",
+            json!({"token": server.token("early", "host", Role::Host)}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(joined["meeting"]["lobby_enabled"], true);
+    let pending = host
+        .request("meeting.action", json!({"action": {"type": "lobby.list"}}))
+        .await
+        .unwrap();
+    host.request(
+        "meeting.action",
+        json!({"action": {"type": "lobby.admit", "id": pending["waiting"][0]["id"]}}),
+    )
+    .await
+    .unwrap();
+    guest.wait_event("lobby.admitted", WAIT).await.unwrap();
+}
+
+#[tokio::test]
+async fn create_without_reopen_leaves_an_ended_room_ended() {
+    let server = common::start("auto_create = false").await;
+    let body = json!({"room_id": "once", "reopen": false});
+    assert_eq!(create_room(&server, body.clone()).await.0, 201);
+    host_ends(&server, "once").await;
+
+    let (status, error) = create_room(&server, body).await;
+    assert_eq!(status, 409);
+    assert_eq!(error["code"], "room_ended");
+
+    let mut late = server.signal().await;
+    let error = late
+        .request(
+            "join",
+            json!({"token": server.token("once", "guest", Role::Participant)}),
+        )
+        .await
+        .unwrap_err();
+    assert_eq!(error.code(), Some(ErrorCode::RoomEnded));
+}
+
+/// Callers that predate `reopen` rely on create bringing an ended id back.
+#[tokio::test]
+async fn create_reopens_an_ended_room_by_default() {
+    let server = common::start("auto_create = false").await;
+    assert_eq!(
+        create_room(&server, json!({"room_id": "again"})).await.0,
+        201
+    );
+    host_ends(&server, "again").await;
+
+    // The old room task may still be shutting down right after the close.
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while create_room(&server, json!({"room_id": "again"})).await.0 != 201 {
+        assert!(tokio::time::Instant::now() < deadline, "never reopened");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let mut guest = server.signal().await;
+    guest
+        .request(
+            "join",
+            json!({"token": server.token("again", "guest", Role::Participant)}),
+        )
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn create_room_conflicts_carry_distinct_codes() {
+    let server = common::start("auto_create = false").await;
+    let body = json!({"room_id": "busy", "reopen": false});
+    assert_eq!(create_room(&server, body.clone()).await.0, 201);
+
+    let (status, error) = create_room(&server, body).await;
+    assert_eq!(status, 409);
+    assert_eq!(error["code"], "room_exists");
+
+    let (status, error) =
+        create_room(&server, json!({"room_id": "huge", "max_participants": 0})).await;
+    assert_eq!(status, 409);
+    assert_eq!(error["code"], "invalid_max_participants");
+}

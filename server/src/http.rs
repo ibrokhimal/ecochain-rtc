@@ -30,7 +30,10 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/v1/rooms", post(create_room).get(list_rooms))
         .route("/v1/rooms/{room_id}", delete(end_room))
         .route("/v1/tokens", post(issue_token))
-        .route("/v1/dev/token", post(dev_token).options(dev_token_preflight))
+        .route(
+            "/v1/dev/token",
+            post(dev_token).options(dev_token_preflight),
+        )
         .merge(crate::archive::routes())
         .merge(crate::providers::jobs::routes())
         .with_state(app)
@@ -73,6 +76,10 @@ async fn metrics(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
 struct CreateRoom {
     room_id: Option<String>,
     max_participants: Option<usize>,
+    #[serde(default)]
+    lobby_enabled: bool,
+    #[serde(default = "yes")]
+    reopen: bool,
 }
 
 async fn create_room(
@@ -92,13 +99,20 @@ async fn create_room(
     let max = body
         .max_participants
         .unwrap_or(app.config.rooms.default_max_participants);
-    match app.rooms.create(&room_id, max) {
+    match app
+        .rooms
+        .create(&room_id, max, body.lobby_enabled, body.reopen)
+    {
         Ok(_) => (
             StatusCode::CREATED,
             Json(json!({"room_id": room_id, "max_participants": max})),
         )
             .into_response(),
-        Err(message) => error(StatusCode::CONFLICT, message),
+        Err(reason) => (
+            StatusCode::CONFLICT,
+            Json(json!({"error": reason.to_string(), "code": reason.code()})),
+        )
+            .into_response(),
     }
 }
 
@@ -227,7 +241,13 @@ fn with_dev_cors(mut response: Response) -> Response {
     use axum::http::HeaderValue;
     let headers = response.headers_mut();
     headers.insert("access-control-allow-origin", HeaderValue::from_static("*"));
-    headers.insert("access-control-allow-methods", HeaderValue::from_static("POST, OPTIONS"));
-    headers.insert("access-control-allow-headers", HeaderValue::from_static("content-type"));
+    headers.insert(
+        "access-control-allow-methods",
+        HeaderValue::from_static("POST, OPTIONS"),
+    );
+    headers.insert(
+        "access-control-allow-headers",
+        HeaderValue::from_static("content-type"),
+    );
     response
 }

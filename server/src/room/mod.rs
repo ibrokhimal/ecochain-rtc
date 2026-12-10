@@ -188,6 +188,7 @@ pub fn spawn(
     id: String,
     max_participants: usize,
     from_api: bool,
+    lobby_enabled: bool,
     services: RoomServices,
 ) -> RoomHandle {
     let (commands_tx, commands_rx) = mpsc::channel(256);
@@ -234,6 +235,7 @@ pub fn spawn(
         test_estimates: HashMap::new(),
     };
     room.collaboration.state["room_id"] = json!(room.id);
+    room.collaboration.state["lobby_enabled"] = json!(lobby_enabled);
     tokio::spawn(room.run(commands_rx, packets_rx, handle.clone()));
     handle
 }
