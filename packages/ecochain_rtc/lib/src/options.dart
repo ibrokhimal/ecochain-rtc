@@ -102,6 +102,10 @@ class RtcConnectOptions {
   /// Called when the server reports `token_expired` during a reconnect.
   /// Return a fresh token for the same room and identity. When `null`, an
   /// expired token ends the session with [RtcDisconnectReason.unauthorized].
+  ///
+  /// Throw an [RtcException] with a fatal code ([RtcErrorCode.roomEnded],
+  /// [RtcErrorCode.forbidden]…) when a new token will never be issued: the
+  /// session ends at once. Any other error is retried like a network failure.
   final Future<String> Function()? tokenProvider;
 
   /// Start with the microphone on. Requires microphone permission.

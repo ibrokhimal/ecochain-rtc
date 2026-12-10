@@ -44,6 +44,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$common$uz common = Translations$common$uz.internal(_root);
 	late final Translations$errors$uz errors = Translations$errors$uz.internal(_root);
 	late final Translations$meet$uz meet = Translations$meet$uz.internal(_root);
+	late final Translations$join$uz join = Translations$join$uz.internal(_root);
 	late final Translations$notFound$uz notFound = Translations$notFound$uz.internal(_root);
 }
 
@@ -128,6 +129,63 @@ class Translations$meet$uz {
 	String get results => 'Uçraşuv natijalari';
 }
 
+// Path: join
+class Translations$join$uz {
+	Translations$join$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Uçraşuvga kiriş'
+	String get title => 'Uçraşuvga kiriş';
+
+	/// uz: 'Server: {server}'
+	String subtitle({required Object server}) => 'Server: ${server}';
+
+	/// uz: 'Ismingiz'
+	String get name => 'Ismingiz';
+
+	/// uz: 'Mikrofon'
+	String get microphone => 'Mikrofon';
+
+	/// uz: 'Kamera'
+	String get camera => 'Kamera';
+
+	/// uz: 'Kiriş'
+	String get submit => 'Kiriş';
+
+	/// uz: '{seconds} soniyadan söng uriniş'
+	String retryIn({required Object seconds}) => '${seconds} soniyadan söng uriniş';
+
+	/// uz: 'Boş sahifa'
+	String get home => 'Boş sahifa';
+
+	/// uz: 'Uçraşuv havolasi'
+	String get link => 'Uçraşuv havolasi';
+
+	/// uz: 'Oçiş'
+	String get openLink => 'Oçiş';
+
+	/// uz: 'Havola notöğri. Namuna: https://meet.ecochain.uz/j/…'
+	String get linkInvalid => 'Havola notöğri. Namuna: https://meet.ecochain.uz/j/…';
+
+	/// uz: 'Havola https:// bilan boşlanişi kerak'
+	String get linkInsecure => 'Havola https:// bilan boşlanişi kerak';
+
+	/// uz: '“{server}” serveriga ulanasizmi?'
+	String unknownServer({required Object server}) => '“${server}” serveriga ulanasizmi?';
+
+	/// uz: 'Bu serverga hali ulanmagansiz. Faqat havolani yuborgan odamga işonsangiz, davom eting.'
+	String get unknownServerHint => 'Bu serverga hali ulanmagansiz. Faqat havolani yuborgan odamga işonsangiz, davom eting.';
+
+	/// uz: 'Ulaniş'
+	String get connect => 'Ulaniş';
+
+	late final Translations$join$errors$uz errors = Translations$join$errors$uz.internal(_root);
+	late final Translations$join$ended$uz ended = Translations$join$ended$uz.internal(_root);
+}
+
 // Path: notFound
 class Translations$notFound$uz {
 	Translations$notFound$uz.internal(this._root);
@@ -141,6 +199,84 @@ class Translations$notFound$uz {
 
 	/// uz: 'Boş sahifaga'
 	String get back => 'Boş sahifaga';
+}
+
+// Path: join.errors
+class Translations$join$errors$uz {
+	Translations$join$errors$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Ismingizni kiriting.'
+	String get nameRequired => 'Ismingizni kiriting.';
+
+	/// uz: 'Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.'
+	String get loginRequired => 'Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.';
+
+	/// uz: 'Bu uçraşuvga kiriş huquqingiz yöq.'
+	String get forbidden => 'Bu uçraşuvga kiriş huquqingiz yöq.';
+
+	/// uz: 'Taşkilotning litsenziya limiti tugagan. Taşkilotçiga murojaat qiling.'
+	String get licenseLimit => 'Taşkilotning litsenziya limiti tugagan. Taşkilotçiga murojaat qiling.';
+
+	/// uz: 'Havola notöğri. Uni tekşiring yoki yangisini sörang.'
+	String get linkNotFound => 'Havola notöğri. Uni tekşiring yoki yangisini sörang.';
+
+	/// uz: 'Uçraşuv hali boşlanmagan.'
+	String get notStarted => 'Uçraşuv hali boşlanmagan.';
+
+	/// uz: 'Havola muddati ötgan yoki bekor qilingan. Yangisini sörang.'
+	String get linkExpired => 'Havola muddati ötgan yoki bekor qilingan. Yangisini sörang.';
+
+	/// uz: 'Uçraşuv tugagan.'
+	String get meetingEnded => 'Uçraşuv tugagan.';
+
+	/// uz: 'Urinişlar juda köp. Biroz kuting.'
+	String get rateLimited => 'Urinişlar juda köp. Biroz kuting.';
+
+	/// uz: 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.'
+	String get rtcUnavailable => 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.';
+
+	/// uz: 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.'
+	String get connectionFailed => 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.';
+
+	/// uz: 'Server javob bermayapti. Qaytadan urinib köring.'
+	String get timeout => 'Server javob bermayapti. Qaytadan urinib köring.';
+
+	/// uz: 'Server kutilmagan javob berdi. Qaytadan urinib köring.'
+	String get unknown => 'Server kutilmagan javob berdi. Qaytadan urinib köring.';
+
+	/// uz: 'Uçraşuvda böş joy yöq.'
+	String get roomFull => 'Uçraşuvda böş joy yöq.';
+
+	/// uz: 'Uçraşuvga ulanib bölmadi. Qaytadan urinib köring.'
+	String get rtcFailed => 'Uçraşuvga ulanib bölmadi. Qaytadan urinib köring.';
+}
+
+// Path: join.ended
+class Translations$join$ended$uz {
+	Translations$join$ended$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Siz uçraşuvdan çiqdingiz.'
+	String get left => 'Siz uçraşuvdan çiqdingiz.';
+
+	/// uz: 'Mezbon sizni uçraşuvdan çiqardi.'
+	String get removed => 'Mezbon sizni uçraşuvdan çiqardi.';
+
+	/// uz: 'Boşqa qurilmadan ulandingiz.'
+	String get replaced => 'Boşqa qurilmadan ulandingiz.';
+
+	/// uz: 'Uçraşuvga kiriş ruxsati tugadi. Qaytadan kiring.'
+	String get unauthorized => 'Uçraşuvga kiriş ruxsati tugadi. Qaytadan kiring.';
+
+	/// uz: 'Uçraşuv bilan aloqa uzildi. Qaytadan kiring.'
+	String get connectionLost => 'Uçraşuv bilan aloqa uzildi. Qaytadan kiring.';
 }
 
 /// The flat map containing all translations for locale <uz>.
@@ -169,6 +305,41 @@ extension on Translations {
 			'meet.title' => 'Ecochain Meet',
 			'meet.defaultName' => 'Meet foydalanuvçisi',
 			'meet.results' => 'Uçraşuv natijalari',
+			'join.title' => 'Uçraşuvga kiriş',
+			'join.subtitle' => ({required Object server}) => 'Server: ${server}',
+			'join.name' => 'Ismingiz',
+			'join.microphone' => 'Mikrofon',
+			'join.camera' => 'Kamera',
+			'join.submit' => 'Kiriş',
+			'join.retryIn' => ({required Object seconds}) => '${seconds} soniyadan söng uriniş',
+			'join.home' => 'Boş sahifa',
+			'join.link' => 'Uçraşuv havolasi',
+			'join.openLink' => 'Oçiş',
+			'join.linkInvalid' => 'Havola notöğri. Namuna: https://meet.ecochain.uz/j/…',
+			'join.linkInsecure' => 'Havola https:// bilan boşlanişi kerak',
+			'join.unknownServer' => ({required Object server}) => '“${server}” serveriga ulanasizmi?',
+			'join.unknownServerHint' => 'Bu serverga hali ulanmagansiz. Faqat havolani yuborgan odamga işonsangiz, davom eting.',
+			'join.connect' => 'Ulaniş',
+			'join.errors.nameRequired' => 'Ismingizni kiriting.',
+			'join.errors.loginRequired' => 'Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.',
+			'join.errors.forbidden' => 'Bu uçraşuvga kiriş huquqingiz yöq.',
+			'join.errors.licenseLimit' => 'Taşkilotning litsenziya limiti tugagan. Taşkilotçiga murojaat qiling.',
+			'join.errors.linkNotFound' => 'Havola notöğri. Uni tekşiring yoki yangisini sörang.',
+			'join.errors.notStarted' => 'Uçraşuv hali boşlanmagan.',
+			'join.errors.linkExpired' => 'Havola muddati ötgan yoki bekor qilingan. Yangisini sörang.',
+			'join.errors.meetingEnded' => 'Uçraşuv tugagan.',
+			'join.errors.rateLimited' => 'Urinişlar juda köp. Biroz kuting.',
+			'join.errors.rtcUnavailable' => 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.',
+			'join.errors.connectionFailed' => 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.',
+			'join.errors.timeout' => 'Server javob bermayapti. Qaytadan urinib köring.',
+			'join.errors.unknown' => 'Server kutilmagan javob berdi. Qaytadan urinib köring.',
+			'join.errors.roomFull' => 'Uçraşuvda böş joy yöq.',
+			'join.errors.rtcFailed' => 'Uçraşuvga ulanib bölmadi. Qaytadan urinib köring.',
+			'join.ended.left' => 'Siz uçraşuvdan çiqdingiz.',
+			'join.ended.removed' => 'Mezbon sizni uçraşuvdan çiqardi.',
+			'join.ended.replaced' => 'Boşqa qurilmadan ulandingiz.',
+			'join.ended.unauthorized' => 'Uçraşuvga kiriş ruxsati tugadi. Qaytadan kiring.',
+			'join.ended.connectionLost' => 'Uçraşuv bilan aloqa uzildi. Qaytadan kiring.',
 			'notFound.title' => 'Sahifa topilmadi',
 			'notFound.back' => 'Boş sahifaga',
 			_ => null,

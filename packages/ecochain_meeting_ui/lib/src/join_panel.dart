@@ -7,10 +7,17 @@ import 'dev_token.dart';
 import 'meet_design.dart';
 import 'strings.dart';
 
-/// Values the user entered in [JoinPanel].
+/// What is needed to join: values entered in [JoinPanel], or the answer of a
+/// backend.
 class JoinRequest {
   /// Creates a request.
-  const JoinRequest({required this.url, required this.token, required this.microphone, required this.camera});
+  const JoinRequest({
+    required this.url,
+    required this.token,
+    required this.microphone,
+    required this.camera,
+    this.tokenProvider,
+  });
 
   /// Signaling URL.
   final Uri url;
@@ -23,6 +30,10 @@ class JoinRequest {
 
   /// Start with the camera on.
   final bool camera;
+
+  /// Fetches a fresh token for the same room and identity, see
+  /// [RtcConnectOptions.tokenProvider]. [JoinPanel] leaves it `null`.
+  final Future<String> Function()? tokenProvider;
 }
 
 /// Form for joining a meeting with a server URL and token.

@@ -42,6 +42,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$common$ru common = _Translations$common$ru._(_root);
 	@override late final _Translations$errors$ru errors = _Translations$errors$ru._(_root);
 	@override late final _Translations$meet$ru meet = _Translations$meet$ru._(_root);
+	@override late final _Translations$join$ru join = _Translations$join$ru._(_root);
 	@override late final _Translations$notFound$ru notFound = _Translations$notFound$ru._(_root);
 }
 
@@ -90,6 +91,32 @@ class _Translations$meet$ru extends Translations$meet$uz {
 	@override String get results => 'Итоги встречи';
 }
 
+// Path: join
+class _Translations$join$ru extends Translations$join$uz {
+	_Translations$join$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Вход во встречу';
+	@override String subtitle({required Object server}) => 'Сервер: ${server}';
+	@override String get name => 'Ваше имя';
+	@override String get microphone => 'Микрофон';
+	@override String get camera => 'Камера';
+	@override String get submit => 'Войти';
+	@override String retryIn({required Object seconds}) => 'Повторить через ${seconds} с';
+	@override String get home => 'На главную';
+	@override String get link => 'Ссылка на встречу';
+	@override String get openLink => 'Открыть';
+	@override String get linkInvalid => 'Неверная ссылка. Пример: https://meet.ecochain.uz/j/…';
+	@override String get linkInsecure => 'Ссылка должна начинаться с https://';
+	@override String unknownServer({required Object server}) => 'Подключиться к серверу «${server}»?';
+	@override String get unknownServerHint => 'Вы ещё не пользовались этим сервером. Продолжайте, только если доверяете отправителю ссылки.';
+	@override String get connect => 'Подключиться';
+	@override late final _Translations$join$errors$ru errors = _Translations$join$errors$ru._(_root);
+	@override late final _Translations$join$ended$ru ended = _Translations$join$ended$ru._(_root);
+}
+
 // Path: notFound
 class _Translations$notFound$ru extends Translations$notFound$uz {
 	_Translations$notFound$ru._(TranslationsRu root) : this._root = root, super.internal(root);
@@ -99,6 +126,44 @@ class _Translations$notFound$ru extends Translations$notFound$uz {
 	// Translations
 	@override String get title => 'Страница не найдена';
 	@override String get back => 'На главную';
+}
+
+// Path: join.errors
+class _Translations$join$errors$ru extends Translations$join$errors$uz {
+	_Translations$join$errors$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get nameRequired => 'Введите имя.';
+	@override String get loginRequired => 'Гостям вход на эту встречу закрыт. Нужна учётная запись организации.';
+	@override String get forbidden => 'У вас нет доступа к этой встрече.';
+	@override String get licenseLimit => 'Лимит лицензии организации исчерпан. Обратитесь к организатору.';
+	@override String get linkNotFound => 'Неверная ссылка. Проверьте её или попросите новую.';
+	@override String get notStarted => 'Встреча ещё не началась.';
+	@override String get linkExpired => 'Срок действия ссылки истёк или она отозвана. Попросите новую.';
+	@override String get meetingEnded => 'Встреча завершена.';
+	@override String get rateLimited => 'Слишком много попыток. Немного подождите.';
+	@override String get rtcUnavailable => 'Сервер встреч временно недоступен. Попробуйте позже.';
+	@override String get connectionFailed => 'Не удалось подключиться к серверу. Проверьте сеть и ссылку.';
+	@override String get timeout => 'Сервер не отвечает. Попробуйте ещё раз.';
+	@override String get unknown => 'Сервер дал неожиданный ответ. Попробуйте ещё раз.';
+	@override String get roomFull => 'На встрече нет свободных мест.';
+	@override String get rtcFailed => 'Не удалось подключиться к встрече. Попробуйте ещё раз.';
+}
+
+// Path: join.ended
+class _Translations$join$ended$ru extends Translations$join$ended$uz {
+	_Translations$join$ended$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get left => 'Вы вышли из встречи.';
+	@override String get removed => 'Организатор удалил вас из встречи.';
+	@override String get replaced => 'Вы вошли с другого устройства.';
+	@override String get unauthorized => 'Доступ к встрече закончился. Войдите снова.';
+	@override String get connectionLost => 'Связь со встречей потеряна. Войдите снова.';
 }
 
 /// The flat map containing all translations for locale <ru>.
@@ -127,6 +192,41 @@ extension on TranslationsRu {
 			'meet.title' => 'Ecochain Meet',
 			'meet.defaultName' => 'Участник Meet',
 			'meet.results' => 'Итоги встречи',
+			'join.title' => 'Вход во встречу',
+			'join.subtitle' => ({required Object server}) => 'Сервер: ${server}',
+			'join.name' => 'Ваше имя',
+			'join.microphone' => 'Микрофон',
+			'join.camera' => 'Камера',
+			'join.submit' => 'Войти',
+			'join.retryIn' => ({required Object seconds}) => 'Повторить через ${seconds} с',
+			'join.home' => 'На главную',
+			'join.link' => 'Ссылка на встречу',
+			'join.openLink' => 'Открыть',
+			'join.linkInvalid' => 'Неверная ссылка. Пример: https://meet.ecochain.uz/j/…',
+			'join.linkInsecure' => 'Ссылка должна начинаться с https://',
+			'join.unknownServer' => ({required Object server}) => 'Подключиться к серверу «${server}»?',
+			'join.unknownServerHint' => 'Вы ещё не пользовались этим сервером. Продолжайте, только если доверяете отправителю ссылки.',
+			'join.connect' => 'Подключиться',
+			'join.errors.nameRequired' => 'Введите имя.',
+			'join.errors.loginRequired' => 'Гостям вход на эту встречу закрыт. Нужна учётная запись организации.',
+			'join.errors.forbidden' => 'У вас нет доступа к этой встрече.',
+			'join.errors.licenseLimit' => 'Лимит лицензии организации исчерпан. Обратитесь к организатору.',
+			'join.errors.linkNotFound' => 'Неверная ссылка. Проверьте её или попросите новую.',
+			'join.errors.notStarted' => 'Встреча ещё не началась.',
+			'join.errors.linkExpired' => 'Срок действия ссылки истёк или она отозвана. Попросите новую.',
+			'join.errors.meetingEnded' => 'Встреча завершена.',
+			'join.errors.rateLimited' => 'Слишком много попыток. Немного подождите.',
+			'join.errors.rtcUnavailable' => 'Сервер встреч временно недоступен. Попробуйте позже.',
+			'join.errors.connectionFailed' => 'Не удалось подключиться к серверу. Проверьте сеть и ссылку.',
+			'join.errors.timeout' => 'Сервер не отвечает. Попробуйте ещё раз.',
+			'join.errors.unknown' => 'Сервер дал неожиданный ответ. Попробуйте ещё раз.',
+			'join.errors.roomFull' => 'На встрече нет свободных мест.',
+			'join.errors.rtcFailed' => 'Не удалось подключиться к встрече. Попробуйте ещё раз.',
+			'join.ended.left' => 'Вы вышли из встречи.',
+			'join.ended.removed' => 'Организатор удалил вас из встречи.',
+			'join.ended.replaced' => 'Вы вошли с другого устройства.',
+			'join.ended.unauthorized' => 'Доступ к встрече закончился. Войдите снова.',
+			'join.ended.connectionLost' => 'Связь со встречей потеряна. Войдите снова.',
 			'notFound.title' => 'Страница не найдена',
 			'notFound.back' => 'На главную',
 			_ => null,

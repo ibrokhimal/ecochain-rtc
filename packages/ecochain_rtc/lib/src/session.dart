@@ -1088,8 +1088,16 @@ class RtcSession extends ChangeNotifier {
               return;
             }
             try {
-              _options = _options!.withToken(await provider());
-            } catch (_) {
+              final token = await provider();
+              // The user may have left and joined another server meanwhile.
+              if (!_alive(generation)) return;
+              _options = _options!.withToken(token);
+            } catch (e) {
+              if (!_alive(generation)) return;
+              if (e is RtcException && e.code.isFatal) {
+                await _end(_reasonFor(e.code), error: e);
+                return;
+              }
               // Treated like a network failure: retried with backoff.
             }
           } else if (e.code.isFatal) {

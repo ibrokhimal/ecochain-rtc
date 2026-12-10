@@ -100,6 +100,116 @@ void main() {
     session.dispose();
   });
 
+  group('token refresh on reconnect', () {
+    // Mobile platforms call the native speakerphone plugin after joining.
+    setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.macOS);
+    tearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    /// Joins, then drops the socket; from then on only [accepted] can join.
+    Future<RtcSession> dropAfterJoin(Future<String> Function() tokenProvider, {String accepted = 'fresh'}) async {
+      var first = true;
+      server.onRequest = (request, _) {
+        if (request['type'] != 'join') return FakeServer.ok(request, {});
+        if (!first && (request['data'] as Map)['token'] != accepted) return FakeServer.error(request, 'token_expired');
+        first = false;
+        return FakeServer.ok(request, {
+          'session_id': 'SE_1',
+          'resumed': true,
+          'participant': {'participant_id': 'PA_1', 'identity': 'me', 'name': 'Me', 'role': 'participant', 'tracks': []},
+          'participants': [],
+          'room': {'room_id': 'r', 'max_video_subscriptions': 9},
+        });
+      };
+      final session = RtcSession();
+      await session.connect(
+        RtcConnectOptions(
+          url: server.url,
+          token: 'old',
+          tokenProvider: tokenProvider,
+          allowInsecureLocalhost: true,
+          reconnect: const RtcReconnectPolicy(initialDelay: Duration(milliseconds: 20)),
+        ),
+      );
+      await server.sockets.single.close(4000);
+      return session;
+    }
+
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 100 && !done(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(done(), isTrue);
+    }
+
+    test('an expired token is replaced and the session continues', () async {
+      var calls = 0;
+      final session = await dropAfterJoin(() async {
+        calls++;
+        return 'fresh';
+      });
+      await until(() => calls == 1 && session.connectionState == RtcConnectionState.connected);
+      session.dispose();
+    });
+
+    test('a temporary provider failure is retried', () async {
+      var calls = 0;
+      final session = await dropAfterJoin(() async => ++calls == 1 ? throw StateError('offline') : 'fresh');
+      await until(() => calls == 2 && session.connectionState == RtcConnectionState.connected);
+      session.dispose();
+    });
+
+    test('a token that arrives late never reaches the next server', () async {
+      final asked = Completer<void>();
+      final late = Completer<String>();
+      final session = await dropAfterJoin(() {
+        asked.complete();
+        return late.future;
+      });
+      await asked.future;
+      await session.leave();
+
+      final other = await FakeServer.start();
+      addTearDown(other.close);
+      other.onRequest = (request, _) => request['type'] == 'join'
+          ? FakeServer.ok(request, {
+              'session_id': 'SE_2',
+              'resumed': true,
+              'participant': {'participant_id': 'PA_2', 'identity': 'me', 'name': 'Me', 'role': 'participant', 'tracks': []},
+              'participants': [],
+              'room': {'room_id': 'r2', 'max_video_subscriptions': 9},
+            })
+          : FakeServer.ok(request, {});
+      await session.connect(
+        RtcConnectOptions(
+          url: other.url,
+          token: 'other',
+          allowInsecureLocalhost: true,
+          reconnect: const RtcReconnectPolicy(initialDelay: Duration(milliseconds: 20)),
+        ),
+      );
+      late.complete('fresh');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await other.sockets.single.close(4000);
+      Iterable<Object?> joinTokens() =>
+          other.received.where((r) => r['type'] == 'join').map((r) => (r['data'] as Map)['token']);
+      await until(() => joinTokens().length == 2);
+      expect(joinTokens(), ['other', 'other']);
+      session.dispose();
+    });
+
+    test('a fatal provider failure ends the session', () async {
+      var calls = 0;
+      final session = await dropAfterJoin(() async {
+        calls++;
+        throw const RtcException(RtcErrorCode.roomEnded, 'meeting ended');
+      });
+      await until(() => session.connectionState == RtcConnectionState.disconnected);
+      expect(session.disconnectReason, RtcDisconnectReason.roomEnded);
+      expect(calls, 1);
+      session.dispose();
+    });
+  });
+
   test('device toggles require an active session', () async {
     final session = RtcSession();
     await expectLater(

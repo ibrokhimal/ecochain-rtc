@@ -19,6 +19,44 @@ meet:
   title: Ecochain Meet
   defaultName: Meet user
   results: Meeting results
+join:
+  title: Join the meeting
+  subtitle: "Server: {server}"
+  name: Your name
+  microphone: Microphone
+  camera: Camera
+  submit: Join
+  retryIn: Try again in {seconds} s
+  home: Home
+  link: Meeting link
+  openLink: Open
+  linkInvalid: "The link is wrong. Example: https://meet.ecochain.uz/j/…"
+  linkInsecure: The link must start with https://
+  unknownServer: Connect to the server “{server}”?
+  unknownServerHint: You have not used this server before. Continue only if you trust whoever sent the link.
+  connect: Connect
+  errors:
+    nameRequired: Enter your name.
+    loginRequired: Guests cannot join this meeting. You need an account of the organization.
+    forbidden: You do not have access to this meeting.
+    licenseLimit: The organization has reached its license limit. Contact the organizer.
+    linkNotFound: The link is wrong. Check it or ask for a new one.
+    notStarted: The meeting has not started yet.
+    linkExpired: The link has expired or was revoked. Ask for a new one.
+    meetingEnded: The meeting is over.
+    rateLimited: Too many attempts. Wait a little.
+    rtcUnavailable: The meeting server is temporarily unavailable. Try again later.
+    connectionFailed: Could not connect to the server. Check the network and the link.
+    timeout: The server is not responding. Please try again.
+    unknown: The server gave an unexpected answer. Please try again.
+    roomFull: The meeting is full.
+    rtcFailed: Could not connect to the meeting. Please try again.
+  ended:
+    left: You left the meeting.
+    removed: The host removed you from the meeting.
+    replaced: You joined from another device.
+    unauthorized: Your access to the meeting has ended. Join again.
+    connectionLost: The connection to the meeting was lost. Join again.
 notFound:
   title: Page not found
   back: Go home
