@@ -24,6 +24,13 @@ abstract final class MeetingStrings {
   /// Screen share label.
   static const screen = 'Ekran';
 
+  /// The screen picker was closed, or the browser or OS refused the capture.
+  static const screenShareDenied = 'Ekran ulashilmadi: tanlash bekor qilindi yoki ruxsat berilmadi.';
+
+  /// Presentation offer on a device that cannot share its screen.
+  static const screenShareUnsupported =
+      'Sizga taqdimot qilish taklif qilindi, lekin bu qurilmada ekran ulashib bo‘lmaydi. Uchrashuvga kompyuterdan kiring.';
+
   /// Participants label.
   static const participants = 'Ishtirokchilar';
 

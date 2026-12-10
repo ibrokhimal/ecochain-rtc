@@ -129,6 +129,7 @@ JWT, `alg: HS256`. Tokenni Ecochain backend’i (masalan, Messenger) chiqaradi; 
 | `subscriber.offer` | `sdp`, `revision`, `tracks[]: {mid, track_id, participant_id, source}` |
 | `speakers.changed` | `speakers[]: {participant_id, level}` (eng balanddan, `rooms.max_forwarded_audio` tagacha, standart 3). Faqat uzatilayotgan va darajasi ≥ −30 dBov bo‘lgan gapiruvchilar kiradi; bo‘sh slot orqali uzatilayotgan past ovozli (−70…−30 dBov) audio ro‘yxatga kirmaydi va hodisa keltirmaydi. Hodisa kamida 250 ms oralig‘ida yuboriladi; gapiruvchi jim bo‘lgach ham 500 ms (ushlab turish) ro‘yxatda qoladi |
 | `peer.failed` | `target` — server tomonda peer o‘ldi; klient uni qayta quradi |
+| `track.bitrate` | `source` (`screen`), `max_kbps` (400…1500) — faqat ekranni ulashayotgan klientga: simulcast’siz ekranni shundan yuqori bitreytda yubormaslik. Qiymat ekranni ko‘rsata oladigan eng sekin ko‘ruvchidan olinadi; pasayish kamida 500 ms oralig‘ida, oshish 2 s barqaror sig‘imdan keyin. Klient bu hodisani bilmasa, ekran baribir uzatiladi |
 | `room.ended` | `reason` (`ended_by_host`, `ended_by_admin`) |
 | `removed` | `reason` |
 | `session.replaced` | `reason` |

@@ -371,6 +371,7 @@ impl Room {
                     keyframes: HashMap::new(),
                     layer_seen: HashMap::new(),
                     orientation: None,
+                    screen_bitrate: Default::default(),
                 };
                 kept.insert(track.id.clone());
                 added.push(track.id.clone());
@@ -743,6 +744,7 @@ impl Room {
                     state: OutState::ToOpen,
                     quality: d.quality,
                     video: Default::default(),
+                    screen_kbps: None,
                     #[cfg(test)]
                     frames_written: 0,
                     timeline: Default::default(),
@@ -1312,17 +1314,25 @@ impl Room {
         let budget =
             crate::sfu::adaptation::video_budget(estimate, microphones, screen_audio, audio_limit);
         let chosen = sub.adaptation.update(&requests, budget, now);
-        let desired_video: u64 = requests
+        let desired_video: u64 = requests.iter().map(|(_, d)| d.wanted_kbps()).sum();
+        let demands: Vec<_> = requests.iter().map(|(_, d)| *d).collect();
+        let screen_share = crate::sfu::adaptation::screen_share(&demands, &chosen, budget);
+        let elastic: HashSet<_> = videos
             .iter()
-            .map(|(_, d)| d.cost_kbps(layers::Allocation::Layer(d.requested_layer())))
-            .sum();
+            .zip(&demands)
+            .filter(|(_, d)| d.is_elastic())
+            .map(|(&i, _)| i)
+            .collect();
         let needs_recovery = requests.iter().enumerate().any(|(slot, (_, demand))| {
             chosen[slot] != layers::Allocation::Layer(demand.requested_layer())
                 || sub.out[videos[slot]].video.waiting
+                // Keep probing until the screen can have its full bitrate.
+                || (demand.is_elastic() && screen_share.is_none_or(|s| s < demand.wanted_kbps()))
         });
         drop(requests);
         let selected: HashMap<_, _> = videos.into_iter().zip(chosen).collect();
         let mut changed = Vec::new();
+        let mut share_changed = false;
         for (i, out) in sub
             .out
             .iter_mut()
@@ -1347,6 +1357,9 @@ impl Room {
                     .copied(),
                 layers::Allocation::Paused => None,
             };
+            let share = screen_share.filter(|_| elastic.contains(&i));
+            share_changed |= out.screen_kbps != share;
+            out.screen_kbps = share;
             let previous = out.video.allocation;
             let request = out.video.configure(allocation, target);
             if previous != allocation {
@@ -1372,6 +1385,10 @@ impl Room {
             Bitrate::kbps(desired),
         );
         sub.peer.wake(now);
+        if share_changed {
+            // Before the keyframe request, so the keyframe is already smaller.
+            self.adapt_screens(now);
+        }
         for (publisher_id, track_id, rid) in changed {
             self.request_keyframe(
                 &publisher_id,
@@ -1380,6 +1397,40 @@ impl Room {
                 KeyframeRequestKind::Pli,
                 true,
             );
+        }
+    }
+
+    /// Tells publishers of single-encoding screens to send no more than the
+    /// slowest receiver that can show the screen takes. Receivers too slow for
+    /// the minimum are paused and do not lower the quality of the others.
+    pub(super) fn adapt_screens(&mut self, now: Instant) {
+        for index in 0..self.participants.len() {
+            let Some(slot) = self.participants[index]
+                .tracks
+                .iter()
+                .position(|t| t.source == TrackSource::Screen && t.layers.len() <= 1)
+            else {
+                continue;
+            };
+            let track_id = &self.participants[index].tracks[slot].id;
+            let share = self
+                .participants
+                .iter()
+                .filter_map(|p| p.subscriber.as_ref())
+                .flat_map(|s| s.out.iter())
+                .filter(|o| o.track_id == *track_id)
+                .filter_map(|o| o.screen_kbps)
+                .min();
+            let publisher = &mut self.participants[index];
+            let track = &mut publisher.tracks[slot];
+            if let Some(max_kbps) = track.screen_bitrate.update(share, now) {
+                tracing::debug!(participant = %publisher.id, track = %track.id, max_kbps,
+                    "screen bitrate limit changed");
+                publisher.send(Outbound::event(
+                    "track.bitrate",
+                    json!({"source": TrackSource::Screen, "max_kbps": max_kbps}),
+                ));
+            }
         }
     }
 
@@ -1422,6 +1473,7 @@ impl Room {
         for index in 0..self.participants.len() {
             self.allocate_layers(index);
         }
+        self.adapt_screens(now);
 
         // Expires stalled speakers and picks up order changes.
         self.update_speakers(now);

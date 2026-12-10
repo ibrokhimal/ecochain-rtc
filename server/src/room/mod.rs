@@ -718,6 +718,10 @@ impl Room {
     }
 
     fn after_join(&mut self, index: usize) {
+        // Limits sent while the socket was down are lost: send them again.
+        for track in &mut self.participants[index].tracks {
+            track.screen_bitrate.reset();
+        }
         let participant = &self.participants[index];
         if participant.subscriber.is_none() {
             self.create_subscriber(index);

@@ -118,7 +118,7 @@ tile ochiq va muted bo‘lmaganda ishlaydi; tile yopilganda to‘xtaydi.
 await session.setMicrophoneEnabled(false);   // capture to‘xtaydi, tanlov reconnect’da saqlanadi
 await session.setCameraEnabled(true);
 await session.switchCamera();                 // mobil
-await session.startScreenShare();             // macOS/Windows: birinchi ekran
+await session.startScreenShare();             // macOS/Windows: birinchi ekran; brauzer: o‘z tanlash oynasi (session.screenShareSupport)
 await session.stopScreenShare();
 ```
 

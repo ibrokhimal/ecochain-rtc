@@ -16,6 +16,13 @@ pub const LAYER_KBPS: [u64; 3] = [150, 500, 1500];
 /// Estimated cost of a track without simulcast.
 const SINGLE_LAYER_KBPS: u64 = 800;
 
+/// Bitrate range of a screen without simulcast. A receiver that can carry the
+/// minimum sees it: the publisher is told to send no more than its receivers
+/// can take (see `adaptation::ScreenBitrate`). The minimum plus the recovery
+/// margin and three speakers fits the startup estimate. The maximum is the
+/// SDK's `maxBitrate` in `session.dart`.
+pub const SCREEN_KBPS: std::ops::RangeInclusive<u64> = 400..=1500;
+
 /// A video can be suspended without tearing down its negotiated receiver.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Allocation {
@@ -54,13 +61,27 @@ impl VideoDemand {
 }
 
 impl VideoDemand {
-    /// Conservative payload cost of an allocation, in kilobits per second.
+    /// A single screen encoding, whose bitrate follows its receivers.
+    pub fn is_elastic(&self) -> bool {
+        self.screen && self.layers <= 1
+    }
+
+    /// Bitrate at the requested quality, in kilobits per second.
+    pub fn wanted_kbps(&self) -> u64 {
+        if self.is_elastic() {
+            *SCREEN_KBPS.end()
+        } else {
+            self.cost_kbps(Allocation::Layer(self.requested_layer()))
+        }
+    }
+
+    /// Least payload cost of an allocation, in kilobits per second.
     pub fn cost_kbps(&self, allocation: Allocation) -> u64 {
         match allocation {
             Allocation::Paused => 0,
             Allocation::Layer(_) if self.layers <= 1 => {
                 if self.screen {
-                    1500
+                    *SCREEN_KBPS.start()
                 } else {
                     SINGLE_LAYER_KBPS
                 }
@@ -90,6 +111,11 @@ pub fn allocate(demands: &[VideoDemand], budget_kbps: u64) -> Vec<Allocation> {
         let Allocation::Layer(mut layer) = chosen[i] else {
             continue;
         };
+        if demands[i].is_elastic() {
+            // Screens come first: cameras are upgraded with what is left.
+            remaining = remaining.saturating_sub(SCREEN_KBPS.end() - SCREEN_KBPS.start());
+            continue;
+        }
         while layer < demands[i].requested_layer() {
             let extra = LAYER_KBPS[layer + 1] - LAYER_KBPS[layer];
             if extra > remaining {
@@ -231,11 +257,29 @@ mod tests {
         };
         assert_eq!(allocate(&[camera], 799), vec![Allocation::Paused]);
         assert_eq!(allocate(&[camera], 800), vec![Allocation::Layer(0)]);
-        assert_eq!(allocate(&[screen], 1499), vec![Allocation::Paused]);
-        assert_eq!(allocate(&[screen], 1500), vec![Allocation::Layer(0)]);
+        assert_eq!(allocate(&[screen], 399), vec![Allocation::Paused]);
+        assert_eq!(allocate(&[screen], 400), vec![Allocation::Layer(0)]);
         assert_eq!(
             allocate(&[screen, demand(Quality::Low, false)], 150),
             vec![Allocation::Paused, Allocation::Layer(0)]
+        );
+    }
+
+    #[test]
+    fn single_screen_grows_before_cameras_are_upgraded() {
+        let screen = VideoDemand {
+            layers: 0,
+            ..demand(Quality::High, true)
+        };
+        let camera = demand(Quality::High, false);
+        // 400 + 150 fit; the rest belongs to the screen until it has 1500.
+        assert_eq!(
+            allocate(&[camera, screen], 1999),
+            vec![Allocation::Layer(0), Allocation::Layer(0)]
+        );
+        assert_eq!(
+            allocate(&[camera, screen], 2000),
+            vec![Allocation::Layer(1), Allocation::Layer(0)]
         );
     }
 
@@ -251,8 +295,8 @@ mod tests {
         };
         assert_eq!(allocate(&[camera], 799), vec![Allocation::Paused]);
         assert_eq!(allocate(&[camera], 800), vec![Allocation::Layer(0)]);
-        assert_eq!(allocate(&[screen], 1499), vec![Allocation::Paused]);
-        assert_eq!(allocate(&[screen], 1500), vec![Allocation::Layer(0)]);
+        assert_eq!(allocate(&[screen], 399), vec![Allocation::Paused]);
+        assert_eq!(allocate(&[screen], 400), vec![Allocation::Layer(0)]);
     }
 
     #[test]
