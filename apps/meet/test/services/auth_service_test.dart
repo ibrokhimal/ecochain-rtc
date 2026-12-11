@@ -203,6 +203,19 @@ void main() {
     expect(await auth.validAccessToken(), 'new');
   });
 
+  test('init finds a refresh token the bulk keychain read missed', () async {
+    // macOS login keychain: readAll fails (-50), so StorageBox starts empty
+    // while the item is there.
+    final auth = await start();
+    await const FlutterSecureStorage().write(key: 'auth.refresh_token', value: '"saved"');
+    expect(saved(), isNull);
+
+    await auth.init();
+
+    expect(await auth.validAccessToken(), 'a2');
+    expect(oidc.refreshed, ['saved']);
+  });
+
   test('init without a token stays SignedOut', () async {
     final auth = await start();
     await auth.init();

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:ecochain_meet_app/core/logging/app_logger.dart';
+import 'package:ecochain_meet_app/core/storage/secure_storage.dart';
 import 'package:ecochain_meet_app/features/auth/data/auth_failure.dart';
 import 'package:ecochain_meet_app/features/auth/data/auth_tokens.dart';
 import 'package:ecochain_meet_app/features/auth/data/oidc_client.dart';
@@ -78,11 +80,31 @@ class AuthService extends ChangeNotifier {
   /// Restores a saved login in the background; never delays the first frame.
   Future<void> init() async {
     if (!isSupported) return;
-    final saved = _savedRefreshToken;
+    final saved = _savedRefreshToken ?? await _readRefreshTokenItem();
     if (saved == null) return;
     _set(const SigningIn(restoring: true));
     unawaited(_refresh(saved));
   }
+
+  /// Reads the refresh token item on its own. StorageBox fills its secure
+  /// cache with one bulk read, which the macOS login keychain refuses
+  /// (OSStatus -50); a single item can still be read.
+  Future<String?> _readRefreshTokenItem() async {
+    try {
+      final raw = await _ref.read(secureStorageProvider).read(key: _refreshTokenKey);
+      if (raw == null) return null;
+      final value = jsonDecode(raw);
+      if (value is! String) return null;
+      _save(value); // into StorageBox's cache, so later reads see it
+      return value;
+    } catch (e, st) {
+      logger.handle(e, st, 'Reading the saved login failed');
+      return null;
+    }
+  }
+
+  /// Key of `_Auth.refreshToken` in `lib/storage/auth.dart` (`<name>.<field>`).
+  static const _refreshTokenKey = 'auth.refresh_token';
 
   /// Opens the login page in the browser. Throws [AuthFailure] for errors the
   /// user should see; cancelling or refusing ends quietly.
