@@ -35,6 +35,8 @@ join:
   unknownServer: “{server}” serveriga ulanasizmi?
   unknownServerHint: Bu serverga hali ulanmagansiz. Faqat havolani yuborgan odamga işonsangiz, davom eting.
   connect: Ulaniş
+  asStaff: Siz {name} sifatida kirasiz
+  asStaffNoName: Taşkilot hisobingiz bilan kirasiz
   errors:
     nameRequired: Ismingizni kiriting.
     loginRequired: Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.
@@ -46,6 +48,8 @@ join:
     meetingEnded: Uçraşuv tugagan.
     rateLimited: Urinişlar juda köp. Biroz kuting.
     rtcUnavailable: Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.
+    authUnavailable: Kiriş tizimi javob bermayapti. Keyinroq urinib köring.
+    badRequest: Sörov qabul qilinmadi. Qaytadan urinib köring.
     connectionFailed: Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.
     timeout: Server javob bermayapti. Qaytadan urinib köring.
     unknown: Server kutilmagan javob berdi. Qaytadan urinib köring.

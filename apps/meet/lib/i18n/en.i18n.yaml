@@ -35,6 +35,8 @@ join:
   unknownServer: Connect to the server “{server}”?
   unknownServerHint: You have not used this server before. Continue only if you trust whoever sent the link.
   connect: Connect
+  asStaff: You join as {name}
+  asStaffNoName: You join with your organization account
   errors:
     nameRequired: Enter your name.
     loginRequired: Guests cannot join this meeting. You need an account of the organization.
@@ -46,6 +48,8 @@ join:
     meetingEnded: The meeting is over.
     rateLimited: Too many attempts. Wait a little.
     rtcUnavailable: The meeting server is temporarily unavailable. Try again later.
+    authUnavailable: The sign-in system is not responding. Try again later.
+    badRequest: The request was not accepted. Please try again.
     connectionFailed: Could not connect to the server. Check the network and the link.
     timeout: The server is not responding. Please try again.
     unknown: The server gave an unexpected answer. Please try again.

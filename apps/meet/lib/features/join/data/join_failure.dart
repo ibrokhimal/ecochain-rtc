@@ -11,6 +11,8 @@ enum JoinErrorCode {
   meetingEnded('meeting_ended'),
   rateLimited('rate_limited'),
   rtcUnavailable('rtc_unavailable'),
+  authUnavailable('auth_unavailable'),
+  badRequest('bad_request'),
 
   /// No connection to the server, including a certificate that is not trusted.
   connectionFailed(null),

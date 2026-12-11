@@ -182,6 +182,12 @@ class Translations$join$uz {
 	/// uz: 'Ulaniş'
 	String get connect => 'Ulaniş';
 
+	/// uz: 'Siz {name} sifatida kirasiz'
+	String asStaff({required Object name}) => 'Siz ${name} sifatida kirasiz';
+
+	/// uz: 'Taşkilot hisobingiz bilan kirasiz'
+	String get asStaffNoName => 'Taşkilot hisobingiz bilan kirasiz';
+
 	late final Translations$join$errors$uz errors = Translations$join$errors$uz.internal(_root);
 	late final Translations$join$ended$uz ended = Translations$join$ended$uz.internal(_root);
 }
@@ -238,6 +244,12 @@ class Translations$join$errors$uz {
 
 	/// uz: 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.'
 	String get rtcUnavailable => 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.';
+
+	/// uz: 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.'
+	String get authUnavailable => 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.';
+
+	/// uz: 'Sörov qabul qilinmadi. Qaytadan urinib köring.'
+	String get badRequest => 'Sörov qabul qilinmadi. Qaytadan urinib köring.';
 
 	/// uz: 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.'
 	String get connectionFailed => 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.';
@@ -320,6 +332,8 @@ extension on Translations {
 			'join.unknownServer' => ({required Object server}) => '“${server}” serveriga ulanasizmi?',
 			'join.unknownServerHint' => 'Bu serverga hali ulanmagansiz. Faqat havolani yuborgan odamga işonsangiz, davom eting.',
 			'join.connect' => 'Ulaniş',
+			'join.asStaff' => ({required Object name}) => 'Siz ${name} sifatida kirasiz',
+			'join.asStaffNoName' => 'Taşkilot hisobingiz bilan kirasiz',
 			'join.errors.nameRequired' => 'Ismingizni kiriting.',
 			'join.errors.loginRequired' => 'Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.',
 			'join.errors.forbidden' => 'Bu uçraşuvga kiriş huquqingiz yöq.',
@@ -330,6 +344,8 @@ extension on Translations {
 			'join.errors.meetingEnded' => 'Uçraşuv tugagan.',
 			'join.errors.rateLimited' => 'Urinişlar juda köp. Biroz kuting.',
 			'join.errors.rtcUnavailable' => 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.',
+			'join.errors.authUnavailable' => 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.',
+			'join.errors.badRequest' => 'Sörov qabul qilinmadi. Qaytadan urinib köring.',
 			'join.errors.connectionFailed' => 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.',
 			'join.errors.timeout' => 'Server javob bermayapti. Qaytadan urinib köring.',
 			'join.errors.unknown' => 'Server kutilmagan javob berdi. Qaytadan urinib köring.',

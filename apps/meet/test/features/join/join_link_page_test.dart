@@ -6,6 +6,7 @@ import 'package:ecochain_meet_app/features/join/data/join_api.dart';
 import 'package:ecochain_meet_app/features/join/data/join_servers.dart';
 import 'package:ecochain_meet_app/features/join/data/meeting_link.dart';
 import 'package:ecochain_meet_app/i18n/strings.g.dart';
+import 'package:ecochain_meet_app/services/auth_service.dart';
 import 'package:ecochain_meet_app/services/meeting_service.dart';
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../auth/fake_auth.dart';
 import 'fake_backend.dart';
 
 /// Records the connect options instead of opening a socket.
@@ -47,7 +49,12 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(webrtc, null));
   });
 
-  Future<void> start(WidgetTester tester, {AppLocale locale = AppLocale.en, String? location}) async {
+  Future<void> start(
+    WidgetTester tester, {
+    AppLocale locale = AppLocale.en,
+    String? location,
+    bool signedIn = false,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     final prefs = (await tester.runAsync(() async {
@@ -70,6 +77,7 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           joinHttpAdapterProvider.overrideWithValue(backend),
           homeServerProvider.overrideWithValue(MeetServer.tryParse('meet.ecochain.uz')),
+          if (signedIn) authServiceProvider.overrideWith(SignedInAuth.new),
           meetingServiceProvider.overrideWith((ref) {
             final service = MeetingService(session: session);
             ref.onDispose(service.dispose);
@@ -111,6 +119,32 @@ void main() {
     expect(options.token, 'first-token');
     expect(options.microphone, isTrue);
     expect(options.camera, isFalse);
+  });
+
+  testWidgets('signed-in staff on the home server sees no name field and joins with the token', (tester) async {
+    await start(tester, location: '/j/$code', signedIn: true);
+    expect(nameField, findsNothing);
+    expect(find.text(t.join.asStaff(name: 'Aziza Karimova')), findsOneWidget);
+
+    await tester.tap(joinButton);
+    await tester.pumpAndSettle();
+
+    final request = backend.requests.single;
+    expect(request.headers['Authorization'], 'Bearer staff-token');
+    expect(request.data, {'code': code});
+  });
+
+  testWidgets('signed-in staff joins another server as a guest', (tester) async {
+    await start(tester, signedIn: true);
+    await paste(tester, 'https://meet.acme.uz:8443/j/$code');
+    await tester.tap(find.byKey(const Key('server.confirm')));
+    await tester.pumpAndSettle();
+
+    expect(nameField, findsOneWidget);
+    await join(tester);
+    final request = backend.requests.single;
+    expect(request.headers.keys.map((k) => k.toLowerCase()), isNot(contains('authorization')));
+    expect(request.data, {'code': code, 'name': 'Aziz'});
   });
 
   testWidgets('an empty name is asked for without a request', (tester) async {

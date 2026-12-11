@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ecochain_meet_app/config/env.dart';
 import 'package:ecochain_meet_app/core/theme/app_spacing.dart';
 import 'package:ecochain_meet_app/features/join/data/join_failure.dart';
+import 'package:ecochain_meet_app/features/join/data/join_servers.dart';
 import 'package:ecochain_meet_app/features/join/data/meeting_link.dart';
 import 'package:ecochain_meet_app/features/join/presentation/join_link_controller.dart';
 import 'package:ecochain_meet_app/features/join/presentation/join_messages.dart';
@@ -53,13 +54,14 @@ class _GuestJoinState extends ConsumerState<GuestJoin> {
   }
 
   void _join() {
+    final staff = ref.read(staffJoinProvider(widget.link.server)) != null;
     final name = _name.text.trim();
-    setState(() => _nameMissing = name.isEmpty);
-    if (name.isEmpty) return;
+    setState(() => _nameMissing = !staff && name.isEmpty);
+    if (_nameMissing) return;
     unawaited(
       ref
           .read(joinLinkControllerProvider(widget.link).notifier)
-          .join(name: name, microphone: _microphone, camera: _camera),
+          .join(name: staff ? null : name, microphone: _microphone, camera: _camera),
     );
   }
 
@@ -72,6 +74,7 @@ class _GuestJoinState extends ConsumerState<GuestJoin> {
       }
     });
     final state = ref.watch(provider);
+    final staffName = ref.watch(staffJoinProvider(widget.link.server));
     final session = ref.watch(meetingServiceProvider).session;
     return ListenableBuilder(
       listenable: session,
@@ -85,20 +88,27 @@ class _GuestJoinState extends ConsumerState<GuestJoin> {
           children: [
             Text(t.join.subtitle(server: widget.link.server.authority), textAlign: TextAlign.center),
             const SizedBox(height: AppSpacing.md),
-            TextField(
-              key: const Key('join.name'),
-              controller: _name,
-              enabled: !busy,
-              maxLength: 64,
-              textCapitalization: TextCapitalization.words,
-              autofillHints: const [AutofillHints.name],
-              decoration: InputDecoration(
-                labelText: t.join.name,
-                errorText: _nameMissing ? t.errors.required : null,
-                counterText: '',
+            if (staffName != null)
+              Text(
+                key: const Key('join.asStaff'),
+                staffName.isEmpty ? t.join.asStaffNoName : t.join.asStaff(name: staffName),
+                textAlign: TextAlign.center,
+              )
+            else
+              TextField(
+                key: const Key('join.name'),
+                controller: _name,
+                enabled: !busy,
+                maxLength: 64,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                decoration: InputDecoration(
+                  labelText: t.join.name,
+                  errorText: _nameMissing ? t.errors.required : null,
+                  counterText: '',
+                ),
+                onSubmitted: waiting ? null : (_) => _join(),
               ),
-              onSubmitted: waiting ? null : (_) => _join(),
-            ),
             const SizedBox(height: AppSpacing.sm),
             SwitchListTile(
               title: Text(t.join.microphone),

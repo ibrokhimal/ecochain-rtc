@@ -113,6 +113,8 @@ class _Translations$join$en extends Translations$join$uz {
 	@override String unknownServer({required Object server}) => 'Connect to the server “${server}”?';
 	@override String get unknownServerHint => 'You have not used this server before. Continue only if you trust whoever sent the link.';
 	@override String get connect => 'Connect';
+	@override String asStaff({required Object name}) => 'You join as ${name}';
+	@override String get asStaffNoName => 'You join with your organization account';
 	@override late final _Translations$join$errors$en errors = _Translations$join$errors$en._(_root);
 	@override late final _Translations$join$ended$en ended = _Translations$join$ended$en._(_root);
 }
@@ -145,6 +147,8 @@ class _Translations$join$errors$en extends Translations$join$errors$uz {
 	@override String get meetingEnded => 'The meeting is over.';
 	@override String get rateLimited => 'Too many attempts. Wait a little.';
 	@override String get rtcUnavailable => 'The meeting server is temporarily unavailable. Try again later.';
+	@override String get authUnavailable => 'The sign-in system is not responding. Try again later.';
+	@override String get badRequest => 'The request was not accepted. Please try again.';
 	@override String get connectionFailed => 'Could not connect to the server. Check the network and the link.';
 	@override String get timeout => 'The server is not responding. Please try again.';
 	@override String get unknown => 'The server gave an unexpected answer. Please try again.';
@@ -207,6 +211,8 @@ extension on TranslationsEn {
 			'join.unknownServer' => ({required Object server}) => 'Connect to the server “${server}”?',
 			'join.unknownServerHint' => 'You have not used this server before. Continue only if you trust whoever sent the link.',
 			'join.connect' => 'Connect',
+			'join.asStaff' => ({required Object name}) => 'You join as ${name}',
+			'join.asStaffNoName' => 'You join with your organization account',
 			'join.errors.nameRequired' => 'Enter your name.',
 			'join.errors.loginRequired' => 'Guests cannot join this meeting. You need an account of the organization.',
 			'join.errors.forbidden' => 'You do not have access to this meeting.',
@@ -217,6 +223,8 @@ extension on TranslationsEn {
 			'join.errors.meetingEnded' => 'The meeting is over.',
 			'join.errors.rateLimited' => 'Too many attempts. Wait a little.',
 			'join.errors.rtcUnavailable' => 'The meeting server is temporarily unavailable. Try again later.',
+			'join.errors.authUnavailable' => 'The sign-in system is not responding. Try again later.',
+			'join.errors.badRequest' => 'The request was not accepted. Please try again.',
 			'join.errors.connectionFailed' => 'Could not connect to the server. Check the network and the link.',
 			'join.errors.timeout' => 'The server is not responding. Please try again.',
 			'join.errors.unknown' => 'The server gave an unexpected answer. Please try again.',

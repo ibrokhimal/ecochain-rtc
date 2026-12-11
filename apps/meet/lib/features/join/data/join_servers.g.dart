@@ -141,3 +141,99 @@ final class IsKnownServerFamily extends $Family
   @override
   String toString() => r'isKnownServerProvider';
 }
+
+/// The name a signed-in staff member joins [server] with, or `null` when they
+/// join it as a guest (signed out, or not the home server). Empty when the
+/// login system sent no name.
+
+@ProviderFor(staffJoin)
+final staffJoinProvider = StaffJoinFamily._();
+
+/// The name a signed-in staff member joins [server] with, or `null` when they
+/// join it as a guest (signed out, or not the home server). Empty when the
+/// login system sent no name.
+
+final class StaffJoinProvider
+    extends $FunctionalProvider<String?, String?, String?>
+    with $Provider<String?> {
+  /// The name a signed-in staff member joins [server] with, or `null` when they
+  /// join it as a guest (signed out, or not the home server). Empty when the
+  /// login system sent no name.
+  StaffJoinProvider._({
+    required StaffJoinFamily super.from,
+    required MeetServer super.argument,
+  }) : super(
+         retry: null,
+         name: r'staffJoinProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$staffJoinHash();
+
+  @override
+  String toString() {
+    return r'staffJoinProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  String? create(Ref ref) {
+    final argument = this.argument as MeetServer;
+    return staffJoin(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is StaffJoinProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$staffJoinHash() => r'bcd89bba0cfa5ed599deda95bfb2a21d99b46768';
+
+/// The name a signed-in staff member joins [server] with, or `null` when they
+/// join it as a guest (signed out, or not the home server). Empty when the
+/// login system sent no name.
+
+final class StaffJoinFamily extends $Family
+    with $FunctionalFamilyOverride<String?, MeetServer> {
+  StaffJoinFamily._()
+    : super(
+        retry: null,
+        name: r'staffJoinProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The name a signed-in staff member joins [server] with, or `null` when they
+  /// join it as a guest (signed out, or not the home server). Empty when the
+  /// login system sent no name.
+
+  StaffJoinProvider call(MeetServer server) =>
+      StaffJoinProvider._(argument: server, from: this);
+
+  @override
+  String toString() => r'staffJoinProvider';
+}

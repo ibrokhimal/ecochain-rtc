@@ -9,7 +9,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'join_link_controller.g.dart';
 
-/// Joins the meeting of one link as a guest.
+/// Joins the meeting of one link: as staff when signed in for its server
+/// (no [name] then), otherwise as a guest.
 ///
 /// The value is `true` once a call was started from this page. Errors are
 /// [JoinFailure] (backend) or [RtcException] (RTC server).
@@ -21,7 +22,7 @@ class JoinLinkController extends _$JoinLinkController {
   @override
   AsyncValue<bool> build(MeetingLink link) => const AsyncData(false);
 
-  Future<void> join({required String name, required bool microphone, required bool camera}) async {
+  Future<void> join({String? name, required bool microphone, required bool camera}) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
     final api = ref.read(joinApiProvider(link.server));
@@ -49,7 +50,7 @@ class JoinLinkController extends _$JoinLinkController {
   }
 
   /// `null` when the page was closed while waiting.
-  Future<JoinResponse?> _requestAccess(JoinApi api, String name) async {
+  Future<JoinResponse?> _requestAccess(JoinApi api, String? name) async {
     for (final wait in _backoff) {
       try {
         return await api.join(code: link.code, name: name);

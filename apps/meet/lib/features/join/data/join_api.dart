@@ -2,9 +2,11 @@ import 'package:dio/dio.dart';
 import 'package:ecochain_meet_app/core/logging/app_logger.dart';
 import 'package:ecochain_meet_app/features/join/data/join_failure.dart';
 import 'package:ecochain_meet_app/features/join/data/join_response.dart';
+import 'package:ecochain_meet_app/features/join/data/join_servers.dart';
 import 'package:ecochain_meet_app/features/join/data/meeting_link.dart';
 import 'package:ecochain_meet_app/features/join/data/platform/join_platform.dart';
 import 'package:ecochain_meet_app/i18n/strings.g.dart';
+import 'package:ecochain_meet_app/services/auth_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'join_api.g.dart';
@@ -17,7 +19,7 @@ part 'join_api.g.dart';
 /// * core's `HttpFailure` has no place for `error.code`, the only field the
 ///   app may act on. Methods throw [JoinFailure] instead.
 class JoinApi {
-  JoinApi(MeetServer server, {required HttpClientAdapter adapter})
+  JoinApi(MeetServer server, {required HttpClientAdapter adapter, this._accessToken})
     : _dio = Dio(
         BaseOptions(
           baseUrl: server.origin.toString(),
@@ -31,21 +33,48 @@ class JoinApi {
 
   final Dio _dio;
 
-  /// Joins as a guest.
-  Future<JoinResponse> join({required String code, required String name}) =>
-      _post('/api/meetings/join', {'code': code, 'name': name}, JoinResponse.fromJson);
+  /// The staff login's access token; only ever given for the home server.
+  final Future<String?> Function()? _accessToken;
 
-  /// A fresh RTC token for the same room and identity.
-  Future<String> refreshToken(String rejoinKey) =>
-      _post('/api/meetings/token', {'rejoin_key': rejoinKey}, (json) => json['token'] as String);
+  /// Joins as staff when there is an access token (the name comes from the
+  /// profile), otherwise as a guest with [name].
+  Future<JoinResponse> join({required String code, String? name}) async {
+    final token = await _accessToken?.call();
+    if (token == null && name == null) throw const JoinFailure(JoinErrorCode.nameRequired);
+    return _post(
+      '/api/meetings/join',
+      {'code': code, if (token == null) 'name': ?name},
+      JoinResponse.fromJson,
+      token: token,
+    );
+  }
 
-  Future<T> _post<T>(String path, Map<String, String> body, T Function(Map<String, dynamic> json) parse) async {
+  /// A fresh RTC token for the same room and identity. Staff send their
+  /// access token too: the backend checks their access again.
+  Future<String> refreshToken(String rejoinKey) async => _post(
+    '/api/meetings/token',
+    {'rejoin_key': rejoinKey},
+    (json) => json['token'] as String,
+    token: await _accessToken?.call(),
+  );
+
+  Future<T> _post<T>(
+    String path,
+    Map<String, String> body,
+    T Function(Map<String, dynamic> json) parse, {
+    String? token,
+  }) async {
     final Response<Object?> response;
     try {
       response = await _dio.post<Object?>(
         path,
         data: body,
-        options: Options(headers: {'Accept-Language': LocaleSettings.currentLocale.languageCode}),
+        options: Options(
+          headers: {
+            'Accept-Language': LocaleSettings.currentLocale.languageCode,
+            'Authorization': ?(token == null ? null : 'Bearer $token'),
+          },
+        ),
       );
     } on DioException catch (e) {
       final failure = _failure(e);
@@ -108,5 +137,16 @@ HttpClientAdapter joinHttpAdapter(Ref ref) => createJoinHttpAdapter();
 
 /// One client per server. It is not closed with the provider: a running call
 /// keeps it to refresh its token after the join page is gone.
+///
+/// Only the home server gets the staff login's token: another server named by
+/// a link is reached as a guest.
 @riverpod
-JoinApi joinApi(Ref ref, MeetServer server) => JoinApi(server, adapter: ref.watch(joinHttpAdapterProvider));
+JoinApi joinApi(Ref ref, MeetServer server) {
+  final home = server == ref.watch(homeServerProvider);
+  final auth = ref.watch(authServiceProvider);
+  return JoinApi(
+    server,
+    adapter: ref.watch(joinHttpAdapterProvider),
+    accessToken: home ? auth.validAccessToken : null,
+  );
+}

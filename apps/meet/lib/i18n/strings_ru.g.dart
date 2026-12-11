@@ -113,6 +113,8 @@ class _Translations$join$ru extends Translations$join$uz {
 	@override String unknownServer({required Object server}) => 'Подключиться к серверу «${server}»?';
 	@override String get unknownServerHint => 'Вы ещё не пользовались этим сервером. Продолжайте, только если доверяете отправителю ссылки.';
 	@override String get connect => 'Подключиться';
+	@override String asStaff({required Object name}) => 'Вы войдёте как ${name}';
+	@override String get asStaffNoName => 'Вы войдёте с учётной записью организации';
 	@override late final _Translations$join$errors$ru errors = _Translations$join$errors$ru._(_root);
 	@override late final _Translations$join$ended$ru ended = _Translations$join$ended$ru._(_root);
 }
@@ -145,6 +147,8 @@ class _Translations$join$errors$ru extends Translations$join$errors$uz {
 	@override String get meetingEnded => 'Встреча завершена.';
 	@override String get rateLimited => 'Слишком много попыток. Немного подождите.';
 	@override String get rtcUnavailable => 'Сервер встреч временно недоступен. Попробуйте позже.';
+	@override String get authUnavailable => 'Система входа не отвечает. Попробуйте позже.';
+	@override String get badRequest => 'Запрос не принят. Попробуйте ещё раз.';
 	@override String get connectionFailed => 'Не удалось подключиться к серверу. Проверьте сеть и ссылку.';
 	@override String get timeout => 'Сервер не отвечает. Попробуйте ещё раз.';
 	@override String get unknown => 'Сервер дал неожиданный ответ. Попробуйте ещё раз.';
@@ -207,6 +211,8 @@ extension on TranslationsRu {
 			'join.unknownServer' => ({required Object server}) => 'Подключиться к серверу «${server}»?',
 			'join.unknownServerHint' => 'Вы ещё не пользовались этим сервером. Продолжайте, только если доверяете отправителю ссылки.',
 			'join.connect' => 'Подключиться',
+			'join.asStaff' => ({required Object name}) => 'Вы войдёте как ${name}',
+			'join.asStaffNoName' => 'Вы войдёте с учётной записью организации',
 			'join.errors.nameRequired' => 'Введите имя.',
 			'join.errors.loginRequired' => 'Гостям вход на эту встречу закрыт. Нужна учётная запись организации.',
 			'join.errors.forbidden' => 'У вас нет доступа к этой встрече.',
@@ -217,6 +223,8 @@ extension on TranslationsRu {
 			'join.errors.meetingEnded' => 'Встреча завершена.',
 			'join.errors.rateLimited' => 'Слишком много попыток. Немного подождите.',
 			'join.errors.rtcUnavailable' => 'Сервер встреч временно недоступен. Попробуйте позже.',
+			'join.errors.authUnavailable' => 'Система входа не отвечает. Попробуйте позже.',
+			'join.errors.badRequest' => 'Запрос не принят. Попробуйте ещё раз.',
 			'join.errors.connectionFailed' => 'Не удалось подключиться к серверу. Проверьте сеть и ссылку.',
 			'join.errors.timeout' => 'Сервер не отвечает. Попробуйте ещё раз.',
 			'join.errors.unknown' => 'Сервер дал неожиданный ответ. Попробуйте ещё раз.',

@@ -50,6 +50,53 @@ void main() {
     expect(request.data, {'rejoin_key': 'secret-rejoin-key'});
   });
 
+  group('staff', () {
+    late JoinApi staff;
+    setUp(() {
+      staff = JoinApi(
+        MeetServer.tryParse('meet.acme.uz:8443')!,
+        adapter: backend,
+        accessToken: () async => 'staff-token',
+      );
+    });
+
+    test('join with a token sends Authorization and no name', () async {
+      await staff.join(code: code, name: 'Ignored');
+      final request = backend.requests.single;
+      expect(request.headers['Authorization'], 'Bearer staff-token');
+      expect(request.data, {'code': code});
+    });
+
+    test('token refresh sends Authorization too', () async {
+      backend.replies = [
+        FakeBackend.ok({'token': 'second-token', 'expires_at': 1796900900}),
+      ];
+      await staff.refreshToken('secret-rejoin-key');
+      expect(backend.requests.single.headers['Authorization'], 'Bearer staff-token');
+    });
+
+    test('without a token it joins as a guest with the name', () async {
+      final signedOut = JoinApi(
+        MeetServer.tryParse('meet.acme.uz:8443')!,
+        adapter: backend,
+        accessToken: () async => null,
+      );
+      await signedOut.join(code: code, name: 'Aziz');
+      expect(backend.requests.single.headers.keys.map((k) => k.toLowerCase()), isNot(contains('authorization')));
+      expect(backend.requests.single.data, {'code': code, 'name': 'Aziz'});
+    });
+
+    test('without a token and without a name nothing is sent', () async {
+      final signedOut = JoinApi(
+        MeetServer.tryParse('meet.acme.uz:8443')!,
+        adapter: backend,
+        accessToken: () async => null,
+      );
+      await expectLater(signedOut.join(code: code), failsWith(JoinErrorCode.nameRequired));
+      expect(backend.requests, isEmpty);
+    });
+  });
+
   for (final (status, wire, expected) in [
     (400, 'name_required', JoinErrorCode.nameRequired),
     (401, 'login_required', JoinErrorCode.loginRequired),
@@ -61,6 +108,7 @@ void main() {
     (410, 'meeting_ended', JoinErrorCode.meetingEnded),
     (429, 'rate_limited', JoinErrorCode.rateLimited),
     (503, 'rtc_unavailable', JoinErrorCode.rtcUnavailable),
+    (503, 'auth_unavailable', JoinErrorCode.authUnavailable),
     (418, 'something_new', JoinErrorCode.unknown),
   ]) {
     test('$status $wire', () async {

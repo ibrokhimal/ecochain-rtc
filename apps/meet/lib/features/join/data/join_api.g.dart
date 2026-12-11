@@ -62,18 +62,27 @@ String _$joinHttpAdapterHash() => r'f1ba42e345823759e49427c8c353755f29230c55';
 
 /// One client per server. It is not closed with the provider: a running call
 /// keeps it to refresh its token after the join page is gone.
+///
+/// Only the home server gets the staff login's token: another server named by
+/// a link is reached as a guest.
 
 @ProviderFor(joinApi)
 final joinApiProvider = JoinApiFamily._();
 
 /// One client per server. It is not closed with the provider: a running call
 /// keeps it to refresh its token after the join page is gone.
+///
+/// Only the home server gets the staff login's token: another server named by
+/// a link is reached as a guest.
 
 final class JoinApiProvider
     extends $FunctionalProvider<JoinApi, JoinApi, JoinApi>
     with $Provider<JoinApi> {
   /// One client per server. It is not closed with the provider: a running call
   /// keeps it to refresh its token after the join page is gone.
+  ///
+  /// Only the home server gets the staff login's token: another server named by
+  /// a link is reached as a guest.
   JoinApiProvider._({
     required JoinApiFamily super.from,
     required MeetServer super.argument,
@@ -125,10 +134,13 @@ final class JoinApiProvider
   }
 }
 
-String _$joinApiHash() => r'2c45016e44e55e98418292b66dce29940da6ce64';
+String _$joinApiHash() => r'27fd52625122bd925ee028aebf760aa9cc8db155';
 
 /// One client per server. It is not closed with the provider: a running call
 /// keeps it to refresh its token after the join page is gone.
+///
+/// Only the home server gets the staff login's token: another server named by
+/// a link is reached as a guest.
 
 final class JoinApiFamily extends $Family
     with $FunctionalFamilyOverride<JoinApi, MeetServer> {
@@ -143,6 +155,9 @@ final class JoinApiFamily extends $Family
 
   /// One client per server. It is not closed with the provider: a running call
   /// keeps it to refresh its token after the join page is gone.
+  ///
+  /// Only the home server gets the staff login's token: another server named by
+  /// a link is reached as a guest.
 
   JoinApiProvider call(MeetServer server) =>
       JoinApiProvider._(argument: server, from: this);
