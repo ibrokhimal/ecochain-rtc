@@ -1,0 +1,81 @@
+{
+  "realm": "ecochain",
+  "enabled": true,
+  "sslRequired": "external",
+  "accessTokenLifespan": 600,
+  "roles": {
+    "client": {
+      "ecochain-meet": [
+        {
+          "name": "meet",
+          "description": "May use Meet"
+        },
+        {
+          "name": "meet.admin",
+          "description": "Meet administrator of the organization"
+        }
+      ]
+    }
+  },
+  "clients": [
+    {
+      "clientId": "ecochain-meet",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "https://meet.tauapp.uz/*"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "ecochain-meet",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "access",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "config": {
+            "usermodel.clientRoleMapping.clientId": "ecochain-meet",
+            "claim.name": "access",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "organization",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "org_id",
+            "claim.value": "ecochain",
+            "jsonType.label": "String",
+            "access.token.claim": "true"
+          }
+        }
+      ],
+      "webOrigins": [
+        "https://meet.tauapp.uz"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://meet.tauapp.uz/*"
+      }
+    }
+  ],
+  "bruteForceProtected": true,
+  "failureFactor": 10,
+  "passwordPolicy": "length(12) and notUsername and notEmail",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false
+}

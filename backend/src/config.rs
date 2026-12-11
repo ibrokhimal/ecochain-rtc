@@ -3,11 +3,7 @@
 
 use anyhow::{bail, ensure, Context};
 use serde::Deserialize;
-use std::{
-    fmt,
-    net::{IpAddr, SocketAddr},
-    path::Path,
-};
+use std::{fmt, net::SocketAddr, path::Path};
 use url::{Host, Url};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -54,9 +50,10 @@ pub struct Config {
 pub struct HttpConfig {
     /// Plain HTTP listener; a reverse proxy terminates TLS.
     pub bind: SocketAddr,
-    /// Proxies whose `X-Forwarded-For` is believed.
+    /// Proxies whose `X-Forwarded-For` is believed: addresses or networks
+    /// such as `172.18.0.0/16`.
     #[serde(default)]
-    pub trusted_proxies: Vec<IpAddr>,
+    pub trusted_proxies: Vec<crate::limit::Network>,
 }
 
 /// The login system that signs employee access tokens.

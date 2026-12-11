@@ -1,0 +1,18 @@
+# Add to the shared Caddyfile (/opt/discipline/backend/deploy/Caddyfile).
+# No access log: paths contain meeting codes.
+
+meet.tauapp.uz {
+	handle /api/* {
+		reverse_proxy ecochain-meet-backend-1:8090
+	}
+	handle {
+		reverse_proxy ecochain-meet-web-1:80
+	}
+}
+
+id.tauapp.uz {
+	# The admin console is reached through an SSH tunnel only.
+	@admin path /admin /admin/*
+	respond @admin 404
+	reverse_proxy ecochain-meet-keycloak-1:8080
+}

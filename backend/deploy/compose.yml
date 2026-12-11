@@ -1,0 +1,93 @@
+# Meet backend, its database, the login system (Keycloak) and the web app.
+# HTTPS and the public names come from the shared Caddy (Caddyfile.snippet),
+# which reaches these containers over the external `backend_default` network.
+name: ecochain-meet
+
+x-hardening: &hardening
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:16
+    # The entrypoint switches to the postgres user.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_USER: meet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: meet
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./init-keycloak-db.sh:/docker-entrypoint-initdb.d/init-keycloak-db.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "meet", "-h", "127.0.0.1"]
+      interval: 5s
+      retries: 30
+    mem_limit: 512m
+
+  backend:
+    <<: *hardening
+    image: ecochain-meet-backend:latest
+    environment:
+      MEET_DATABASE_URL: postgres://meet:${POSTGRES_PASSWORD}@postgres/meet
+      MEET_RTC_TOKEN_SECRET: ${MEET_RTC_TOKEN_SECRET:?}
+      MEET_RTC_ADMIN_KEY: ${MEET_RTC_ADMIN_KEY:?}
+    volumes:
+      - ./production.toml:/etc/ecochain-meet/production.toml:ro
+    read_only: true
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [default, backend_default]
+    mem_limit: 256m
+
+  keycloak:
+    <<: *hardening
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: https://id.tauapp.uz
+      # The admin console is not published; use it through an SSH tunnel.
+      KC_HOSTNAME_ADMIN: http://localhost:8180
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=70
+    volumes:
+      - ./keycloak-realm.json:/opt/keycloak/data/import/realm.json:ro
+    ports: ["127.0.0.1:8180:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [default, backend_default]
+    mem_limit: 1g
+
+  web:
+    <<: *hardening
+    image: caddy:2-alpine
+    # The caddy binary carries this capability; without it exec fails.
+    cap_add: [NET_BIND_SERVICE]
+    volumes:
+      - ./web.Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv:ro
+    read_only: true
+    tmpfs: [/data, /config]
+    networks: [backend_default]
+    mem_limit: 128m
+
+volumes:
+  postgres:
+
+networks:
+  backend_default:
+    external: true
