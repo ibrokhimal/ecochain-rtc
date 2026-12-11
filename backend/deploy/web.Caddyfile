@@ -1,0 +1,19 @@
+# The Meet web app. The shared Caddy terminates TLS and sends /api/* to the
+# backend itself, so only static files are served here.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	root * /srv
+	header {
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		# Revalidate (cheap with ETag), so a new release is picked up at once.
+		Cache-Control no-cache
+	}
+	# Meeting links (/j/<code>) and other app routes are pages of the app.
+	try_files {path} /index.html
+	file_server
+}

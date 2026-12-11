@@ -1,0 +1,22 @@
+mode = "production"
+public_meet_url = "https://meet.tauapp.uz"
+
+[http]
+bind = "0.0.0.0:8090"
+# The shared Caddy, on the ecochain-meet-edge network (compose.yml).
+trusted_proxies = ["172.30.53.2"]
+
+[database]
+url_env = "MEET_DATABASE_URL"
+
+[oidc]
+issuer = "https://id.tauapp.uz/realms/ecochain"
+audience = "ecochain-meet"
+
+[[rtc_servers]]
+id = "rtc1"
+public_url = "wss://rtc.tauapp.uz:7443/v1/rtc"
+admin_url = "https://rtc.tauapp.uz:7443"
+issuer = "ecochain"
+token_secret_env = "MEET_RTC_TOKEN_SECRET"
+admin_key_env = "MEET_RTC_ADMIN_KEY"
