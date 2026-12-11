@@ -77,6 +77,12 @@ void main() {
     expect(auth.calls, ['cancel']);
   }, variant: desktop);
 
+  testWidgets('restoring a saved login shows no Cancel', (tester) async {
+    await pump(tester, status: const SigningIn(restoring: true));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text(t.auth.cancel), findsNothing);
+  }, variant: desktop);
+
   testWidgets('signed in shows the name, New meeting and Sign out', (tester) async {
     await pump(tester, status: const SignedIn(displayName: 'Aziza Karimova'));
     expect(find.text('Aziza Karimova'), findsOneWidget);

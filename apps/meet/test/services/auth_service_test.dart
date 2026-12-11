@@ -140,14 +140,67 @@ void main() {
     expect(saved(), 'r2');
   });
 
-  test('init that cannot reach the login system keeps the token and is SignedOut', () async {
-    oidc.onRefresh = (_) async => throw const AuthFailure(AuthErrorCode.unavailable);
+  test('init offline keeps the staff login and retries on the next call', () async {
+    var online = false;
+    oidc.onRefresh = (_) async {
+      if (!online) throw const AuthFailure(AuthErrorCode.unavailable);
+      return tokens(access: 'a2', refresh: 'r2');
+    };
     final auth = await start(savedRefreshToken: 'saved');
     await auth.init();
     await pumpEventQueue();
 
-    expect(auth.status, isA<SignedOut>().having((s) => s.expired, 'expired', isFalse));
+    expect(auth.status, isA<SignedIn>().having((s) => s.displayName, 'displayName', isNull));
     expect(saved(), 'saved');
+
+    online = true;
+    expect(await auth.validAccessToken(), 'a2');
+    expect(auth.status, isA<SignedIn>().having((s) => s.displayName, 'displayName', 'Aziza'));
+  });
+
+  test('restoring a saved login is marked so the bar offers no cancel', () async {
+    final gate = Completer<AuthTokens>();
+    oidc.onRefresh = (_) => gate.future;
+    final auth = await start(savedRefreshToken: 'saved');
+    await auth.init();
+    expect(auth.status, isA<SigningIn>().having((s) => s.restoring, 'restoring', isTrue));
+    gate.complete(tokens());
+    await pumpEventQueue();
+  });
+
+  test('signOut during a refresh does not bring the login back', () async {
+    oidc.onSignIn = ({cancel}) async => tokens(life: Duration.zero);
+    final gate = Completer<AuthTokens>();
+    oidc.onRefresh = (_) => gate.future;
+    final auth = await start();
+    await auth.signIn();
+
+    final pending = auth.validAccessToken();
+    await auth.signOut();
+    expect(await auth.validAccessToken(), isNull, reason: 'no token right after sign-out');
+    gate.complete(tokens(access: 'late', refresh: 'late-refresh'));
+
+    expect(await pending, isNull);
+    expect(auth.status, isA<SignedOut>());
+    expect(saved(), isNull);
+  });
+
+  test('a refresh of the old session does not overwrite a new sign-in', () async {
+    oidc.onSignIn = ({cancel}) async => tokens(life: Duration.zero);
+    final gate = Completer<AuthTokens>();
+    oidc.onRefresh = (_) => gate.future;
+    final auth = await start();
+    await auth.signIn();
+    final pending = auth.validAccessToken();
+
+    await auth.signOut();
+    oidc.onSignIn = ({cancel}) async => tokens(access: 'new', refresh: 'new-refresh');
+    await auth.signIn();
+    gate.complete(tokens(access: 'old', refresh: 'old-refresh'));
+    await pending;
+
+    expect(saved(), 'new-refresh');
+    expect(await auth.validAccessToken(), 'new');
   });
 
   test('init without a token stays SignedOut', () async {

@@ -32,15 +32,17 @@ class AccountBar extends ConsumerWidget {
           icon: const Icon(Icons.login_rounded, size: 18),
           label: Text(t.auth.signIn),
         ),
-        SigningIn() => Row(
+        SigningIn(:final restoring) => Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Tooltip(
-              message: t.auth.waiting,
+              message: restoring ? '' : t.auth.waiting,
               child: const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             ),
-            Gaps.xs,
-            TextButton(key: const Key('account.cancel'), onPressed: auth.cancelSignIn, child: Text(t.auth.cancel)),
+            if (!restoring) ...[
+              Gaps.xs,
+              TextButton(key: const Key('account.cancel'), onPressed: auth.cancelSignIn, child: Text(t.auth.cancel)),
+            ],
           ],
         ),
         SignedIn(:final displayName) => Row(

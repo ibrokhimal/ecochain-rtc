@@ -24,7 +24,10 @@ final class SignedOut extends AuthStatus {
 
 /// Waiting for the browser, or restoring a saved login.
 final class SigningIn extends AuthStatus {
-  const SigningIn();
+  /// [restoring]: a saved login is being renewed at start; nothing to cancel.
+  const SigningIn({this.restoring = false});
+
+  final bool restoring;
 }
 
 final class SignedIn extends AuthStatus {
@@ -54,6 +57,11 @@ class AuthService extends ChangeNotifier {
   Future<AuthTokens?>? _refreshing;
   Completer<void>? _cancel;
 
+  /// Changes on every sign-in and sign-out; a refresh that started in another
+  /// generation drops its result, so it can neither undo a sign-out nor
+  /// overwrite a newer login.
+  int _generation = 0;
+
   AuthStatus get status => _status;
 
   OidcClient get _oidc => _ref.read(oidcClientProvider);
@@ -72,7 +80,7 @@ class AuthService extends ChangeNotifier {
     if (!isSupported) return;
     final saved = _savedRefreshToken;
     if (saved == null) return;
-    _set(const SigningIn());
+    _set(const SigningIn(restoring: true));
     unawaited(_refresh(saved));
   }
 
@@ -81,9 +89,12 @@ class AuthService extends ChangeNotifier {
   Future<void> signIn() async {
     if (_status is SigningIn) return;
     final cancel = _cancel = Completer<void>();
+    final generation = ++_generation;
+    _refreshing = null;
     _set(const SigningIn());
     try {
       final tokens = await _oidc.signIn(cancel: cancel.future);
+      if (generation != _generation) return;
       _tokens = tokens;
       _save(tokens.refreshToken);
       _set(SignedIn(displayName: tokens.displayName));
@@ -103,6 +114,8 @@ class AuthService extends ChangeNotifier {
   /// Forgets the login here first, then ends it at the login system.
   Future<void> signOut() async {
     final refreshToken = _tokens?.refreshToken ?? _savedRefreshToken;
+    _generation++;
+    _refreshing = null;
     _tokens = null;
     _save(null);
     _set(const SignedOut());
@@ -117,35 +130,46 @@ class AuthService extends ChangeNotifier {
   /// An access token valid for at least 30 s more, or `null` when signed out
   /// or the login system cannot be reached. Parallel callers share one refresh.
   Future<String?> validAccessToken() async {
+    if (_status is SignedOut) return null;
     final tokens = _tokens;
     if (tokens != null && tokens.accessExpiresAt.isAfter(DateTime.now().add(_margin))) return tokens.accessToken;
     final pending = _refreshing;
     if (pending != null) return (await pending)?.accessToken;
-    if (_status is! SignedIn && _status is! SigningIn) return null;
     final refreshToken = tokens?.refreshToken ?? _savedRefreshToken;
     if (refreshToken == null) return null;
     return (await _refresh(refreshToken))?.accessToken;
   }
 
-  Future<AuthTokens?> _refresh(String refreshToken) =>
-      _refreshing ??= _doRefresh(refreshToken).whenComplete(() => _refreshing = null);
+  Future<AuthTokens?> _refresh(String refreshToken) {
+    final pending = _refreshing;
+    if (pending != null) return pending;
+    final generation = _generation;
+    late final Future<AuthTokens?> started;
+    started = _doRefresh(refreshToken, generation).whenComplete(() {
+      if (identical(_refreshing, started)) _refreshing = null;
+    });
+    return _refreshing = started;
+  }
 
-  Future<AuthTokens?> _doRefresh(String refreshToken) async {
+  Future<AuthTokens?> _doRefresh(String refreshToken, int generation) async {
     try {
       final tokens = await _oidc.refresh(refreshToken);
+      if (generation != _generation) return null;
       final previous = _status;
       _tokens = tokens;
       _save(tokens.refreshToken);
       _set(SignedIn(displayName: tokens.displayName ?? (previous is SignedIn ? previous.displayName : null)));
       return tokens;
     } on AuthFailure catch (e) {
+      if (generation != _generation) return null;
       if (e.code == AuthErrorCode.invalidGrant) {
         _tokens = null;
         _save(null);
         _set(const SignedOut(expired: true));
-      } else if (_status is SigningIn) {
-        // Restoring at start without a connection: keep the token for the next try.
-        _set(const SignedOut());
+      } else if (_status case SigningIn(restoring: true)) {
+        // Restoring at start without a connection: stay signed in with the
+        // saved token; the next call that needs a token tries again.
+        _set(const SignedIn());
       }
       return null;
     }
