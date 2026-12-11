@@ -1,0 +1,170 @@
+import 'dart:async';
+
+import 'package:ecochain_meet_app/core/logging/app_logger.dart';
+import 'package:ecochain_meet_app/features/auth/data/auth_failure.dart';
+import 'package:ecochain_meet_app/features/auth/data/auth_tokens.dart';
+import 'package:ecochain_meet_app/features/auth/data/oidc_client.dart';
+import 'package:ecochain_meet_app/storage/auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'auth_service.g.dart';
+
+/// Where the staff login stands.
+sealed class AuthStatus {
+  const AuthStatus();
+}
+
+final class SignedOut extends AuthStatus {
+  /// [expired]: the login system ended the session; the user should sign in again.
+  const SignedOut({this.expired = false});
+
+  final bool expired;
+}
+
+/// Waiting for the browser, or restoring a saved login.
+final class SigningIn extends AuthStatus {
+  const SigningIn();
+}
+
+final class SignedIn extends AuthStatus {
+  const SignedIn({this.displayName});
+
+  /// From the ID token; `null` when the login system sent none.
+  final String? displayName;
+}
+
+/// The one staff login of the app (desktop only). The refresh token is kept in
+/// secure storage, the access token only in memory.
+class AuthService extends ChangeNotifier {
+  AuthService(this._ref);
+
+  final Ref _ref;
+
+  /// Refresh this long before the access token expires.
+  static const _margin = Duration(seconds: 30);
+
+  /// Login opens a local port and the system browser: desktop apps only.
+  static bool get isSupported =>
+      !kIsWeb &&
+      const {TargetPlatform.macOS, TargetPlatform.windows, TargetPlatform.linux}.contains(defaultTargetPlatform);
+
+  AuthStatus _status = const SignedOut();
+  AuthTokens? _tokens;
+  Future<AuthTokens?>? _refreshing;
+  Completer<void>? _cancel;
+
+  AuthStatus get status => _status;
+
+  OidcClient get _oidc => _ref.read(oidcClientProvider);
+
+  String? get _savedRefreshToken => _ref.read(authProvider).refreshToken;
+
+  void _save(String? refreshToken) => _ref.read(authProvider.notifier).setRefreshToken(refreshToken);
+
+  void _set(AuthStatus status) {
+    _status = status;
+    notifyListeners();
+  }
+
+  /// Restores a saved login in the background; never delays the first frame.
+  Future<void> init() async {
+    if (!isSupported) return;
+    final saved = _savedRefreshToken;
+    if (saved == null) return;
+    _set(const SigningIn());
+    unawaited(_refresh(saved));
+  }
+
+  /// Opens the login page in the browser. Throws [AuthFailure] for errors the
+  /// user should see; cancelling or refusing ends quietly.
+  Future<void> signIn() async {
+    if (_status is SigningIn) return;
+    final cancel = _cancel = Completer<void>();
+    _set(const SigningIn());
+    try {
+      final tokens = await _oidc.signIn(cancel: cancel.future);
+      _tokens = tokens;
+      _save(tokens.refreshToken);
+      _set(SignedIn(displayName: tokens.displayName));
+    } on AuthFailure catch (e) {
+      _set(const SignedOut());
+      if (e.code != AuthErrorCode.cancelled && e.code != AuthErrorCode.denied) rethrow;
+    } finally {
+      if (identical(_cancel, cancel)) _cancel = null;
+    }
+  }
+
+  void cancelSignIn() {
+    final cancel = _cancel;
+    if (cancel != null && !cancel.isCompleted) cancel.complete();
+  }
+
+  /// Forgets the login here first, then ends it at the login system.
+  Future<void> signOut() async {
+    final refreshToken = _tokens?.refreshToken ?? _savedRefreshToken;
+    _tokens = null;
+    _save(null);
+    _set(const SignedOut());
+    if (refreshToken == null) return;
+    try {
+      await _oidc.signOut(refreshToken);
+    } on AuthFailure catch (e) {
+      logger.warning('logout at the login system failed: ${e.code.name}');
+    }
+  }
+
+  /// An access token valid for at least 30 s more, or `null` when signed out
+  /// or the login system cannot be reached. Parallel callers share one refresh.
+  Future<String?> validAccessToken() async {
+    final tokens = _tokens;
+    if (tokens != null && tokens.accessExpiresAt.isAfter(DateTime.now().add(_margin))) return tokens.accessToken;
+    final pending = _refreshing;
+    if (pending != null) return (await pending)?.accessToken;
+    if (_status is! SignedIn && _status is! SigningIn) return null;
+    final refreshToken = tokens?.refreshToken ?? _savedRefreshToken;
+    if (refreshToken == null) return null;
+    return (await _refresh(refreshToken))?.accessToken;
+  }
+
+  Future<AuthTokens?> _refresh(String refreshToken) =>
+      _refreshing ??= _doRefresh(refreshToken).whenComplete(() => _refreshing = null);
+
+  Future<AuthTokens?> _doRefresh(String refreshToken) async {
+    try {
+      final tokens = await _oidc.refresh(refreshToken);
+      final previous = _status;
+      _tokens = tokens;
+      _save(tokens.refreshToken);
+      _set(SignedIn(displayName: tokens.displayName ?? (previous is SignedIn ? previous.displayName : null)));
+      return tokens;
+    } on AuthFailure catch (e) {
+      if (e.code == AuthErrorCode.invalidGrant) {
+        _tokens = null;
+        _save(null);
+        _set(const SignedOut(expired: true));
+      } else if (_status is SigningIn) {
+        // Restoring at start without a connection: keep the token for the next try.
+        _set(const SignedOut());
+      }
+      return null;
+    }
+  }
+}
+
+@Riverpod(keepAlive: true)
+AuthService authService(Ref ref) {
+  final service = AuthService(ref);
+  ref.onDispose(service.dispose);
+  return service;
+}
+
+/// [AuthService.status] for widgets.
+@riverpod
+AuthStatus authStatus(Ref ref) {
+  final service = ref.watch(authServiceProvider);
+  void changed() => ref.invalidateSelf();
+  service.addListener(changed);
+  ref.onDispose(() => service.removeListener(changed));
+  return service.status;
+}

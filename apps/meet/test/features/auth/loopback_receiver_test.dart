@@ -22,8 +22,7 @@ void main() {
     }
   }
 
-  Uri at(String path, [Map<String, String>? query]) =>
-      receiver.redirectUri.replace(path: path, queryParameters: query);
+  Uri at(String path, [Map<String, String>? query]) => receiver.redirectUri.replace(path: path, queryParameters: query);
 
   test('redirectUri is on 127.0.0.1 with a free port', () {
     expect(receiver.redirectUri.scheme, 'http');
