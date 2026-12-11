@@ -4,6 +4,13 @@ abstract final class Env {
   static const String flavor = String.fromEnvironment('FLAVOR', defaultValue: 'dev');
   static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://127.0.0.1:7880/');
 
+  /// Login system of the staff (OIDC issuer) and this app's client id there.
+  static const String oidcIssuer = String.fromEnvironment(
+    'OIDC_ISSUER',
+    defaultValue: 'http://localhost:8180/realms/ecochain',
+  );
+  static const String oidcClientId = String.fromEnvironment('OIDC_CLIENT_ID', defaultValue: 'ecochain-meet');
+
   static const String devLogin = String.fromEnvironment('DEV_LOGIN');
   static const String devPassword = String.fromEnvironment('DEV_PASSWORD');
 

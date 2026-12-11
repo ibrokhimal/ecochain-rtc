@@ -3,5 +3,7 @@
   "API_BASE_URL": "http://127.0.0.1:7880/",
   "ECOCHAIN_RTC_URL": "ws://127.0.0.1:7880/v1/rtc",
   "ECOCHAIN_ROOM": "demo",
-  "ECOCHAIN_IDENTITY": "meet-user"
+  "ECOCHAIN_IDENTITY": "meet-user",
+  "OIDC_ISSUER": "http://localhost:8180/realms/ecochain",
+  "OIDC_CLIENT_ID": "ecochain-meet"
 }
