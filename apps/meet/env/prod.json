@@ -1,5 +1,7 @@
 {
   "FLAVOR": "prod",
   "API_BASE_URL": "https://meet.tauapp.uz/",
-  "ECOCHAIN_RTC_URL": "wss://rtc.tauapp.uz:7443/v1/rtc"
+  "ECOCHAIN_RTC_URL": "wss://rtc.tauapp.uz:7443/v1/rtc",
+  "OIDC_ISSUER": "https://id.tauapp.uz/realms/ecochain",
+  "OIDC_CLIENT_ID": "ecochain-meet"
 }

@@ -44,6 +44,8 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$meet$en meet = _Translations$meet$en._(_root);
 	@override late final _Translations$join$en join = _Translations$join$en._(_root);
 	@override late final _Translations$notFound$en notFound = _Translations$notFound$en._(_root);
+	@override late final _Translations$meetings$en meetings = _Translations$meetings$en._(_root);
+	@override late final _Translations$auth$en auth = _Translations$auth$en._(_root);
 }
 
 // Path: common
@@ -113,6 +115,8 @@ class _Translations$join$en extends Translations$join$uz {
 	@override String unknownServer({required Object server}) => 'Connect to the server “${server}”?';
 	@override String get unknownServerHint => 'You have not used this server before. Continue only if you trust whoever sent the link.';
 	@override String get connect => 'Connect';
+	@override String asStaff({required Object name}) => 'You join as ${name}';
+	@override String get asStaffNoName => 'You join with your organization account';
 	@override late final _Translations$join$errors$en errors = _Translations$join$errors$en._(_root);
 	@override late final _Translations$join$ended$en ended = _Translations$join$ended$en._(_root);
 }
@@ -126,6 +130,42 @@ class _Translations$notFound$en extends Translations$notFound$uz {
 	// Translations
 	@override String get title => 'Page not found';
 	@override String get back => 'Go home';
+}
+
+// Path: meetings
+class _Translations$meetings$en extends Translations$meetings$uz {
+	_Translations$meetings$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get newMeeting => 'New meeting';
+	@override String get titleLabel => 'Meeting name';
+	@override String get guestsAllowed => 'Guests can join';
+	@override String get lobby => 'Waiting room';
+	@override String get create => 'Create';
+	@override String get created => 'The meeting is ready. Send this link to the participants.';
+	@override String get copy => 'Copy';
+	@override String get copied => 'Link copied';
+	@override String get joinNow => 'Join now';
+	@override String get close => 'Close';
+	@override late final _Translations$meetings$errors$en errors = _Translations$meetings$errors$en._(_root);
+}
+
+// Path: auth
+class _Translations$auth$en extends Translations$auth$uz {
+	_Translations$auth$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get signIn => 'Sign in';
+	@override String get cancel => 'Cancel';
+	@override String get signOut => 'Sign out';
+	@override String get staff => 'Staff member';
+	@override String get waiting => 'Finish signing in in the browser';
+	@override String get sessionExpired => 'Your session has ended. Sign in again.';
+	@override late final _Translations$auth$errors$en errors = _Translations$auth$errors$en._(_root);
 }
 
 // Path: join.errors
@@ -145,6 +185,8 @@ class _Translations$join$errors$en extends Translations$join$errors$uz {
 	@override String get meetingEnded => 'The meeting is over.';
 	@override String get rateLimited => 'Too many attempts. Wait a little.';
 	@override String get rtcUnavailable => 'The meeting server is temporarily unavailable. Try again later.';
+	@override String get authUnavailable => 'The sign-in system is not responding. Try again later.';
+	@override String get badRequest => 'The request was not accepted. Please try again.';
 	@override String get connectionFailed => 'Could not connect to the server. Check the network and the link.';
 	@override String get timeout => 'The server is not responding. Please try again.';
 	@override String get unknown => 'The server gave an unexpected answer. Please try again.';
@@ -164,6 +206,29 @@ class _Translations$join$ended$en extends Translations$join$ended$uz {
 	@override String get replaced => 'You joined from another device.';
 	@override String get unauthorized => 'Your access to the meeting has ended. Join again.';
 	@override String get connectionLost => 'The connection to the meeting was lost. Join again.';
+}
+
+// Path: meetings.errors
+class _Translations$meetings$errors$en extends Translations$meetings$errors$uz {
+	_Translations$meetings$errors$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get forbidden => 'You are not allowed to create meetings.';
+	@override String get titleTooLong => 'The name can be at most 200 characters.';
+}
+
+// Path: auth.errors
+class _Translations$auth$errors$en extends Translations$auth$errors$uz {
+	_Translations$auth$errors$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get unavailable => 'The sign-in system is not responding. Try again later.';
+	@override String get timedOut => 'Signing in took too long. Please try again.';
+	@override String get failed => 'Could not sign in. Please try again.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -207,6 +272,8 @@ extension on TranslationsEn {
 			'join.unknownServer' => ({required Object server}) => 'Connect to the server “${server}”?',
 			'join.unknownServerHint' => 'You have not used this server before. Continue only if you trust whoever sent the link.',
 			'join.connect' => 'Connect',
+			'join.asStaff' => ({required Object name}) => 'You join as ${name}',
+			'join.asStaffNoName' => 'You join with your organization account',
 			'join.errors.nameRequired' => 'Enter your name.',
 			'join.errors.loginRequired' => 'Guests cannot join this meeting. You need an account of the organization.',
 			'join.errors.forbidden' => 'You do not have access to this meeting.',
@@ -217,6 +284,8 @@ extension on TranslationsEn {
 			'join.errors.meetingEnded' => 'The meeting is over.',
 			'join.errors.rateLimited' => 'Too many attempts. Wait a little.',
 			'join.errors.rtcUnavailable' => 'The meeting server is temporarily unavailable. Try again later.',
+			'join.errors.authUnavailable' => 'The sign-in system is not responding. Try again later.',
+			'join.errors.badRequest' => 'The request was not accepted. Please try again.',
 			'join.errors.connectionFailed' => 'Could not connect to the server. Check the network and the link.',
 			'join.errors.timeout' => 'The server is not responding. Please try again.',
 			'join.errors.unknown' => 'The server gave an unexpected answer. Please try again.',
@@ -229,6 +298,27 @@ extension on TranslationsEn {
 			'join.ended.connectionLost' => 'The connection to the meeting was lost. Join again.',
 			'notFound.title' => 'Page not found',
 			'notFound.back' => 'Go home',
+			'meetings.newMeeting' => 'New meeting',
+			'meetings.titleLabel' => 'Meeting name',
+			'meetings.guestsAllowed' => 'Guests can join',
+			'meetings.lobby' => 'Waiting room',
+			'meetings.create' => 'Create',
+			'meetings.created' => 'The meeting is ready. Send this link to the participants.',
+			'meetings.copy' => 'Copy',
+			'meetings.copied' => 'Link copied',
+			'meetings.joinNow' => 'Join now',
+			'meetings.close' => 'Close',
+			'meetings.errors.forbidden' => 'You are not allowed to create meetings.',
+			'meetings.errors.titleTooLong' => 'The name can be at most 200 characters.',
+			'auth.signIn' => 'Sign in',
+			'auth.cancel' => 'Cancel',
+			'auth.signOut' => 'Sign out',
+			'auth.staff' => 'Staff member',
+			'auth.waiting' => 'Finish signing in in the browser',
+			'auth.sessionExpired' => 'Your session has ended. Sign in again.',
+			'auth.errors.unavailable' => 'The sign-in system is not responding. Try again later.',
+			'auth.errors.timedOut' => 'Signing in took too long. Please try again.',
+			'auth.errors.failed' => 'Could not sign in. Please try again.',
 			_ => null,
 		};
 	}

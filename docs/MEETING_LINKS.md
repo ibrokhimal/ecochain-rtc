@@ -192,6 +192,15 @@ Xona umri:
 * Notanish domen birinchi marta ochilganda ilova so‘raydi: “`meet.acme.uz` serveriga ulanasizmi?” Tasdiqlashdan oldin serverga so‘rov yuborilmaydi.
 * Login sessiyasi har domen uchun alohida saqlanadi. Bir serverning tokeni boshqasiga yuborilmaydi, redirect orqali ham.
 
+### Xodim login'i (kompyuter ilovasi)
+
+* macOS va Windows ilovasida yuqori o‘ngda **Kirish** tugmasi bor. U tizim brauzerida Keycloak sahifasini ochadi (OIDC + PKCE, RFC 8252), javob `http://127.0.0.1:<port>/callback` orqali qaytadi. Parolni ilova ko‘rmaydi.
+* Sozlama: `env/*.json` dagi `OIDC_ISSUER` (prod: `https://id.tauapp.uz/realms/ecochain`) va `OIDC_CLIENT_ID` (`ecochain-meet`). Realm’da client’ning `redirectUris` ro‘yxatida `http://127.0.0.1/*` bo‘lishi shart.
+* Refresh token secure storage’da (macOS: login Keychain), access token faqat xotirada.
+* Kirgandan keyin **Yangi uchrashuv** tugmasi `POST /api/meetings` bilan link yaratadi. Kirgan xodim linkdan ism so‘ralmasdan o‘z nomi bilan kiradi.
+* Token faqat ilovaning o‘z serveriga (`API_BASE_URL`) yuboriladi; boshqa server linklari mehmon sifatida ochiladi.
+* Bosh sahifadagi RTC dasturchi formasi faqat dev build’da ko‘rinadi.
+
 ## 7. Mijoz serveri (internetsiz LAN)
 
 * **TLS majburiy.** Brauzer HTTPS bo‘lmagan sahifaga kamera va mikrofonni bermaydi, SDK esa production’da faqat `wss://` ni qabul qiladi. Tavsiya: mijozning haqiqiy domeni (`meet.acme.uz`) ichki DNS’da LAN IP’ga qaraydi, sertifikat DNS-01 orqali olinadi. Tarmoq butunlay yopiq bo‘lsa, sertifikat tashqarida olinib, muddati tugashidan oldin ko‘chiriladi. Muqobil: ichki CA, lekin uni har qurilmaga o‘rnatish kerak.

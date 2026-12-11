@@ -25,7 +25,8 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "redirectUris": [
-        "https://meet.tauapp.uz/*"
+        "https://meet.tauapp.uz/*",
+        "http://127.0.0.1/*"
       ],
       "protocolMappers": [
         {

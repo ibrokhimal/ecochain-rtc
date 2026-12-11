@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:ecochain_meet_app/services/auth_service.dart';
+
 // appgen:imports — `appgen make service` adds imports above this line.
 
 Future<void> appStartup(ProviderContainer container) async {
+  await container.read(authServiceProvider).init();
   // appgen:services — `appgen make service` adds init calls above this line.
 }

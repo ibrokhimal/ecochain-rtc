@@ -8,7 +8,8 @@ part of 'join_link_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Joins the meeting of one link as a guest.
+/// Joins the meeting of one link: as staff when signed in for its server
+/// (no [name] then), otherwise as a guest.
 ///
 /// The value is `true` once a call was started from this page. Errors are
 /// [JoinFailure] (backend) or [RtcException] (RTC server).
@@ -16,13 +17,15 @@ part of 'join_link_controller.dart';
 @ProviderFor(JoinLinkController)
 final joinLinkControllerProvider = JoinLinkControllerFamily._();
 
-/// Joins the meeting of one link as a guest.
+/// Joins the meeting of one link: as staff when signed in for its server
+/// (no [name] then), otherwise as a guest.
 ///
 /// The value is `true` once a call was started from this page. Errors are
 /// [JoinFailure] (backend) or [RtcException] (RTC server).
 final class JoinLinkControllerProvider
     extends $NotifierProvider<JoinLinkController, AsyncValue<bool>> {
-  /// Joins the meeting of one link as a guest.
+  /// Joins the meeting of one link: as staff when signed in for its server
+  /// (no [name] then), otherwise as a guest.
   ///
   /// The value is `true` once a call was started from this page. Errors are
   /// [JoinFailure] (backend) or [RtcException] (RTC server).
@@ -71,9 +74,10 @@ final class JoinLinkControllerProvider
 }
 
 String _$joinLinkControllerHash() =>
-    r'4f2fe5a9765cf5cb440444bdcc96cbb72113fade';
+    r'1f663208d23a3552ed5e7620dace0396682b4bc7';
 
-/// Joins the meeting of one link as a guest.
+/// Joins the meeting of one link: as staff when signed in for its server
+/// (no [name] then), otherwise as a guest.
 ///
 /// The value is `true` once a call was started from this page. Errors are
 /// [JoinFailure] (backend) or [RtcException] (RTC server).
@@ -96,7 +100,8 @@ final class JoinLinkControllerFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Joins the meeting of one link as a guest.
+  /// Joins the meeting of one link: as staff when signed in for its server
+  /// (no [name] then), otherwise as a guest.
   ///
   /// The value is `true` once a call was started from this page. Errors are
   /// [JoinFailure] (backend) or [RtcException] (RTC server).
@@ -108,7 +113,8 @@ final class JoinLinkControllerFamily extends $Family
   String toString() => r'joinLinkControllerProvider';
 }
 
-/// Joins the meeting of one link as a guest.
+/// Joins the meeting of one link: as staff when signed in for its server
+/// (no [name] then), otherwise as a guest.
 ///
 /// The value is `true` once a call was started from this page. Errors are
 /// [JoinFailure] (backend) or [RtcException] (RTC server).

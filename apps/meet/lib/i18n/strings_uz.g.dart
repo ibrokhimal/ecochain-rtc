@@ -46,6 +46,8 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$meet$uz meet = Translations$meet$uz.internal(_root);
 	late final Translations$join$uz join = Translations$join$uz.internal(_root);
 	late final Translations$notFound$uz notFound = Translations$notFound$uz.internal(_root);
+	late final Translations$meetings$uz meetings = Translations$meetings$uz.internal(_root);
+	late final Translations$auth$uz auth = Translations$auth$uz.internal(_root);
 }
 
 // Path: common
@@ -182,6 +184,12 @@ class Translations$join$uz {
 	/// uz: 'Ulaniş'
 	String get connect => 'Ulaniş';
 
+	/// uz: 'Siz {name} sifatida kirasiz'
+	String asStaff({required Object name}) => 'Siz ${name} sifatida kirasiz';
+
+	/// uz: 'Taşkilot hisobingiz bilan kirasiz'
+	String get asStaffNoName => 'Taşkilot hisobingiz bilan kirasiz';
+
 	late final Translations$join$errors$uz errors = Translations$join$errors$uz.internal(_root);
 	late final Translations$join$ended$uz ended = Translations$join$ended$uz.internal(_root);
 }
@@ -199,6 +207,76 @@ class Translations$notFound$uz {
 
 	/// uz: 'Boş sahifaga'
 	String get back => 'Boş sahifaga';
+}
+
+// Path: meetings
+class Translations$meetings$uz {
+	Translations$meetings$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Yangi uçraşuv'
+	String get newMeeting => 'Yangi uçraşuv';
+
+	/// uz: 'Uçraşuv nomi'
+	String get titleLabel => 'Uçraşuv nomi';
+
+	/// uz: 'Mehmonlar kira oladi'
+	String get guestsAllowed => 'Mehmonlar kira oladi';
+
+	/// uz: 'Kutiş zali'
+	String get lobby => 'Kutiş zali';
+
+	/// uz: 'Yaratiş'
+	String get create => 'Yaratiş';
+
+	/// uz: 'Uçraşuv tayyor. Bu havolani qatnaşçilarga yuboring.'
+	String get created => 'Uçraşuv tayyor. Bu havolani qatnaşçilarga yuboring.';
+
+	/// uz: 'Nusxalaş'
+	String get copy => 'Nusxalaş';
+
+	/// uz: 'Havola nusxalandi'
+	String get copied => 'Havola nusxalandi';
+
+	/// uz: 'Hozir kiriş'
+	String get joinNow => 'Hozir kiriş';
+
+	/// uz: 'Yopiş'
+	String get close => 'Yopiş';
+
+	late final Translations$meetings$errors$uz errors = Translations$meetings$errors$uz.internal(_root);
+}
+
+// Path: auth
+class Translations$auth$uz {
+	Translations$auth$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Kiriş'
+	String get signIn => 'Kiriş';
+
+	/// uz: 'Bekor qiliş'
+	String get cancel => 'Bekor qiliş';
+
+	/// uz: 'Çiqiş'
+	String get signOut => 'Çiqiş';
+
+	/// uz: 'Xodim'
+	String get staff => 'Xodim';
+
+	/// uz: 'Brauzerda kirişni yakunlang'
+	String get waiting => 'Brauzerda kirişni yakunlang';
+
+	/// uz: 'Sessiya tugadi. Qaytadan kiring.'
+	String get sessionExpired => 'Sessiya tugadi. Qaytadan kiring.';
+
+	late final Translations$auth$errors$uz errors = Translations$auth$errors$uz.internal(_root);
 }
 
 // Path: join.errors
@@ -239,6 +317,12 @@ class Translations$join$errors$uz {
 	/// uz: 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.'
 	String get rtcUnavailable => 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.';
 
+	/// uz: 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.'
+	String get authUnavailable => 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.';
+
+	/// uz: 'Sörov qabul qilinmadi. Qaytadan urinib köring.'
+	String get badRequest => 'Sörov qabul qilinmadi. Qaytadan urinib köring.';
+
 	/// uz: 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.'
 	String get connectionFailed => 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.';
 
@@ -277,6 +361,39 @@ class Translations$join$ended$uz {
 
 	/// uz: 'Uçraşuv bilan aloqa uzildi. Qaytadan kiring.'
 	String get connectionLost => 'Uçraşuv bilan aloqa uzildi. Qaytadan kiring.';
+}
+
+// Path: meetings.errors
+class Translations$meetings$errors$uz {
+	Translations$meetings$errors$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Sizda uçraşuv yaratiş huquqi yöq.'
+	String get forbidden => 'Sizda uçraşuv yaratiş huquqi yöq.';
+
+	/// uz: 'Nom 200 belgidan oşmasligi kerak.'
+	String get titleTooLong => 'Nom 200 belgidan oşmasligi kerak.';
+}
+
+// Path: auth.errors
+class Translations$auth$errors$uz {
+	Translations$auth$errors$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.'
+	String get unavailable => 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.';
+
+	/// uz: 'Kiriş juda uzoq davom etdi. Qaytadan urinib köring.'
+	String get timedOut => 'Kiriş juda uzoq davom etdi. Qaytadan urinib köring.';
+
+	/// uz: 'Kirib bölmadi. Qaytadan urinib köring.'
+	String get failed => 'Kirib bölmadi. Qaytadan urinib köring.';
 }
 
 /// The flat map containing all translations for locale <uz>.
@@ -320,6 +437,8 @@ extension on Translations {
 			'join.unknownServer' => ({required Object server}) => '“${server}” serveriga ulanasizmi?',
 			'join.unknownServerHint' => 'Bu serverga hali ulanmagansiz. Faqat havolani yuborgan odamga işonsangiz, davom eting.',
 			'join.connect' => 'Ulaniş',
+			'join.asStaff' => ({required Object name}) => 'Siz ${name} sifatida kirasiz',
+			'join.asStaffNoName' => 'Taşkilot hisobingiz bilan kirasiz',
 			'join.errors.nameRequired' => 'Ismingizni kiriting.',
 			'join.errors.loginRequired' => 'Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.',
 			'join.errors.forbidden' => 'Bu uçraşuvga kiriş huquqingiz yöq.',
@@ -330,6 +449,8 @@ extension on Translations {
 			'join.errors.meetingEnded' => 'Uçraşuv tugagan.',
 			'join.errors.rateLimited' => 'Urinişlar juda köp. Biroz kuting.',
 			'join.errors.rtcUnavailable' => 'Uçraşuv serveri vaqtinça işlamayapti. Keyinroq urinib köring.',
+			'join.errors.authUnavailable' => 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.',
+			'join.errors.badRequest' => 'Sörov qabul qilinmadi. Qaytadan urinib köring.',
 			'join.errors.connectionFailed' => 'Serverga ulanib bölmadi. Tarmoq va havolani tekşiring.',
 			'join.errors.timeout' => 'Server javob bermayapti. Qaytadan urinib köring.',
 			'join.errors.unknown' => 'Server kutilmagan javob berdi. Qaytadan urinib köring.',
@@ -342,6 +463,27 @@ extension on Translations {
 			'join.ended.connectionLost' => 'Uçraşuv bilan aloqa uzildi. Qaytadan kiring.',
 			'notFound.title' => 'Sahifa topilmadi',
 			'notFound.back' => 'Boş sahifaga',
+			'meetings.newMeeting' => 'Yangi uçraşuv',
+			'meetings.titleLabel' => 'Uçraşuv nomi',
+			'meetings.guestsAllowed' => 'Mehmonlar kira oladi',
+			'meetings.lobby' => 'Kutiş zali',
+			'meetings.create' => 'Yaratiş',
+			'meetings.created' => 'Uçraşuv tayyor. Bu havolani qatnaşçilarga yuboring.',
+			'meetings.copy' => 'Nusxalaş',
+			'meetings.copied' => 'Havola nusxalandi',
+			'meetings.joinNow' => 'Hozir kiriş',
+			'meetings.close' => 'Yopiş',
+			'meetings.errors.forbidden' => 'Sizda uçraşuv yaratiş huquqi yöq.',
+			'meetings.errors.titleTooLong' => 'Nom 200 belgidan oşmasligi kerak.',
+			'auth.signIn' => 'Kiriş',
+			'auth.cancel' => 'Bekor qiliş',
+			'auth.signOut' => 'Çiqiş',
+			'auth.staff' => 'Xodim',
+			'auth.waiting' => 'Brauzerda kirişni yakunlang',
+			'auth.sessionExpired' => 'Sessiya tugadi. Qaytadan kiring.',
+			'auth.errors.unavailable' => 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.',
+			'auth.errors.timedOut' => 'Kiriş juda uzoq davom etdi. Qaytadan urinib köring.',
+			'auth.errors.failed' => 'Kirib bölmadi. Qaytadan urinib köring.',
 			_ => null,
 		};
 	}

@@ -44,6 +44,8 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$meet$ru meet = _Translations$meet$ru._(_root);
 	@override late final _Translations$join$ru join = _Translations$join$ru._(_root);
 	@override late final _Translations$notFound$ru notFound = _Translations$notFound$ru._(_root);
+	@override late final _Translations$meetings$ru meetings = _Translations$meetings$ru._(_root);
+	@override late final _Translations$auth$ru auth = _Translations$auth$ru._(_root);
 }
 
 // Path: common
@@ -113,6 +115,8 @@ class _Translations$join$ru extends Translations$join$uz {
 	@override String unknownServer({required Object server}) => 'Подключиться к серверу «${server}»?';
 	@override String get unknownServerHint => 'Вы ещё не пользовались этим сервером. Продолжайте, только если доверяете отправителю ссылки.';
 	@override String get connect => 'Подключиться';
+	@override String asStaff({required Object name}) => 'Вы войдёте как ${name}';
+	@override String get asStaffNoName => 'Вы войдёте с учётной записью организации';
 	@override late final _Translations$join$errors$ru errors = _Translations$join$errors$ru._(_root);
 	@override late final _Translations$join$ended$ru ended = _Translations$join$ended$ru._(_root);
 }
@@ -126,6 +130,42 @@ class _Translations$notFound$ru extends Translations$notFound$uz {
 	// Translations
 	@override String get title => 'Страница не найдена';
 	@override String get back => 'На главную';
+}
+
+// Path: meetings
+class _Translations$meetings$ru extends Translations$meetings$uz {
+	_Translations$meetings$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get newMeeting => 'Новая встреча';
+	@override String get titleLabel => 'Название встречи';
+	@override String get guestsAllowed => 'Гости могут войти';
+	@override String get lobby => 'Зал ожидания';
+	@override String get create => 'Создать';
+	@override String get created => 'Встреча готова. Отправьте эту ссылку участникам.';
+	@override String get copy => 'Копировать';
+	@override String get copied => 'Ссылка скопирована';
+	@override String get joinNow => 'Войти сейчас';
+	@override String get close => 'Закрыть';
+	@override late final _Translations$meetings$errors$ru errors = _Translations$meetings$errors$ru._(_root);
+}
+
+// Path: auth
+class _Translations$auth$ru extends Translations$auth$uz {
+	_Translations$auth$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get signIn => 'Войти';
+	@override String get cancel => 'Отмена';
+	@override String get signOut => 'Выйти';
+	@override String get staff => 'Сотрудник';
+	@override String get waiting => 'Завершите вход в браузере';
+	@override String get sessionExpired => 'Сессия завершилась. Войдите снова.';
+	@override late final _Translations$auth$errors$ru errors = _Translations$auth$errors$ru._(_root);
 }
 
 // Path: join.errors
@@ -145,6 +185,8 @@ class _Translations$join$errors$ru extends Translations$join$errors$uz {
 	@override String get meetingEnded => 'Встреча завершена.';
 	@override String get rateLimited => 'Слишком много попыток. Немного подождите.';
 	@override String get rtcUnavailable => 'Сервер встреч временно недоступен. Попробуйте позже.';
+	@override String get authUnavailable => 'Система входа не отвечает. Попробуйте позже.';
+	@override String get badRequest => 'Запрос не принят. Попробуйте ещё раз.';
 	@override String get connectionFailed => 'Не удалось подключиться к серверу. Проверьте сеть и ссылку.';
 	@override String get timeout => 'Сервер не отвечает. Попробуйте ещё раз.';
 	@override String get unknown => 'Сервер дал неожиданный ответ. Попробуйте ещё раз.';
@@ -164,6 +206,29 @@ class _Translations$join$ended$ru extends Translations$join$ended$uz {
 	@override String get replaced => 'Вы вошли с другого устройства.';
 	@override String get unauthorized => 'Доступ к встрече закончился. Войдите снова.';
 	@override String get connectionLost => 'Связь со встречей потеряна. Войдите снова.';
+}
+
+// Path: meetings.errors
+class _Translations$meetings$errors$ru extends Translations$meetings$errors$uz {
+	_Translations$meetings$errors$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get forbidden => 'У вас нет права создавать встречи.';
+	@override String get titleTooLong => 'Название — не более 200 символов.';
+}
+
+// Path: auth.errors
+class _Translations$auth$errors$ru extends Translations$auth$errors$uz {
+	_Translations$auth$errors$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get unavailable => 'Система входа не отвечает. Попробуйте позже.';
+	@override String get timedOut => 'Вход занял слишком много времени. Попробуйте ещё раз.';
+	@override String get failed => 'Не удалось войти. Попробуйте ещё раз.';
 }
 
 /// The flat map containing all translations for locale <ru>.
@@ -207,6 +272,8 @@ extension on TranslationsRu {
 			'join.unknownServer' => ({required Object server}) => 'Подключиться к серверу «${server}»?',
 			'join.unknownServerHint' => 'Вы ещё не пользовались этим сервером. Продолжайте, только если доверяете отправителю ссылки.',
 			'join.connect' => 'Подключиться',
+			'join.asStaff' => ({required Object name}) => 'Вы войдёте как ${name}',
+			'join.asStaffNoName' => 'Вы войдёте с учётной записью организации',
 			'join.errors.nameRequired' => 'Введите имя.',
 			'join.errors.loginRequired' => 'Гостям вход на эту встречу закрыт. Нужна учётная запись организации.',
 			'join.errors.forbidden' => 'У вас нет доступа к этой встрече.',
@@ -217,6 +284,8 @@ extension on TranslationsRu {
 			'join.errors.meetingEnded' => 'Встреча завершена.',
 			'join.errors.rateLimited' => 'Слишком много попыток. Немного подождите.',
 			'join.errors.rtcUnavailable' => 'Сервер встреч временно недоступен. Попробуйте позже.',
+			'join.errors.authUnavailable' => 'Система входа не отвечает. Попробуйте позже.',
+			'join.errors.badRequest' => 'Запрос не принят. Попробуйте ещё раз.',
 			'join.errors.connectionFailed' => 'Не удалось подключиться к серверу. Проверьте сеть и ссылку.',
 			'join.errors.timeout' => 'Сервер не отвечает. Попробуйте ещё раз.',
 			'join.errors.unknown' => 'Сервер дал неожиданный ответ. Попробуйте ещё раз.',
@@ -229,6 +298,27 @@ extension on TranslationsRu {
 			'join.ended.connectionLost' => 'Связь со встречей потеряна. Войдите снова.',
 			'notFound.title' => 'Страница не найдена',
 			'notFound.back' => 'На главную',
+			'meetings.newMeeting' => 'Новая встреча',
+			'meetings.titleLabel' => 'Название встречи',
+			'meetings.guestsAllowed' => 'Гости могут войти',
+			'meetings.lobby' => 'Зал ожидания',
+			'meetings.create' => 'Создать',
+			'meetings.created' => 'Встреча готова. Отправьте эту ссылку участникам.',
+			'meetings.copy' => 'Копировать',
+			'meetings.copied' => 'Ссылка скопирована',
+			'meetings.joinNow' => 'Войти сейчас',
+			'meetings.close' => 'Закрыть',
+			'meetings.errors.forbidden' => 'У вас нет права создавать встречи.',
+			'meetings.errors.titleTooLong' => 'Название — не более 200 символов.',
+			'auth.signIn' => 'Войти',
+			'auth.cancel' => 'Отмена',
+			'auth.signOut' => 'Выйти',
+			'auth.staff' => 'Сотрудник',
+			'auth.waiting' => 'Завершите вход в браузере',
+			'auth.sessionExpired' => 'Сессия завершилась. Войдите снова.',
+			'auth.errors.unavailable' => 'Система входа не отвечает. Попробуйте позже.',
+			'auth.errors.timedOut' => 'Вход занял слишком много времени. Попробуйте ещё раз.',
+			'auth.errors.failed' => 'Не удалось войти. Попробуйте ещё раз.',
 			_ => null,
 		};
 	}

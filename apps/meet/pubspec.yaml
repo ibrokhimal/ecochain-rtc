@@ -30,6 +30,8 @@ dependencies:
     sdk: flutter
   flutter_web_plugins:
     sdk: flutter
+  url_launcher: ^6.3.3
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
