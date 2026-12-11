@@ -12,10 +12,13 @@ import 'package:go_router/go_router.dart';
 
 /// Home: a field for a meeting link and the join form, or the meeting screen while a call is active.
 class MeetPage extends ConsumerWidget {
-  const MeetPage({super.key});
+  const MeetPage({super.key, this.showDevJoin = Env.showDevJoin});
 
   static const path = '/';
   static const name = 'meet';
+
+  /// Shows [JoinPanel] under the link field; development builds only.
+  final bool showDevJoin;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,19 +44,20 @@ class MeetPage extends ConsumerWidget {
                   constraints: const BoxConstraints(maxWidth: 492), // as wide as the card of JoinPanel
                   child: const MeetingLinkField(),
                 ),
-                Expanded(
-                  child: JoinPanel(
-                    onJoin: meeting.join,
-                    initialUrl: Env.rtcUrl,
-                    room: Env.room,
-                    identity: Env.identity,
-                    displayName: Env.displayName.isEmpty ? context.t.meet.defaultName : Env.displayName,
-                    lastEndReason: session.disconnectReason,
-                    initialMicrophone: Env.microphone,
-                    initialCamera: Env.camera,
-                    autoJoin: Env.autoJoin,
+                if (showDevJoin)
+                  Expanded(
+                    child: JoinPanel(
+                      onJoin: meeting.join,
+                      initialUrl: Env.rtcUrl,
+                      room: Env.room,
+                      identity: Env.identity,
+                      displayName: Env.displayName.isEmpty ? context.t.meet.defaultName : Env.displayName,
+                      lastEndReason: session.disconnectReason,
+                      initialMicrophone: Env.microphone,
+                      initialCamera: Env.camera,
+                      autoJoin: Env.autoJoin,
+                    ),
                   ),
-                ),
               ],
             ),
           ),

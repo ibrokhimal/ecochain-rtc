@@ -8,7 +8,11 @@ import 'package:ecochain_meet_app/core/logging/app_logger.dart';
 part 'secure_storage.g.dart';
 
 @Riverpod(keepAlive: true)
-FlutterSecureStorage secureStorage(Ref ref) => const FlutterSecureStorage();
+// The data-protection keychain needs a `keychain-access-groups` entitlement
+// (a signed, provisioned build); without it a sandboxed macOS app cannot
+// write (OSStatus -34018). The login keychain needs no entitlement.
+FlutterSecureStorage secureStorage(Ref ref) =>
+    const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false));
 
 Future<void> wipeSecureStorageOnFreshInstall(SharedPreferences prefs, FlutterSecureStorage storage) async {
   const key = 'appgen.installed';

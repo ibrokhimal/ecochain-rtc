@@ -30,6 +30,10 @@ abstract final class Env {
   /// Accepts `ws://localhost` / `ws://127.0.0.1` without TLS.
   static bool get allowInsecureLocalhost => !isProd;
 
+  /// The developer join form (server URL, room, development token) on the
+  /// home page; production builds only take meeting links.
+  static const bool showDevJoin = flavor != 'prod';
+
   static bool get isProd => flavor == 'prod';
   static bool get isDev => flavor == 'dev';
 }
