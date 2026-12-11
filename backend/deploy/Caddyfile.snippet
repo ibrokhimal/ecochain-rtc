@@ -1,5 +1,6 @@
 # Add to the shared Caddyfile (/opt/discipline/backend/deploy/Caddyfile).
-# No access log: paths contain meeting codes.
+# Caddy must be on the ecochain-meet-edge network with the address 172.30.53.2
+# (see README.md). No access log: paths contain meeting codes.
 
 meet.tauapp.uz {
 	handle /api/* {
@@ -11,8 +12,8 @@ meet.tauapp.uz {
 }
 
 id.tauapp.uz {
-	# The admin console is reached through an SSH tunnel only.
-	@admin path /admin /admin/*
+	# The admin console and the admin realm are reached through an SSH tunnel only.
+	@admin path /admin /admin/* /realms/master /realms/master/*
 	respond @admin 404
 	reverse_proxy ecochain-meet-keycloak-1:8080
 }

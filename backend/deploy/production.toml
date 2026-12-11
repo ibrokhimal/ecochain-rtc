@@ -3,8 +3,8 @@ public_meet_url = "https://meet.tauapp.uz"
 
 [http]
 bind = "0.0.0.0:8090"
-# The shared Caddy, on the backend_default network.
-trusted_proxies = ["172.18.0.0/16"]
+# The shared Caddy, on the ecochain-meet-edge network (compose.yml).
+trusted_proxies = ["172.30.53.2"]
 
 [database]
 url_env = "MEET_DATABASE_URL"

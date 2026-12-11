@@ -6,7 +6,13 @@
 | `https://id.tauapp.uz` | Kirish tizimi (Keycloak), o‘zimizniki tayyor bo‘lguncha |
 | `https://rtc.tauapp.uz:7443` | RTC server, `/opt/ecochain-rtc` (o‘zgarmaydi) |
 
-HTTPS’ni serverdagi umumiy Caddy beradi (`/opt/discipline/backend`). U konteynerlarga `backend_default` tarmog‘i orqali ulanadi, `api.tauapp.uz` ham shu usulda ishlaydi. Fayllar: `/opt/ecochain-meet`.
+HTTPS’ni serverdagi umumiy Caddy beradi (`/opt/discipline/backend`). U Meet’ning alohida `ecochain-meet-edge` tarmog‘iga (`172.30.53.0/24`) qat’iy `172.30.53.2` manzili bilan qo‘shiladi. Backend va Keycloak yo‘naltirilgan headerlarga faqat shu manzildan ishonadi, boshqa loyihalarning konteynerlari bu tarmoqqa kira olmaydi. Fayllar: `/opt/ecochain-meet`.
+
+`/opt` ga faqat root yozadi, shuning uchun papkani bir marta yarating:
+
+```bash
+sudo install -d -o deploy -g deploy /opt/ecochain-meet
+```
 
 ## Birinchi o‘rnatish
 
@@ -47,7 +53,33 @@ docker compose run --rm backend ecochain-meet-backend tenant add --external-id e
 docker compose up -d
 ```
 
-Umumiy Caddy: `Caddyfile.snippet` ni `/opt/discipline/backend/deploy/Caddyfile` oxiriga qo‘shing (avval nusxasini oling), keyin:
+Umumiy Caddy’ni Meet tarmog‘iga ulang. Hozir, qayta ishga tushirmasdan:
+
+```bash
+docker network connect --ip 172.30.53.2 ecochain-meet-edge backend-caddy-1
+```
+
+Doimiy bo‘lishi uchun `/opt/discipline/backend/docker-compose.prod.yml` da ham (avval nusxasini oling):
+
+```yaml
+  caddy:
+    networks:
+      default:
+      notifier:
+      ecochain-meet:
+        ipv4_address: 172.30.53.2
+
+networks:
+  notifier:
+    external: true
+  ecochain-meet:
+    external: true
+    name: ecochain-meet-edge
+```
+
+Shundan keyin Caddy Meet tarmog‘isiz ishga tushmaydi, xuddi `notifier` dagi kabi: Meet stack undan oldin turishi kerak.
+
+`Caddyfile.snippet` ni `/opt/discipline/backend/deploy/Caddyfile` oxiriga qo‘shing (avval nusxasini oling), keyin:
 
 ```bash
 docker cp /opt/discipline/backend/deploy/Caddyfile backend-caddy-1:/etc/caddy/Caddyfile
@@ -85,4 +117,4 @@ Backend: yangi image yig‘ing, `latest` ga belgilang, `docker compose run --rm 
 
 ## Orqaga qaytarish
 
-`docker compose down` (ma’lumot `postgres` volume’ida qoladi). Caddyfile’ning eski nusxasini qaytarib, yuqoridagidek `docker cp` va `reload`.
+Avval Caddy: Caddyfile va `docker-compose.prod.yml` ning eski nusxalarini qaytaring, `docker cp` va `reload` qiling, so‘ng `docker network disconnect ecochain-meet-edge backend-caddy-1`. Keyin `docker compose down` (ma’lumot `postgres` volume’ida qoladi). Tartib muhim: Caddy ulangan tarmoqni o‘chirib bo‘lmaydi.

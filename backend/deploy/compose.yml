@@ -1,6 +1,8 @@
 # Meet backend, its database, the login system (Keycloak) and the web app.
-# HTTPS and the public names come from the shared Caddy (Caddyfile.snippet),
-# which reaches these containers over the external `backend_default` network.
+# HTTPS and the public names come from the shared Caddy (Caddyfile.snippet).
+# It joins the `edge` network with the fixed address 172.30.53.2: the backend
+# and Keycloak believe forwarded headers from that address only, and other
+# products' containers have no way in.
 name: ecochain-meet
 
 x-hardening: &hardening
@@ -43,7 +45,7 @@ services:
     read_only: true
     depends_on:
       postgres: { condition: service_healthy }
-    networks: [default, backend_default]
+    networks: [default, edge]
     mem_limit: 256m
 
   keycloak:
@@ -60,6 +62,7 @@ services:
       KC_HOSTNAME_ADMIN: http://localhost:8180
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
+      KC_PROXY_TRUSTED_ADDRESSES: 172.30.53.2
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:?}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
@@ -69,7 +72,7 @@ services:
     ports: ["127.0.0.1:8180:8080"]
     depends_on:
       postgres: { condition: service_healthy }
-    networks: [default, backend_default]
+    networks: [default, edge]
     mem_limit: 1g
 
   web:
@@ -82,12 +85,17 @@ services:
       - ./web:/srv:ro
     read_only: true
     tmpfs: [/data, /config]
-    networks: [backend_default]
+    networks: [edge]
     mem_limit: 128m
 
 volumes:
   postgres:
 
 networks:
-  backend_default:
-    external: true
+  edge:
+    name: ecochain-meet-edge
+    ipam:
+      config:
+        - subnet: 172.30.53.0/24
+          # .2 is kept for the shared Caddy.
+          ip_range: 172.30.53.128/25
