@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:ecochain_meet_app/core/logging/app_logger.dart';
+import 'package:ecochain_meet_app/features/join/data/created_meeting.dart';
 import 'package:ecochain_meet_app/features/join/data/join_failure.dart';
 import 'package:ecochain_meet_app/features/join/data/join_response.dart';
 import 'package:ecochain_meet_app/features/join/data/join_servers.dart';
@@ -11,7 +12,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'join_api.g.dart';
 
-/// Join endpoints of one Meet server (docs/MEETING_LINKS.md §4.2, §4.3).
+/// Meeting endpoints of one Meet server (docs/MEETING_LINKS.md §4.1–§4.3):
+/// joining by link and, for staff, creating meetings.
 ///
 /// Not a retrofit interface on `dioProvider`, on purpose:
 /// * that client belongs to `API_BASE_URL`: its headers and auth interceptors
@@ -58,9 +60,29 @@ class JoinApi {
     token: await _accessToken?.call(),
   );
 
+  /// Creates a meeting; staff only. Without a token nothing is sent.
+  Future<CreatedMeeting> createMeeting({
+    required String title,
+    required bool guestsAllowed,
+    required bool lobbyEnabled,
+  }) async {
+    final token = await _accessToken?.call();
+    if (token == null) throw const JoinFailure(JoinErrorCode.loginRequired);
+    return _post(
+      '/api/meetings',
+      {'title': title, 'guests_allowed': guestsAllowed, 'lobby_enabled': lobbyEnabled},
+      (json) {
+        final link = MeetingLink.tryParse(json['url'] as String);
+        if (link == null) throw const FormatException('not a meeting link');
+        return CreatedMeeting(id: json['id'] as String, link: link);
+      },
+      token: token,
+    );
+  }
+
   Future<T> _post<T>(
     String path,
-    Map<String, String> body,
+    Map<String, Object> body,
     T Function(Map<String, dynamic> json) parse, {
     String? token,
   }) async {

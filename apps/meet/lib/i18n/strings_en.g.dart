@@ -44,6 +44,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$meet$en meet = _Translations$meet$en._(_root);
 	@override late final _Translations$join$en join = _Translations$join$en._(_root);
 	@override late final _Translations$notFound$en notFound = _Translations$notFound$en._(_root);
+	@override late final _Translations$meetings$en meetings = _Translations$meetings$en._(_root);
 }
 
 // Path: common
@@ -130,6 +131,26 @@ class _Translations$notFound$en extends Translations$notFound$uz {
 	@override String get back => 'Go home';
 }
 
+// Path: meetings
+class _Translations$meetings$en extends Translations$meetings$uz {
+	_Translations$meetings$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get newMeeting => 'New meeting';
+	@override String get titleLabel => 'Meeting name';
+	@override String get guestsAllowed => 'Guests can join';
+	@override String get lobby => 'Waiting room';
+	@override String get create => 'Create';
+	@override String get created => 'The meeting is ready. Send this link to the participants.';
+	@override String get copy => 'Copy';
+	@override String get copied => 'Link copied';
+	@override String get joinNow => 'Join now';
+	@override String get close => 'Close';
+	@override late final _Translations$meetings$errors$en errors = _Translations$meetings$errors$en._(_root);
+}
+
 // Path: join.errors
 class _Translations$join$errors$en extends Translations$join$errors$uz {
 	_Translations$join$errors$en._(TranslationsEn root) : this._root = root, super.internal(root);
@@ -168,6 +189,17 @@ class _Translations$join$ended$en extends Translations$join$ended$uz {
 	@override String get replaced => 'You joined from another device.';
 	@override String get unauthorized => 'Your access to the meeting has ended. Join again.';
 	@override String get connectionLost => 'The connection to the meeting was lost. Join again.';
+}
+
+// Path: meetings.errors
+class _Translations$meetings$errors$en extends Translations$meetings$errors$uz {
+	_Translations$meetings$errors$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get forbidden => 'You are not allowed to create meetings.';
+	@override String get titleTooLong => 'The name can be at most 200 characters.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -237,6 +269,18 @@ extension on TranslationsEn {
 			'join.ended.connectionLost' => 'The connection to the meeting was lost. Join again.',
 			'notFound.title' => 'Page not found',
 			'notFound.back' => 'Go home',
+			'meetings.newMeeting' => 'New meeting',
+			'meetings.titleLabel' => 'Meeting name',
+			'meetings.guestsAllowed' => 'Guests can join',
+			'meetings.lobby' => 'Waiting room',
+			'meetings.create' => 'Create',
+			'meetings.created' => 'The meeting is ready. Send this link to the participants.',
+			'meetings.copy' => 'Copy',
+			'meetings.copied' => 'Link copied',
+			'meetings.joinNow' => 'Join now',
+			'meetings.close' => 'Close',
+			'meetings.errors.forbidden' => 'You are not allowed to create meetings.',
+			'meetings.errors.titleTooLong' => 'The name can be at most 200 characters.',
 			_ => null,
 		};
 	}

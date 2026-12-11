@@ -64,3 +64,17 @@ join:
 notFound:
   title: Страница не найдена
   back: На главную
+meetings:
+  newMeeting: Новая встреча
+  titleLabel: Название встречи
+  guestsAllowed: Гости могут войти
+  lobby: Зал ожидания
+  create: Создать
+  created: Встреча готова. Отправьте эту ссылку участникам.
+  copy: Копировать
+  copied: Ссылка скопирована
+  joinNow: Войти сейчас
+  close: Закрыть
+  errors:
+    forbidden: У вас нет права создавать встречи.
+    titleTooLong: Название — не более 200 символов.

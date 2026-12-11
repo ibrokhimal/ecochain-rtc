@@ -46,6 +46,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$meet$uz meet = Translations$meet$uz.internal(_root);
 	late final Translations$join$uz join = Translations$join$uz.internal(_root);
 	late final Translations$notFound$uz notFound = Translations$notFound$uz.internal(_root);
+	late final Translations$meetings$uz meetings = Translations$meetings$uz.internal(_root);
 }
 
 // Path: common
@@ -207,6 +208,47 @@ class Translations$notFound$uz {
 	String get back => 'Boş sahifaga';
 }
 
+// Path: meetings
+class Translations$meetings$uz {
+	Translations$meetings$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Yangi uçraşuv'
+	String get newMeeting => 'Yangi uçraşuv';
+
+	/// uz: 'Uçraşuv nomi'
+	String get titleLabel => 'Uçraşuv nomi';
+
+	/// uz: 'Mehmonlar kira oladi'
+	String get guestsAllowed => 'Mehmonlar kira oladi';
+
+	/// uz: 'Kutiş zali'
+	String get lobby => 'Kutiş zali';
+
+	/// uz: 'Yaratiş'
+	String get create => 'Yaratiş';
+
+	/// uz: 'Uçraşuv tayyor. Bu havolani qatnaşçilarga yuboring.'
+	String get created => 'Uçraşuv tayyor. Bu havolani qatnaşçilarga yuboring.';
+
+	/// uz: 'Nusxalaş'
+	String get copy => 'Nusxalaş';
+
+	/// uz: 'Havola nusxalandi'
+	String get copied => 'Havola nusxalandi';
+
+	/// uz: 'Hozir kiriş'
+	String get joinNow => 'Hozir kiriş';
+
+	/// uz: 'Yopiş'
+	String get close => 'Yopiş';
+
+	late final Translations$meetings$errors$uz errors = Translations$meetings$errors$uz.internal(_root);
+}
+
 // Path: join.errors
 class Translations$join$errors$uz {
 	Translations$join$errors$uz.internal(this._root);
@@ -291,6 +333,21 @@ class Translations$join$ended$uz {
 	String get connectionLost => 'Uçraşuv bilan aloqa uzildi. Qaytadan kiring.';
 }
 
+// Path: meetings.errors
+class Translations$meetings$errors$uz {
+	Translations$meetings$errors$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Sizda uçraşuv yaratiş huquqi yöq.'
+	String get forbidden => 'Sizda uçraşuv yaratiş huquqi yöq.';
+
+	/// uz: 'Nom 200 belgidan oşmasligi kerak.'
+	String get titleTooLong => 'Nom 200 belgidan oşmasligi kerak.';
+}
+
 /// The flat map containing all translations for locale <uz>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -358,6 +415,18 @@ extension on Translations {
 			'join.ended.connectionLost' => 'Uçraşuv bilan aloqa uzildi. Qaytadan kiring.',
 			'notFound.title' => 'Sahifa topilmadi',
 			'notFound.back' => 'Boş sahifaga',
+			'meetings.newMeeting' => 'Yangi uçraşuv',
+			'meetings.titleLabel' => 'Uçraşuv nomi',
+			'meetings.guestsAllowed' => 'Mehmonlar kira oladi',
+			'meetings.lobby' => 'Kutiş zali',
+			'meetings.create' => 'Yaratiş',
+			'meetings.created' => 'Uçraşuv tayyor. Bu havolani qatnaşçilarga yuboring.',
+			'meetings.copy' => 'Nusxalaş',
+			'meetings.copied' => 'Havola nusxalandi',
+			'meetings.joinNow' => 'Hozir kiriş',
+			'meetings.close' => 'Yopiş',
+			'meetings.errors.forbidden' => 'Sizda uçraşuv yaratiş huquqi yöq.',
+			'meetings.errors.titleTooLong' => 'Nom 200 belgidan oşmasligi kerak.',
 			_ => null,
 		};
 	}

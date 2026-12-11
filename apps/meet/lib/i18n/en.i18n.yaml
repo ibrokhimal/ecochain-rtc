@@ -64,3 +64,17 @@ join:
 notFound:
   title: Page not found
   back: Go home
+meetings:
+  newMeeting: New meeting
+  titleLabel: Meeting name
+  guestsAllowed: Guests can join
+  lobby: Waiting room
+  create: Create
+  created: The meeting is ready. Send this link to the participants.
+  copy: Copy
+  copied: Link copied
+  joinNow: Join now
+  close: Close
+  errors:
+    forbidden: You are not allowed to create meetings.
+    titleTooLong: The name can be at most 200 characters.

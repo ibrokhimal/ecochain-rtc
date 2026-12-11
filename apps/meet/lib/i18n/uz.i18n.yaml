@@ -64,3 +64,17 @@ join:
 notFound:
   title: Sahifa topilmadi
   back: Boş sahifaga
+meetings:
+  newMeeting: Yangi uçraşuv
+  titleLabel: Uçraşuv nomi
+  guestsAllowed: Mehmonlar kira oladi
+  lobby: Kutiş zali
+  create: Yaratiş
+  created: Uçraşuv tayyor. Bu havolani qatnaşçilarga yuboring.
+  copy: Nusxalaş
+  copied: Havola nusxalandi
+  joinNow: Hozir kiriş
+  close: Yopiş
+  errors:
+    forbidden: Sizda uçraşuv yaratiş huquqi yöq.
+    titleTooLong: Nom 200 belgidan oşmasligi kerak.
