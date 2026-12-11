@@ -20,6 +20,8 @@ Instructions for AI coding agents (and humans). Read this before changing code.
 
 - `lib/services/meeting_service.dart` — `MeetingService` + keepAlive `meetingServiceProvider`. Owns the **one** `RtcSession` of the app, so leaving a page never ends the call. `join(JoinRequest)` connects. Never create an `RtcSession` in a page or controller.
 - `lib/features/meeting/presentation/meet_page.dart` (`/`) — join form, or `MeetingView` while `session.isActive` (`ListenableBuilder` on the session: it is a `ChangeNotifier`).
+- `lib/services/auth_service.dart` — `AuthService` + `authStatusProvider`: staff login on desktop (system browser, OIDC + PKCE via `lib/features/auth/data/oidc_client.dart`). `validAccessToken()` is the only way to get a token; `joinApiProvider` attaches it **only** for the home server (`Env.apiBaseUrl`). Refresh token lives in `lib/storage/auth.dart` (`@secure`).
+- `lib/features/meetings/` — "New meeting" dialog (`POST /api/meetings`), opened from `AccountBar` in the app bar.
 - `lib/features/meeting/presentation/meeting_results_page.dart` (`/results`) — `MeetingResults` of the last meeting.
 - New screens (history, calendar, settings…) → `appgen make feature <name>`; talk to the RTC server's HTTP API (`Env.apiBaseUrl`, e.g. `/v1/...`) through a retrofit API in `data/`.
 - Change meeting UI itself in `packages/ecochain_meeting_ui` (both apps get it); its strings are in its `strings.dart`, not in this app's slang files.
