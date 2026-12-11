@@ -1,6 +1,8 @@
 import 'package:ecochain_meet_app/config/env.dart';
+import 'package:ecochain_meet_app/features/auth/presentation/widgets/account_bar.dart';
 import 'package:ecochain_meet_app/i18n/strings.g.dart';
 import 'package:ecochain_meet_app/features/meeting/presentation/meeting_results_page.dart';
+import 'package:ecochain_meet_app/services/auth_service.dart';
 import 'package:ecochain_meet_app/services/meeting_service.dart';
 import 'package:ecochain_meet_app/shared/widgets/meeting_link_field.dart';
 import 'package:ecochain_meeting_ui/ecochain_meeting_ui.dart';
@@ -25,7 +27,12 @@ class MeetPage extends ConsumerWidget {
         if (session.isActive) return MeetingView(session: session);
         final hasResults = session.meetingState.instanceId != null;
         return Scaffold(
-          appBar: hasResults ? AppBar(title: Text(context.t.meet.title), actions: const [_ResultsButton()]) : null,
+          appBar: hasResults || AuthService.isSupported
+              ? AppBar(
+                  title: Text(context.t.meet.title),
+                  actions: [const AccountBar(), if (hasResults) const _ResultsButton()],
+                )
+              : null,
           body: SafeArea(
             child: Column(
               children: [

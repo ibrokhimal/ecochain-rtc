@@ -45,6 +45,7 @@ class TranslationsEn extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$join$en join = _Translations$join$en._(_root);
 	@override late final _Translations$notFound$en notFound = _Translations$notFound$en._(_root);
 	@override late final _Translations$meetings$en meetings = _Translations$meetings$en._(_root);
+	@override late final _Translations$auth$en auth = _Translations$auth$en._(_root);
 }
 
 // Path: common
@@ -151,6 +152,22 @@ class _Translations$meetings$en extends Translations$meetings$uz {
 	@override late final _Translations$meetings$errors$en errors = _Translations$meetings$errors$en._(_root);
 }
 
+// Path: auth
+class _Translations$auth$en extends Translations$auth$uz {
+	_Translations$auth$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get signIn => 'Sign in';
+	@override String get cancel => 'Cancel';
+	@override String get signOut => 'Sign out';
+	@override String get staff => 'Staff member';
+	@override String get waiting => 'Finish signing in in the browser';
+	@override String get sessionExpired => 'Your session has ended. Sign in again.';
+	@override late final _Translations$auth$errors$en errors = _Translations$auth$errors$en._(_root);
+}
+
 // Path: join.errors
 class _Translations$join$errors$en extends Translations$join$errors$uz {
 	_Translations$join$errors$en._(TranslationsEn root) : this._root = root, super.internal(root);
@@ -200,6 +217,18 @@ class _Translations$meetings$errors$en extends Translations$meetings$errors$uz {
 	// Translations
 	@override String get forbidden => 'You are not allowed to create meetings.';
 	@override String get titleTooLong => 'The name can be at most 200 characters.';
+}
+
+// Path: auth.errors
+class _Translations$auth$errors$en extends Translations$auth$errors$uz {
+	_Translations$auth$errors$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get unavailable => 'The sign-in system is not responding. Try again later.';
+	@override String get timedOut => 'Signing in took too long. Please try again.';
+	@override String get failed => 'Could not sign in. Please try again.';
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -281,6 +310,15 @@ extension on TranslationsEn {
 			'meetings.close' => 'Close',
 			'meetings.errors.forbidden' => 'You are not allowed to create meetings.',
 			'meetings.errors.titleTooLong' => 'The name can be at most 200 characters.',
+			'auth.signIn' => 'Sign in',
+			'auth.cancel' => 'Cancel',
+			'auth.signOut' => 'Sign out',
+			'auth.staff' => 'Staff member',
+			'auth.waiting' => 'Finish signing in in the browser',
+			'auth.sessionExpired' => 'Your session has ended. Sign in again.',
+			'auth.errors.unavailable' => 'The sign-in system is not responding. Try again later.',
+			'auth.errors.timedOut' => 'Signing in took too long. Please try again.',
+			'auth.errors.failed' => 'Could not sign in. Please try again.',
 			_ => null,
 		};
 	}

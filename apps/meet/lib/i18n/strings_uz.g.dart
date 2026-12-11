@@ -47,6 +47,7 @@ class Translations with BaseTranslations<AppLocale, Translations> {
 	late final Translations$join$uz join = Translations$join$uz.internal(_root);
 	late final Translations$notFound$uz notFound = Translations$notFound$uz.internal(_root);
 	late final Translations$meetings$uz meetings = Translations$meetings$uz.internal(_root);
+	late final Translations$auth$uz auth = Translations$auth$uz.internal(_root);
 }
 
 // Path: common
@@ -249,6 +250,35 @@ class Translations$meetings$uz {
 	late final Translations$meetings$errors$uz errors = Translations$meetings$errors$uz.internal(_root);
 }
 
+// Path: auth
+class Translations$auth$uz {
+	Translations$auth$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Kiriş'
+	String get signIn => 'Kiriş';
+
+	/// uz: 'Bekor qiliş'
+	String get cancel => 'Bekor qiliş';
+
+	/// uz: 'Çiqiş'
+	String get signOut => 'Çiqiş';
+
+	/// uz: 'Xodim'
+	String get staff => 'Xodim';
+
+	/// uz: 'Brauzerda kirişni yakunlang'
+	String get waiting => 'Brauzerda kirişni yakunlang';
+
+	/// uz: 'Sessiya tugadi. Qaytadan kiring.'
+	String get sessionExpired => 'Sessiya tugadi. Qaytadan kiring.';
+
+	late final Translations$auth$errors$uz errors = Translations$auth$errors$uz.internal(_root);
+}
+
 // Path: join.errors
 class Translations$join$errors$uz {
 	Translations$join$errors$uz.internal(this._root);
@@ -348,6 +378,24 @@ class Translations$meetings$errors$uz {
 	String get titleTooLong => 'Nom 200 belgidan oşmasligi kerak.';
 }
 
+// Path: auth.errors
+class Translations$auth$errors$uz {
+	Translations$auth$errors$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.'
+	String get unavailable => 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.';
+
+	/// uz: 'Kiriş juda uzoq davom etdi. Qaytadan urinib köring.'
+	String get timedOut => 'Kiriş juda uzoq davom etdi. Qaytadan urinib köring.';
+
+	/// uz: 'Kirib bölmadi. Qaytadan urinib köring.'
+	String get failed => 'Kirib bölmadi. Qaytadan urinib köring.';
+}
+
 /// The flat map containing all translations for locale <uz>.
 /// Only for edge cases! For simple maps, use the map function of this library.
 ///
@@ -427,6 +475,15 @@ extension on Translations {
 			'meetings.close' => 'Yopiş',
 			'meetings.errors.forbidden' => 'Sizda uçraşuv yaratiş huquqi yöq.',
 			'meetings.errors.titleTooLong' => 'Nom 200 belgidan oşmasligi kerak.',
+			'auth.signIn' => 'Kiriş',
+			'auth.cancel' => 'Bekor qiliş',
+			'auth.signOut' => 'Çiqiş',
+			'auth.staff' => 'Xodim',
+			'auth.waiting' => 'Brauzerda kirişni yakunlang',
+			'auth.sessionExpired' => 'Sessiya tugadi. Qaytadan kiring.',
+			'auth.errors.unavailable' => 'Kiriş tizimi javob bermayapti. Keyinroq urinib köring.',
+			'auth.errors.timedOut' => 'Kiriş juda uzoq davom etdi. Qaytadan urinib köring.',
+			'auth.errors.failed' => 'Kirib bölmadi. Qaytadan urinib köring.',
 			_ => null,
 		};
 	}

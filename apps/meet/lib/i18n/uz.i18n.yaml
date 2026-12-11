@@ -78,3 +78,14 @@ meetings:
   errors:
     forbidden: Sizda uçraşuv yaratiş huquqi yöq.
     titleTooLong: Nom 200 belgidan oşmasligi kerak.
+auth:
+  signIn: Kiriş
+  cancel: Bekor qiliş
+  signOut: Çiqiş
+  staff: Xodim
+  waiting: Brauzerda kirişni yakunlang
+  sessionExpired: Sessiya tugadi. Qaytadan kiring.
+  errors:
+    unavailable: Kiriş tizimi javob bermayapti. Keyinroq urinib köring.
+    timedOut: Kiriş juda uzoq davom etdi. Qaytadan urinib köring.
+    failed: Kirib bölmadi. Qaytadan urinib köring.

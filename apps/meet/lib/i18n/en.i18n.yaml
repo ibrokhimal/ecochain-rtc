@@ -78,3 +78,14 @@ meetings:
   errors:
     forbidden: You are not allowed to create meetings.
     titleTooLong: The name can be at most 200 characters.
+auth:
+  signIn: Sign in
+  cancel: Cancel
+  signOut: Sign out
+  staff: Staff member
+  waiting: Finish signing in in the browser
+  sessionExpired: Your session has ended. Sign in again.
+  errors:
+    unavailable: The sign-in system is not responding. Try again later.
+    timedOut: Signing in took too long. Please try again.
+    failed: Could not sign in. Please try again.

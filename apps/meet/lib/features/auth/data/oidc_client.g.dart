@@ -15,8 +15,7 @@ final oidcClientProvider = OidcClientProvider._();
 
 /// The staff login of this build (`OIDC_ISSUER`, `OIDC_CLIENT_ID`).
 
-final class OidcClientProvider
-    extends $FunctionalProvider<OidcClient, OidcClient, OidcClient>
+final class OidcClientProvider extends $FunctionalProvider<OidcClient, OidcClient, OidcClient>
     with $Provider<OidcClient> {
   /// The staff login of this build (`OIDC_ISSUER`, `OIDC_CLIENT_ID`).
   OidcClientProvider._()
@@ -35,8 +34,7 @@ final class OidcClientProvider
 
   @$internal
   @override
-  $ProviderElement<OidcClient> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<OidcClient> $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
   OidcClient create(Ref ref) {

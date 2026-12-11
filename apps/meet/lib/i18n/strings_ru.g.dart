@@ -45,6 +45,7 @@ class TranslationsRu extends Translations with BaseTranslations<AppLocale, Trans
 	@override late final _Translations$join$ru join = _Translations$join$ru._(_root);
 	@override late final _Translations$notFound$ru notFound = _Translations$notFound$ru._(_root);
 	@override late final _Translations$meetings$ru meetings = _Translations$meetings$ru._(_root);
+	@override late final _Translations$auth$ru auth = _Translations$auth$ru._(_root);
 }
 
 // Path: common
@@ -151,6 +152,22 @@ class _Translations$meetings$ru extends Translations$meetings$uz {
 	@override late final _Translations$meetings$errors$ru errors = _Translations$meetings$errors$ru._(_root);
 }
 
+// Path: auth
+class _Translations$auth$ru extends Translations$auth$uz {
+	_Translations$auth$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get signIn => 'Войти';
+	@override String get cancel => 'Отмена';
+	@override String get signOut => 'Выйти';
+	@override String get staff => 'Сотрудник';
+	@override String get waiting => 'Завершите вход в браузере';
+	@override String get sessionExpired => 'Сессия завершилась. Войдите снова.';
+	@override late final _Translations$auth$errors$ru errors = _Translations$auth$errors$ru._(_root);
+}
+
 // Path: join.errors
 class _Translations$join$errors$ru extends Translations$join$errors$uz {
 	_Translations$join$errors$ru._(TranslationsRu root) : this._root = root, super.internal(root);
@@ -200,6 +217,18 @@ class _Translations$meetings$errors$ru extends Translations$meetings$errors$uz {
 	// Translations
 	@override String get forbidden => 'У вас нет права создавать встречи.';
 	@override String get titleTooLong => 'Название — не более 200 символов.';
+}
+
+// Path: auth.errors
+class _Translations$auth$errors$ru extends Translations$auth$errors$uz {
+	_Translations$auth$errors$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get unavailable => 'Система входа не отвечает. Попробуйте позже.';
+	@override String get timedOut => 'Вход занял слишком много времени. Попробуйте ещё раз.';
+	@override String get failed => 'Не удалось войти. Попробуйте ещё раз.';
 }
 
 /// The flat map containing all translations for locale <ru>.
@@ -281,6 +310,15 @@ extension on TranslationsRu {
 			'meetings.close' => 'Закрыть',
 			'meetings.errors.forbidden' => 'У вас нет права создавать встречи.',
 			'meetings.errors.titleTooLong' => 'Название — не более 200 символов.',
+			'auth.signIn' => 'Войти',
+			'auth.cancel' => 'Отмена',
+			'auth.signOut' => 'Выйти',
+			'auth.staff' => 'Сотрудник',
+			'auth.waiting' => 'Завершите вход в браузере',
+			'auth.sessionExpired' => 'Сессия завершилась. Войдите снова.',
+			'auth.errors.unavailable' => 'Система входа не отвечает. Попробуйте позже.',
+			'auth.errors.timedOut' => 'Вход занял слишком много времени. Попробуйте ещё раз.',
+			'auth.errors.failed' => 'Не удалось войти. Попробуйте ещё раз.',
 			_ => null,
 		};
 	}
