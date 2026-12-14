@@ -6,17 +6,61 @@ import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/material.dart';
 import 'meet_design.dart';
 import 'artifact_export.dart';
+import 'strings.dart';
+
+/// The side panels of the meeting screen, one per top bar button.
+enum MeetingPanel {
+  /// Participants, guests asking to join and raised hands.
+  users,
+
+  /// Notes, agenda, tasks, decisions, questions and polls.
+  materials,
+
+  /// Room settings of the host and the app language.
+  settings,
+}
+
+/// Languages the app offers in [MeetingPanel.settings].
+class MeetingLanguages {
+  /// Creates the choice.
+  const MeetingLanguages({required this.names, required this.current, required this.onChanged});
+
+  /// Language code to its name in that language, in display order.
+  final Map<String, String> names;
+
+  /// Code of the language in use.
+  final String current;
+
+  /// Switches the app to a language code of [names].
+  final void Function(String code) onChanged;
+}
+
+/// Number on the users button: raised hands, plus guests waiting for the host.
+int meetingUsersAttention(RtcSession session) =>
+    session.meetingState.items('hands').length + (session.isHost ? session.waitingParticipants.length : 0);
 
 /// Shared workspace panels, backed by the same session in both applications.
 class MeetingToolsPanel extends StatefulWidget {
-  /// Builds an agenda, notes, tasks and participant workspace.
-  const MeetingToolsPanel({super.key, required this.session, required this.onClose});
+  /// Builds the [panel] of [session].
+  const MeetingToolsPanel({
+    super.key,
+    required this.session,
+    required this.onClose,
+    this.panel = MeetingPanel.materials,
+    this.languages,
+  });
 
   /// Session owns the data independently of this panel.
   final RtcSession session;
 
   /// Collapses the sidebar or dismisses the mobile sheet.
   final VoidCallback onClose;
+
+  /// Which panel to show.
+  final MeetingPanel panel;
+
+  /// Language choice in [MeetingPanel.settings]; hidden when `null`.
+  final MeetingLanguages? languages;
   @override
   State<MeetingToolsPanel> createState() => _MeetingToolsPanelState();
 }
@@ -45,9 +89,17 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
       await widget.session.meetingAction(a);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('O‘zgarish saqlanmadi. Holat yangilangan yoki ruxsat yo‘q.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              tr(
+                'O‘zgarish saqlanmadi. Holat yangilangan yoki ruxsat yo‘q.',
+                'Изменение не сохранено. Состояние обновилось или нет прав.',
+                'The change was not saved. The state changed or you lack permission.',
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -78,14 +130,14 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                     autofocus: true,
                     maxLines: 4,
                     maxLength: 2000,
-                    decoration: const InputDecoration(labelText: 'Matn'),
+                    decoration: InputDecoration(labelText: tr('Matn', 'Текст', 'Text')),
                   ),
                   if (type == 'task.put') ...[
                     DropdownButtonFormField<String>(
                       initialValue: participants.any((p) => p.identity == assignee) ? assignee : '',
-                      decoration: const InputDecoration(labelText: 'Mas’ul'),
+                      decoration: InputDecoration(labelText: tr('Mas’ul', 'Ответственный', 'Owner')),
                       items: [
-                        const DropdownMenuItem(value: '', child: Text('Belgilanmagan')),
+                        DropdownMenuItem(value: '', child: Text(tr('Belgilanmagan', 'Не указан', 'Not set'))),
                         for (final p in participants) DropdownMenuItem(value: p.identity, child: Text(p.name)),
                       ],
                       onChanged: (v) => assignee = v ?? '',
@@ -93,7 +145,10 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                     TextField(
                       controller: date,
                       readOnly: true,
-                      decoration: const InputDecoration(labelText: 'Muddat', suffixIcon: Icon(MeetIcons.calendar)),
+                      decoration: InputDecoration(
+                        labelText: tr('Muddat', 'Срок', 'Due'),
+                        suffixIcon: Icon(MeetIcons.calendar),
+                      ),
                       onTap: () async {
                         final now = DateTime.now();
                         final selected = await showDatePicker(
@@ -110,11 +165,14 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                     ),
                     DropdownButtonFormField<String>(
                       initialValue: status,
-                      decoration: const InputDecoration(labelText: 'Holat'),
-                      items: const [
-                        DropdownMenuItem(value: 'open', child: Text('Ochiq')),
-                        DropdownMenuItem(value: 'in_progress', child: Text('Bajarilmoqda')),
-                        DropdownMenuItem(value: 'done', child: Text('Bajarildi')),
+                      decoration: InputDecoration(labelText: tr('Holat', 'Статус', 'Status')),
+                      items: [
+                        DropdownMenuItem(value: 'open', child: Text(tr('Ochiq', 'Открыто', 'Open'))),
+                        DropdownMenuItem(
+                          value: 'in_progress',
+                          child: Text(tr('Bajarilmoqda', 'В работе', 'In progress')),
+                        ),
+                        DropdownMenuItem(value: 'done', child: Text(tr('Bajarildi', 'Выполнено', 'Done'))),
                       ],
                       onChanged: (v) => status = v ?? 'open',
                     ),
@@ -123,15 +181,21 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                     TextField(
                       controller: duration,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Vaqt (soniya)'),
+                      decoration: InputDecoration(labelText: tr('Vaqt (soniya)', 'Время (секунды)', 'Time (seconds)')),
                     ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Bekor qilish')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Saqlash')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(tr('Bekor qilish', 'Отмена', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(tr('Saqlash', 'Сохранить', 'Save')),
+            ),
           ],
         ),
       ),
@@ -157,26 +221,32 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
     final saved = await showMeetingDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Yangi so‘rov'),
+        title: Text(tr('Yangi so‘rov', 'Новый опрос', 'New poll')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: question,
               maxLength: 500,
-              decoration: const InputDecoration(labelText: 'Savol'),
+              decoration: InputDecoration(labelText: tr('Savol', 'Вопрос', 'Question')),
             ),
             TextField(
               controller: options,
               maxLines: 5,
               maxLength: 2000,
-              decoration: const InputDecoration(labelText: 'Variantlar — har biri yangi qatorda'),
+              decoration: InputDecoration(
+                labelText: tr(
+                  'Variantlar — har biri yangi qatorda',
+                  'Варианты — каждый с новой строки',
+                  'Options, one per line',
+                ),
+              ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Bekor qilish')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Boshlash')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Bekor qilish', 'Отмена', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Boshlash', 'Начать', 'Start'))),
         ],
       ),
     );
@@ -197,9 +267,14 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
     final saved = await showMeetingDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Javob'),
+        title: Text(tr('Javob', 'Ответ', 'Answer')),
         content: TextField(controller: text, maxLines: 4, maxLength: 2000),
-        actions: [TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Javob berildi'))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr('Javob berildi', 'Ответ дан', 'Answered')),
+          ),
+        ],
       ),
     );
     if (saved == true && text.text.trim().isNotEmpty) {
@@ -225,7 +300,13 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
       children: [
         Expanded(
           child: items.isEmpty
-              ? _empty('Hozircha ${title.toLowerCase()} yo‘q.')
+              ? _empty(
+                  tr(
+                    'Hozircha ${title.toLowerCase()} yo‘q.',
+                    'Пока пусто: ${title.toLowerCase()}.',
+                    'No ${title.toLowerCase()} yet.',
+                  ),
+                )
               : ListView.separated(
                   itemCount: items.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
@@ -237,21 +318,21 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                       final p = widget.session.participants.where((p) => p.identity == item['assignee']).firstOrNull;
                       subtitle =
                           '${p?.name ?? item['assignee'] ?? ''} · ${item['due_date'] ?? ''} · ${switch (item['status']) {
-                            'done' => 'Bajarildi',
-                            'in_progress' => 'Bajarilmoqda',
-                            _ => 'Ochiq',
+                            'done' => tr('Bajarildi', 'Выполнено', 'Done'),
+                            'in_progress' => tr('Bajarilmoqda', 'В работе', 'In progress'),
+                            _ => tr('Ochiq', 'Открыто', 'Open'),
                           }}';
                     }
                     if (collection == 'agenda') {
-                      subtitle = '${item['duration_secs']} soniya';
+                      subtitle = '${item['duration_secs']} ${tr('soniya', 'с', 's')}';
                       if (active) {
                         final start = ((state.data['active_agenda'] as Map)['started_at'] as num).toInt();
                         final remaining =
                             (item['duration_secs'] as num).toInt() -
                             (DateTime.now().millisecondsSinceEpoch ~/ 1000 - start);
                         subtitle = remaining < 0
-                            ? 'Vaqt tugadi'
-                            : "Qoldi: ${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}";
+                            ? tr('Vaqt tugadi', 'Время вышло', 'Time is up')
+                            : "${tr('Qoldi', 'Осталось', 'Left')}: ${remaining ~/ 60}:${(remaining % 60).toString().padLeft(2, '0')}";
                       }
                     }
                     return ListTile(
@@ -264,7 +345,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                       onTap: canEdit ? () => _edit(type, title, item: item) : null,
                       trailing: collection == 'agenda' && widget.session.isHost
                           ? IconButton(
-                              tooltip: 'Mavzuni boshlash',
+                              tooltip: tr('Mavzuni boshlash', 'Начать тему', 'Start the topic'),
                               onPressed: _busy ? null : () => _action({'type': 'agenda.start', 'id': item['id']}),
                               icon: const Icon(MeetIcons.playSmall, size: 18),
                             )
@@ -279,7 +360,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
             child: FilledButton.icon(
               onPressed: _busy ? null : () => _edit(type, title),
               icon: const Icon(MeetIcons.add, size: 18),
-              label: Text('$title qo‘shish'),
+              label: Text(tr('$title qo‘shish', 'Добавить: $title', 'Add ${title.toLowerCase()}')),
             ),
           ),
       ],
@@ -292,7 +373,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
       children: [
         Expanded(
           child: items.isEmpty
-              ? _empty('Savollarni shu yerga yozing.')
+              ? _empty(tr('Savollarni shu yerga yozing.', 'Пишите вопросы здесь.', 'Write your questions here.'))
               : ListView(
                   children: [
                     for (final q in items)
@@ -300,7 +381,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                         title: Text(q['text'] as String),
                         subtitle: q['answered'] == true ? Text(q['answer'] as String) : null,
                         leading: IconButton(
-                          tooltip: 'Ovoz berish',
+                          tooltip: tr('Ovoz berish', 'Голосовать', 'Vote'),
                           onPressed: _busy ? null : () => _action({'type': 'question.vote', 'id': q['id']}),
                           icon: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -312,7 +393,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                         ),
                         trailing: widget.session.isHost && q['answered'] != true
                             ? IconButton(
-                                tooltip: 'Javob berish',
+                                tooltip: tr('Javob berish', 'Ответить', 'Answer'),
                                 icon: const Icon(MeetIcons.reply),
                                 onPressed: () => _answer(q),
                               )
@@ -326,9 +407,9 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
         Padding(
           padding: const EdgeInsets.all(12),
           child: FilledButton.icon(
-            onPressed: _busy ? null : () => _edit('question.add', 'Savol'),
+            onPressed: _busy ? null : () => _edit('question.add', tr('Savol', 'Вопрос', 'Question')),
             icon: const Icon(MeetIcons.add),
-            label: const Text('Savol berish'),
+            label: Text(tr('Savol berish', 'Задать вопрос', 'Ask a question')),
           ),
         ),
       ],
@@ -342,7 +423,9 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
       children: [
         Expanded(
           child: items.isEmpty
-              ? _empty('Ovoz berish so‘rovlari shu yerda ko‘rinadi.')
+              ? _empty(
+                  tr('Ovoz berish so‘rovlari shu yerda ko‘rinadi.', 'Здесь появятся опросы.', 'Polls appear here.'),
+                )
               : ListView(
                   children: [
                     for (final p in items)
@@ -363,13 +446,13 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                                 ),
                               ),
                             Text(
-                              '${(p['votes'] as Map).length} ovoz · ${p['closed'] == true ? 'Yakunlangan' : 'Ochiq'}',
+                              '${(p['votes'] as Map).length} ovoz · ${p['closed'] == true ? 'Yakunlangan' : tr('Ochiq', 'Открыто', 'Open')}',
                               style: MeetText.of(context).caption,
                             ),
                             if (widget.session.isHost && p['closed'] != true)
                               TextButton(
                                 onPressed: () => _action({'type': 'poll.close', 'id': p['id']}),
-                                child: const Text('So‘rovni yakunlash'),
+                                child: Text(tr('So‘rovni yakunlash', 'Завершить опрос', 'Close the poll')),
                               ),
                             const Divider(),
                           ],
@@ -384,91 +467,88 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
             child: FilledButton.icon(
               onPressed: _busy ? null : _poll,
               icon: const Icon(MeetIcons.add),
-              label: const Text('So‘rov yaratish'),
+              label: Text(tr('So‘rov yaratish', 'Создать опрос', 'Create a poll')),
             ),
           ),
       ],
     );
   }
 
-  Widget _people() {
+  Widget _section(String title, int count) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 4),
+    child: Text('$title ($count)', style: MeetText(MeetColors.dark).caption),
+  );
+
+  Widget _users() {
     final session = widget.session;
     final state = session.meetingState;
+    final c = MeetColors.of(context);
     final mode = (state.data['drawing_policy'] as Map?)?['mode'] ?? 'presenter';
+    final waiting = session.isHost ? session.waitingParticipants : const <Map<String, dynamic>>[];
+    final hands = [
+      for (final h in state.items('hands')) ?session.participants.where((p) => p.id == h['participant_id']).firstOrNull,
+    ];
     return ListView(
       children: [
-        if (session.isHost) ...[
-          SwitchListTile(
-            title: const Text('Xonani qulflash'),
-            subtitle: const Text('Yangi mehmonlar kira olmaydi'),
-            value: state.data['room_locked'] == true,
-            onChanged: _busy ? null : (v) => _action({'type': 'room.lock', 'locked': v}),
-          ),
-          SwitchListTile(
-            title: const Text('Kutish xonasi'),
-            subtitle: const Text('Mehmonlarni mezbon qabul qiladi'),
-            value: state.data['lobby_enabled'] == true,
-            onChanged: _busy ? null : (v) => _action({'type': 'lobby.configure', 'enabled': v}),
-          ),
-          SwitchListTile(
-            title: const Text('Ekranni ulashishni cheklash'),
-            subtitle: const Text('Faqat mezbon va taklif qilinganlar taqdimot boshlaydi'),
-            value: state.data['presentation_policy'] == 'host_or_invited',
-            onChanged: _busy
-                ? null
-                : (v) => _action({'type': 'presentation.policy', 'mode': v ? 'host_or_invited' : 'everyone'}),
-          ),
-          for (final guest in session.waitingParticipants)
+        if (waiting.isNotEmpty) ...[
+          _section(tr('Kirishga ruxsat so‘rayotganlar', 'Просят войти', 'Asking to join'), waiting.length),
+          for (final guest in waiting)
             ListTile(
-              leading: const Icon(MeetIcons.hourglass),
+              leading: Icon(MeetIcons.hourglass, color: c.warning),
               title: Text(guest['name'] as String),
-              subtitle: const Text('Ruxsat kutilmoqda'),
+              subtitle: Text(tr('Ruxsat kutilmoqda', 'Ждёт разрешения', 'Waiting to be let in')),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    tooltip: 'Qabul qilish',
+                    tooltip: tr('Qabul qilish', 'Впустить', 'Admit'),
                     onPressed: _busy ? null : () => _action({'type': 'lobby.admit', 'id': guest['id']}),
-                    icon: Icon(MeetIcons.check, color: MeetColors.of(context).success),
+                    icon: Icon(MeetIcons.check, color: c.success),
                   ),
                   IconButton(
-                    tooltip: 'Rad etish',
+                    tooltip: tr('Rad etish', 'Отклонить', 'Decline'),
                     onPressed: _busy ? null : () => _action({'type': 'lobby.reject', 'id': guest['id']}),
                     icon: const Icon(MeetIcons.close),
                   ),
                 ],
               ),
             ),
-          TextButton.icon(
-            onPressed: _busy ? null : () => _action({'type': 'participant.mute', 'participant_id': 'all'}),
-            icon: const Icon(MeetIcons.micOff),
-            label: const Text('Barchani ovozsiz qilish'),
-          ),
         ],
-        if (session.isHost) ...[
-          const ListTile(title: Text('Kim chiza oladi?')),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: DropdownButtonFormField<String>(
-              key: ValueKey(mode),
-              initialValue: mode,
-              items: const [
-                DropdownMenuItem(value: 'presenter', child: Text('Faqat taqdimotchi')),
-                DropdownMenuItem(value: 'everyone', child: Text('Barcha qatnashchilar')),
-                DropdownMenuItem(value: 'selected', child: Text('Tanlangan qatnashchilar')),
-              ],
-              onChanged: _busy ? null : (v) => _action({'type': 'drawing.policy', 'mode': v, 'participant_ids': []}),
+        if (hands.isNotEmpty) ...[
+          _section(tr('Qo‘l ko‘targanlar', 'Подняли руку', 'Raised hands'), hands.length),
+          for (final p in hands)
+            ListTile(
+              leading: Icon(MeetIcons.hand, color: c.warning),
+              title: Text('${p.name}${p.isLocal ? ' (siz)' : ''}'),
+              trailing: session.isHost || p.isLocal
+                  ? IconButton(
+                      tooltip: tr('Qo‘lni tushirish', 'Опустить руку', 'Lower hand'),
+                      onPressed: _busy
+                          ? null
+                          : () => _action({'type': 'hand.set', 'participant_id': p.id, 'raised': false}),
+                      icon: const Icon(MeetIcons.close),
+                    )
+                  : null,
+            ),
+        ],
+        _section(tr('Ishtirokchilar', 'Участники', 'Participants'), session.participants.length),
+        if (session.isHost)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: _busy ? null : () => _action({'type': 'participant.mute', 'participant_id': 'all'}),
+              icon: const Icon(MeetIcons.micOff),
+              label: Text(tr('Barchani ovozsiz qilish', 'Выключить звук у всех', 'Mute everyone')),
             ),
           ),
-        ],
         for (final p in session.participants)
           ListTile(
             title: Text('${p.name}${p.isLocal ? ' (siz)' : ''}'),
             subtitle: Text(
-              '${p.role == RtcRole.host ? 'Mezbon' : 'Ishtirokchi'}${(state.data['feedback'] as Map?)?[p.id] == 'understood'
-                  ? ' · Tushundim'
+              '${p.role == RtcRole.host ? tr('Mezbon', 'Организатор', 'Host') : tr('Ishtirokchi', 'Участник', 'Participant')}${(state.data['feedback'] as Map?)?[p.id] == 'understood'
+                  ? tr(' · Tushundim', ' · Понятно', ' · Understood')
                   : (state.data['feedback'] as Map?)?[p.id] == 'confused'
-                  ? ' · Tushunmadim'
+                  ? tr(' · Tushunmadim', ' · Непонятно', ' · Confused')
                   : ''}',
             ),
             leading: Icon(
@@ -496,7 +576,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                   ),
                 if (session.isHost && !p.isLocal)
                   PopupMenuButton<String>(
-                    tooltip: 'Qatnashchini boshqarish',
+                    tooltip: tr('Qatnashchini boshqarish', 'Управление участником', 'Manage participant'),
                     onSelected: (v) async {
                       try {
                         if (v == 'remove') await session.removeParticipant(p.id);
@@ -505,17 +585,28 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                         if (v == 'hand') await _action({'type': 'hand.set', 'participant_id': p.id, 'raised': false});
                       } catch (_) {
                         if (mounted) {
-                          ScaffoldMessenger.of(
-                            context,
-                          ).showSnackBar(const SnackBar(content: Text('Amal bajarilmadi.')));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(tr('Amal bajarilmadi.', 'Действие не выполнено.', 'The action failed.')),
+                            ),
+                          );
                         }
                       }
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'mute', child: Text('Ovozsiz qilish')),
-                      PopupMenuItem(value: 'present', child: Text('Taqdimotni topshirish')),
-                      PopupMenuItem(value: 'hand', child: Text('Qo‘lini tushirish')),
-                      PopupMenuItem(value: 'remove', child: Text('Uchrashuvdan chiqarish')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'mute', child: Text(tr('Ovozsiz qilish', 'Выключить звук', 'Mute'))),
+                      PopupMenuItem(
+                        value: 'present',
+                        child: Text(tr('Taqdimotni topshirish', 'Передать презентацию', 'Hand over the presentation')),
+                      ),
+                      PopupMenuItem(
+                        value: 'hand',
+                        child: Text(tr('Qo‘lini tushirish', 'Опустить руку', 'Lower their hand')),
+                      ),
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Text(tr('Uchrashuvdan chiqarish', 'Удалить из встречи', 'Remove from the meeting')),
+                      ),
                     ],
                   ),
               ],
@@ -525,13 +616,128 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
     );
   }
 
+  Widget _settings() {
+    final session = widget.session;
+    final state = session.meetingState;
+    final languages = widget.languages;
+    final mode = (state.data['drawing_policy'] as Map?)?['mode'] ?? 'presenter';
+    final hostControls = session.isHost && session.supportsMeetingTools;
+    return ListView(
+      children: [
+        if (hostControls) ...[
+          SwitchListTile(
+            title: Text(tr('Xonani qulflash', 'Заблокировать комнату', 'Lock the room')),
+            subtitle: Text(tr('Yangi mehmonlar kira olmaydi', 'Новые гости не смогут войти', 'New guests cannot join')),
+            value: state.data['room_locked'] == true,
+            onChanged: _busy ? null : (v) => _action({'type': 'room.lock', 'locked': v}),
+          ),
+          SwitchListTile(
+            title: Text(tr('Kutish xonasi', 'Комната ожидания', 'Waiting room')),
+            subtitle: Text(
+              tr('Mehmonlarni mezbon qabul qiladi', 'Гостей впускает организатор', 'The host lets guests in'),
+            ),
+            value: state.data['lobby_enabled'] == true,
+            onChanged: _busy ? null : (v) => _action({'type': 'lobby.configure', 'enabled': v}),
+          ),
+          SwitchListTile(
+            title: Text(tr('Ekranni ulashishni cheklash', 'Ограничить показ экрана', 'Restrict screen sharing')),
+            subtitle: Text(
+              tr(
+                'Faqat mezbon va taklif qilinganlar taqdimot boshlaydi',
+                'Показывать экран могут только организатор и приглашённые',
+                'Only the host and invited people can present',
+              ),
+            ),
+            value: state.data['presentation_policy'] == 'host_or_invited',
+            onChanged: _busy
+                ? null
+                : (v) => _action({'type': 'presentation.policy', 'mode': v ? 'host_or_invited' : 'everyone'}),
+          ),
+          ListTile(title: Text(tr('Kim chiza oladi?', 'Кто может рисовать?', 'Who can draw?'))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey(mode),
+              isExpanded: true,
+              initialValue: mode,
+              items: [
+                DropdownMenuItem(
+                  value: 'presenter',
+                  child: Text(tr('Faqat taqdimotchi', 'Только докладчик', 'Presenter only')),
+                ),
+                DropdownMenuItem(
+                  value: 'everyone',
+                  child: Text(tr('Barcha qatnashchilar', 'Все участники', 'Everyone')),
+                ),
+                DropdownMenuItem(
+                  value: 'selected',
+                  child: Text(tr('Tanlangan qatnashchilar', 'Выбранные участники', 'Selected participants')),
+                ),
+              ],
+              onChanged: _busy ? null : (v) => _action({'type': 'drawing.policy', 'mode': v, 'participant_ids': []}),
+            ),
+          ),
+          if (mode == 'selected')
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                tr(
+                  'Chizadiganlarni “Foydalanuvchilar” panelida belgilang.',
+                  'Отметьте рисующих на панели «Пользователи».',
+                  'Pick who can draw in the People panel.',
+                ),
+              ),
+            ),
+        ],
+        if (languages != null) ...[
+          ListTile(title: Text(tr('Til', 'Язык', 'Language'))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey(languages.current),
+              isExpanded: true,
+              initialValue: languages.names.containsKey(languages.current) ? languages.current : null,
+              items: [
+                for (final MapEntry(:key, :value) in languages.names.entries)
+                  DropdownMenuItem(value: key, child: Text(value)),
+              ],
+              onChanged: (code) {
+                if (code != null && code != languages.current) languages.onChanged(code);
+              },
+            ),
+          ),
+        ],
+        if (!hostControls && languages == null)
+          ListTile(
+            title: Text(
+              tr(
+                'Uchrashuv sozlamalarini faqat mezbon o‘zgartiradi.',
+                'Настройки встречи меняет только организатор.',
+                'Only the host can change the meeting settings.',
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  String get _title => switch (widget.panel) {
+    MeetingPanel.users => tr('Foydalanuvchilar', 'Пользователи', 'People'),
+    MeetingPanel.materials => tr('Materiallar', 'Материалы', 'Materials'),
+    MeetingPanel.settings => tr('Sozlamalar', 'Настройки', 'Settings'),
+  };
+
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: MeetingStrings.languageListenable,
+    builder: (context, _, _) => _build(context),
+  );
+  Widget _build(BuildContext context) => Theme(
     data: meetingTheme(brightness: Brightness.dark),
     child: ListenableBuilder(
       listenable: widget.session,
       builder: (context, _) => DefaultTabController(
-        length: 7,
+        length: 6,
         child: Material(
           color: MeetColors.dark.surface,
           child: Column(
@@ -542,38 +748,44 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                   height: 60,
                   child: Row(
                     children: [
-                      Expanded(child: Text('Uchrashuv vositalari', style: MeetText(MeetColors.dark).title)),
-                      PopupMenuButton<String>(
-                        tooltip: 'Eksport',
-                        icon: const Icon(MeetIcons.download, size: 20),
-                        onSelected: (value) async {
-                          try {
-                            if (value == 'json') {
-                              await exportMeetingJson(widget.session.meetingState.data);
-                            } else {
-                              await saveMeetingArtifact(
-                                Uint8List.fromList(
-                                  utf8.encode(meetingTasksCsv(widget.session.meetingState.items('tasks'))),
-                                ),
-                                'vazifalar.csv',
-                                'csv',
-                              );
+                      Expanded(child: Text(_title, style: MeetText(MeetColors.dark).title)),
+                      if (widget.panel == MeetingPanel.materials)
+                        PopupMenuButton<String>(
+                          tooltip: tr('Eksport', 'Экспорт', 'Export'),
+                          icon: const Icon(MeetIcons.download, size: 20),
+                          onSelected: (value) async {
+                            try {
+                              if (value == 'json') {
+                                await exportMeetingJson(widget.session.meetingState.data);
+                              } else {
+                                await saveMeetingArtifact(
+                                  Uint8List.fromList(
+                                    utf8.encode(meetingTasksCsv(widget.session.meetingState.items('tasks'))),
+                                  ),
+                                  'vazifalar.csv',
+                                  'csv',
+                                );
+                              }
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(tr('Eksport bajarilmadi.', 'Экспорт не выполнен.', 'Export failed.')),
+                                  ),
+                                );
+                              }
                             }
-                          } catch (_) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(
-                                context,
-                              ).showSnackBar(const SnackBar(content: Text('Eksport bajarilmadi.')));
-                            }
-                          }
-                        },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'json', child: Text('Uchrashuv JSON')),
-                          PopupMenuItem(value: 'csv', child: Text('Vazifalar CSV')),
-                        ],
-                      ),
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'json',
+                              child: Text(tr('Uchrashuv JSON', 'Встреча JSON', 'Meeting JSON')),
+                            ),
+                            PopupMenuItem(value: 'csv', child: Text(tr('Vazifalar CSV', 'Задачи CSV', 'Tasks CSV'))),
+                          ],
+                        ),
                       IconButton(
-                        tooltip: 'Panelni yopish',
+                        tooltip: tr('Panelni yopish', 'Закрыть панель', 'Close the panel'),
                         onPressed: widget.onClose,
                         icon: const Icon(MeetIcons.close, size: 20),
                       ),
@@ -581,32 +793,33 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                   ),
                 ),
               ),
-              const TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [
-                  Tab(text: 'Qaydlar'),
-                  Tab(text: 'Agenda'),
-                  Tab(text: 'Vazifalar'),
-                  Tab(text: 'Qarorlar'),
-                  Tab(text: 'Savollar'),
-                  Tab(text: 'So‘rovlar'),
-                  Tab(text: 'Odamlar'),
-                ],
-              ),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    _items('notes', 'note.put', 'Qayd', MeetIcons.notes),
-                    _items('agenda', 'agenda.put', 'Mavzu', MeetIcons.agenda, hostOnly: true),
-                    _items('tasks', 'task.put', 'Vazifa', MeetIcons.tasks),
-                    _items('decisions', 'decision.put', 'Qaror', MeetIcons.decisions),
-                    _questions(),
-                    _polls(),
-                    _people(),
+              if (widget.panel == MeetingPanel.materials) ...[
+                TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: [
+                    Tab(text: tr('Qaydlar', 'Заметки', 'Notes')),
+                    Tab(text: tr('Agenda', 'Повестка', 'Agenda')),
+                    Tab(text: tr('Vazifalar', 'Задачи', 'Tasks')),
+                    Tab(text: tr('Qarorlar', 'Решения', 'Decisions')),
+                    Tab(text: tr('Savollar', 'Вопросы', 'Questions')),
+                    Tab(text: tr('So‘rovlar', 'Опросы', 'Polls')),
                   ],
                 ),
-              ),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      _items('notes', 'note.put', tr('Qayd', 'Заметка', 'Note'), MeetIcons.notes),
+                      _items('agenda', 'agenda.put', tr('Mavzu', 'Тема', 'Topic'), MeetIcons.agenda, hostOnly: true),
+                      _items('tasks', 'task.put', tr('Vazifa', 'Задача', 'Task'), MeetIcons.tasks),
+                      _items('decisions', 'decision.put', tr('Qaror', 'Решение', 'Decision'), MeetIcons.decisions),
+                      _questions(),
+                      _polls(),
+                    ],
+                  ),
+                ),
+              ] else
+                Expanded(child: widget.panel == MeetingPanel.users ? _users() : _settings()),
               if (_busy) const LinearProgressIndicator(minHeight: 2),
             ],
           ),

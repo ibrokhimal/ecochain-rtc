@@ -13,18 +13,26 @@ class MeetingService {
   /// The call. A [ChangeNotifier]: listen to it for connection / meeting state.
   final RtcSession session;
 
-  /// Connects to the room described by [request].
-  Future<void> join(JoinRequest request) => session.connect(
-    RtcConnectOptions(
-      url: request.url,
-      token: request.token,
-      tokenProvider: request.tokenProvider,
-      microphone: request.microphone,
-      camera: request.camera,
-      systemCall: MeetingStrings.systemCall('Ecochain Meet'),
-      allowInsecureLocalhost: Env.allowInsecureLocalhost,
-    ),
-  );
+  /// Link of the current or last call, shown in the call to share it; `null`
+  /// for calls joined without a link (the developer form).
+  Uri? get inviteLink => _inviteLink;
+  Uri? _inviteLink;
+
+  /// Connects to the room described by [request], joined with [inviteLink].
+  Future<void> join(JoinRequest request, {Uri? inviteLink}) {
+    _inviteLink = inviteLink;
+    return session.connect(
+      RtcConnectOptions(
+        url: request.url,
+        token: request.token,
+        tokenProvider: request.tokenProvider,
+        microphone: request.microphone,
+        camera: request.camera,
+        systemCall: MeetingStrings.systemCall('Ecochain Meet'),
+        allowInsecureLocalhost: Env.allowInsecureLocalhost,
+      ),
+    );
+  }
 
   void dispose() => session.dispose();
 }

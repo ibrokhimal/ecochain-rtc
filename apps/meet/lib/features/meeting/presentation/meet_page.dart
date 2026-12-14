@@ -1,3 +1,4 @@
+import 'package:ecochain_meet_app/shared/meeting_languages.dart';
 import 'package:ecochain_meet_app/config/env.dart';
 import 'package:ecochain_meet_app/features/auth/presentation/widgets/account_bar.dart';
 import 'package:ecochain_meet_app/i18n/strings.g.dart';
@@ -27,7 +28,13 @@ class MeetPage extends ConsumerWidget {
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
-        if (session.isActive) return MeetingView(session: session);
+        if (session.isActive) {
+          return MeetingView(
+            session: session,
+            inviteLink: meeting.inviteLink,
+            languages: meetingLanguages(context, ref),
+          );
+        }
         final hasResults = session.meetingState.instanceId != null;
         return Scaffold(
           appBar: hasResults || AuthService.isSupported
