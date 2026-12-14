@@ -136,7 +136,9 @@ class _JoinPanelState extends State<JoinPanel> {
       );
       if (mounted) setState(() => _token.text = token);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Token olinmadi: $e');
+      if (mounted) {
+        setState(() => _error = tr('Token olinmadi: $e', 'Токен не получен: $e', 'Could not get a token: $e'));
+      }
     }
   }
 
@@ -170,7 +172,11 @@ class _JoinPanelState extends State<JoinPanel> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: MeetingStrings.languageListenable,
+    builder: (context, _, _) => _build(context),
+  );
+  Widget _build(BuildContext context) {
     final c = MeetColors.of(context);
     final text = MeetText(c);
     return ColoredBox(
@@ -216,7 +222,14 @@ class _JoinPanelState extends State<JoinPanel> {
                           children: [
                             Text(widget.title, style: text.headline),
                             const SizedBox(height: 2),
-                            Text('Qo‘shilishdan oldin qurilmalarni tanlang', style: text.secondary),
+                            Text(
+                              tr(
+                                'Qo‘shilishdan oldin qurilmalarni tanlang',
+                                'Выберите устройства перед входом',
+                                'Choose your devices before joining',
+                              ),
+                              style: text.secondary,
+                            ),
                           ],
                         ),
                       ),
@@ -262,11 +275,14 @@ class _JoinPanelState extends State<JoinPanel> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  Text('ULANISH', style: text.micro.copyWith(color: c.textTertiary, letterSpacing: .8)),
+                  Text(
+                    tr('ULANISH', 'ПОДКЛЮЧЕНИЕ', 'CONNECTION'),
+                    style: text.micro.copyWith(color: c.textTertiary, letterSpacing: .8),
+                  ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: _url,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: MeetingStrings.serverUrl,
                       hintText: 'wss://…/v1/rtc',
                       prefixIcon: Icon(MeetIcons.server, size: 18),
@@ -280,7 +296,7 @@ class _JoinPanelState extends State<JoinPanel> {
                       Expanded(
                         child: TextField(
                           controller: _room,
-                          decoration: const InputDecoration(labelText: MeetingStrings.room),
+                          decoration: InputDecoration(labelText: MeetingStrings.room),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -294,7 +310,7 @@ class _JoinPanelState extends State<JoinPanel> {
                       Expanded(
                         child: TextField(
                           controller: _name,
-                          decoration: const InputDecoration(labelText: MeetingStrings.name),
+                          decoration: InputDecoration(labelText: MeetingStrings.name),
                         ),
                       ),
                     ],
@@ -332,7 +348,7 @@ class _JoinPanelState extends State<JoinPanel> {
                       TextButton.icon(
                         onPressed: _busy ? null : () => unawaited(_fetchToken()),
                         icon: const Icon(MeetIcons.key, size: 16),
-                        label: const Text(MeetingStrings.devToken),
+                        label: Text(MeetingStrings.devToken),
                       ),
                     ],
                   ),
@@ -365,7 +381,7 @@ class _JoinPanelState extends State<JoinPanel> {
                             child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent),
                           )
                         : const Icon(MeetIcons.join, size: 18),
-                    label: const Text(MeetingStrings.join),
+                    label: Text(MeetingStrings.join),
                   ),
                 ],
               ),
@@ -424,7 +440,7 @@ class _DeviceToggle extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodyStrong),
-              Text(on ? 'Yoqilgan' : 'O‘chirilgan', style: text.caption),
+              Text(on ? 'Yoqilgan' : tr('O‘chirilgan', 'Выключено', 'Off'), style: text.caption),
             ],
           ),
         ),

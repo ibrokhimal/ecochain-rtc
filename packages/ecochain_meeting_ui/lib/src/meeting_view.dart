@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'keep_awake.dart';
 import 'meet_design.dart';
@@ -33,7 +34,14 @@ import 'tile_layout.dart';
 /// ```
 class MeetingView extends StatelessWidget {
   /// Creates the view.
-  const MeetingView({super.key, required this.session, this.onMinimize, this.title = 'Ecochain Meet'});
+  const MeetingView({
+    super.key,
+    required this.session,
+    this.onMinimize,
+    this.title = 'Ecochain Meet',
+    this.inviteLink,
+    this.languages,
+  });
 
   /// Session to show.
   final RtcSession session;
@@ -44,19 +52,43 @@ class MeetingView extends StatelessWidget {
   /// Top bar title.
   final String title;
 
+  /// Link others join this meeting with. The top bar copies it; hidden when `null`.
+  final Uri? inviteLink;
+
+  /// Language choice of the app, shown in the settings panel; hidden when `null`.
+  final MeetingLanguages? languages;
+
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: MeetingStrings.languageListenable,
+    builder: (context, _, _) => _build(context),
+  );
+  Widget _build(BuildContext context) => Theme(
     data: meetingTheme(brightness: Brightness.dark),
-    child: _MeetingScreen(session: session, onMinimize: onMinimize, title: title),
+    child: _MeetingScreen(
+      session: session,
+      onMinimize: onMinimize,
+      title: title,
+      inviteLink: inviteLink,
+      languages: languages,
+    ),
   );
 }
 
 class _MeetingScreen extends StatefulWidget {
-  const _MeetingScreen({required this.session, required this.onMinimize, required this.title});
+  const _MeetingScreen({
+    required this.session,
+    required this.onMinimize,
+    required this.title,
+    required this.inviteLink,
+    required this.languages,
+  });
 
   final RtcSession session;
   final VoidCallback? onMinimize;
   final String title;
+  final Uri? inviteLink;
+  final MeetingLanguages? languages;
 
   @override
   State<_MeetingScreen> createState() => _MeetingScreenState();
@@ -65,7 +97,9 @@ class _MeetingScreen extends StatefulWidget {
 class _MeetingScreenState extends State<_MeetingScreen> {
   String? _pinned;
   String? _notice;
-  bool _toolsOpen = false;
+
+  /// Panel open at the side on wide screens.
+  MeetingPanel? _panel;
   DateTime? _since;
   StreamSubscription<RtcEvent>? _events;
 
@@ -85,10 +119,18 @@ class _MeetingScreenState extends State<_MeetingScreen> {
     _onSession();
     _events = _session.events.listen((event) {
       if (event is RtcParticipantJoined && mounted) {
-        _showNotice('${event.participant.name} qo‘shildi');
+        _showNotice(
+          tr(
+            '${event.participant.name} qo‘shildi',
+            '${event.participant.name} присоединился(-ась)',
+            '${event.participant.name} joined',
+          ),
+        );
       }
       if (event is RtcReaction && mounted) {
-        final name = _session.participants.where((p) => p.id == event.participantId).firstOrNull?.name ?? 'Ishtirokchi';
+        final name =
+            _session.participants.where((p) => p.id == event.participantId).firstOrNull?.name ??
+            tr('Ishtirokchi', 'Участник', 'Participant');
         _showNotice(
           '$name ${switch (event.reaction) {
             'clap' => '👏',
@@ -115,6 +157,11 @@ class _MeetingScreenState extends State<_MeetingScreen> {
     });
   }
 
+  Future<void> _copyInviteLink(Uri link) async {
+    await Clipboard.setData(ClipboardData(text: link.toString()));
+    if (mounted) _showNotice(MeetingStrings.linkCopied);
+  }
+
   Future<void> _run(Future<void> Function() action) async {
     try {
       await action();
@@ -125,9 +172,10 @@ class _MeetingScreenState extends State<_MeetingScreen> {
 
   bool get _wide => MediaQuery.sizeOf(context).width >= 1000;
 
-  void _tools() {
+  /// Opens [panel]: at the side on wide screens (again closes it), else in a sheet.
+  void _open(MeetingPanel panel) {
     if (_wide) {
-      setState(() => _toolsOpen = !_toolsOpen);
+      setState(() => _panel = _panel == panel ? null : panel);
       return;
     }
     showModalBottomSheet<void>(
@@ -138,7 +186,12 @@ class _MeetingScreenState extends State<_MeetingScreen> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(MeetShapes.lg))),
       builder: (context) => SizedBox(
         height: MediaQuery.sizeOf(context).height * .85,
-        child: MeetingToolsPanel(session: _session, onClose: () => Navigator.pop(context)),
+        child: MeetingToolsPanel(
+          session: _session,
+          panel: panel,
+          languages: widget.languages,
+          onClose: () => Navigator.pop(context),
+        ),
       ),
     );
   }
@@ -148,17 +201,28 @@ class _MeetingScreenState extends State<_MeetingScreen> {
       final choice = await showDialog<String>(
         context: context,
         builder: (context) => SimpleDialog(
-          title: const Text('Ekran ulashish'),
+          title: Text(tr('Ekran ulashish', 'Показ экрана', 'Screen sharing')),
           contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
           children: [
-            _DialogOption(icon: MeetIcons.share, label: 'Boshqa oyna yoki monitor', value: 'switch'),
+            _DialogOption(
+              icon: MeetIcons.share,
+              label: tr('Boshqa oyna yoki monitor', 'Другое окно или монитор', 'Another window or screen'),
+              value: 'switch',
+            ),
             if (_session.supportsMeetingTools)
               _DialogOption(
                 icon: _session.meetingState.paused ? MeetIcons.playSmall : MeetIcons.hourglass,
-                label: _session.meetingState.paused ? 'Davom etish' : 'Vaqtincha yashirish',
+                label: _session.meetingState.paused
+                    ? tr('Davom etish', 'Продолжить', 'Resume')
+                    : tr('Vaqtincha yashirish', 'Временно скрыть', 'Hide for now'),
                 value: 'pause',
               ),
-            _DialogOption(icon: MeetIcons.stopShare, label: 'Ulashishni to‘xtatish', value: 'stop', danger: true),
+            _DialogOption(
+              icon: MeetIcons.stopShare,
+              label: tr('Ulashishni to‘xtatish', 'Остановить показ', 'Stop sharing'),
+              value: 'stop',
+              danger: true,
+            ),
           ],
         ),
       );
@@ -216,7 +280,7 @@ class _MeetingScreenState extends State<_MeetingScreen> {
             session.localParticipant != null &&
             (session.meetingState.data['presentation_offer'] as Map?)?['participant_id'] ==
                 session.localParticipant?.id;
-        final sidePanel = _toolsOpen && _wide;
+        final sidePanel = _wide ? _panel : null;
 
         final Widget content;
         if (session.connectionState == RtcConnectionState.disconnected) {
@@ -226,10 +290,18 @@ class _MeetingScreenState extends State<_MeetingScreen> {
             tone: c.textSecondary,
           );
         } else if (session.waitingForAdmission) {
-          content = const _StageMessage(
+          content = _StageMessage(
             icon: MeetIcons.hourglass,
-            title: 'Mezbon ruxsati kutilmoqda…',
-            subtitle: 'Hozircha mikrofon va kamera ulashilmayapti.',
+            title: tr(
+              'Mezbon ruxsati kutilmoqda…',
+              'Ожидание разрешения организатора…',
+              'Waiting for the host to let you in…',
+            ),
+            subtitle: tr(
+              'Hozircha mikrofon va kamera ulashilmayapti.',
+              'Микрофон и камера пока не передаются.',
+              'Your microphone and camera are not shared yet.',
+            ),
             loading: true,
           );
         } else if (session.supportsMeetingTools && session.meetingState.presentation != null) {
@@ -262,8 +334,12 @@ class _MeetingScreenState extends State<_MeetingScreen> {
                   session: session,
                   since: _since,
                   onMinimize: widget.onMinimize,
-                  toolsOpen: sidePanel,
-                  onTools: session.supportsMeetingTools ? _tools : null,
+                  openPanel: sidePanel,
+                  onPanel: _open,
+                  onCopyLink: switch (widget.inviteLink) {
+                    final link? => () => unawaited(_copyInviteLink(link)),
+                    null => null,
+                  },
                 ),
                 Expanded(
                   child: Row(
@@ -296,14 +372,20 @@ class _MeetingScreenState extends State<_MeetingScreen> {
                           ],
                         ),
                       ),
-                      if (sidePanel)
+                      if (sidePanel != null)
                         Container(
                           width: 360,
                           decoration: BoxDecoration(
                             color: c.surface,
                             border: Border(left: BorderSide(color: c.divider)),
                           ),
-                          child: MeetingToolsPanel(session: session, onClose: () => setState(() => _toolsOpen = false)),
+                          child: MeetingToolsPanel(
+                            key: ValueKey(sidePanel),
+                            session: session,
+                            panel: sidePanel,
+                            languages: widget.languages,
+                            onClose: () => setState(() => _panel = null),
+                          ),
                         ),
                     ],
                   ),
@@ -340,16 +422,18 @@ class _TopBar extends StatelessWidget {
     required this.session,
     required this.since,
     required this.onMinimize,
-    required this.toolsOpen,
-    required this.onTools,
+    required this.openPanel,
+    required this.onPanel,
+    required this.onCopyLink,
   });
 
   final String title;
   final RtcSession session;
   final DateTime? since;
   final VoidCallback? onMinimize;
-  final bool toolsOpen;
-  final VoidCallback? onTools;
+  final MeetingPanel? openPanel;
+  final void Function(MeetingPanel panel) onPanel;
+  final VoidCallback? onCopyLink;
 
   @override
   Widget build(BuildContext context) {
@@ -368,7 +452,11 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           if (onMinimize != null) ...[
-            _BarButton(icon: MeetIcons.back, tooltip: 'Chatga qaytish', onPressed: onMinimize),
+            _BarButton(
+              icon: MeetIcons.back,
+              tooltip: tr('Chatga qaytish', 'Вернуться в чат', 'Back to chat'),
+              onPressed: onMinimize,
+            ),
             const SizedBox(width: 4),
           ],
           Expanded(
@@ -402,27 +490,43 @@ class _TopBar extends StatelessWidget {
           ),
           if (recording?.isProcessing == true)
             MeetPill(
-              label: compact ? 'Yozuv' : 'Yozuv tayyorlanmoqda',
+              label: compact
+                  ? tr('Yozuv', 'Запись', 'Recording')
+                  : tr('Yozuv tayyorlanmoqda', 'Запись готовится', 'Preparing the recording'),
               icon: MeetIcons.hourglass,
               color: c.warning,
               background: c.warning.withValues(alpha: .14),
             )
           else if (recording?.isActive == true)
             MeetPill(
-              label: compact ? 'REC' : 'Yozilmoqda',
+              label: compact ? 'REC' : tr('Yozilmoqda', 'Идёт запись', 'Recording'),
               dot: true,
               color: c.danger,
               background: c.danger.withValues(alpha: .14),
             ),
-          if (onTools != null) ...[
-            const SizedBox(width: 6),
+          const SizedBox(width: 6),
+          _BarButton(
+            icon: MeetIcons.people,
+            tooltip: MeetingStrings.users,
+            onPressed: () => onPanel(MeetingPanel.users),
+            active: openPanel == MeetingPanel.users,
+            badge: session.supportsMeetingTools ? meetingUsersAttention(session) : 0,
+          ),
+          if (session.supportsMeetingTools)
             _BarButton(
-              icon: MeetIcons.sidePanel,
-              tooltip: 'Uchrashuv vositalari',
-              onPressed: onTools,
-              active: toolsOpen,
+              icon: MeetIcons.materials,
+              tooltip: MeetingStrings.materials,
+              onPressed: () => onPanel(MeetingPanel.materials),
+              active: openPanel == MeetingPanel.materials,
             ),
-          ],
+          if (onCopyLink != null)
+            _BarButton(icon: MeetIcons.link, tooltip: MeetingStrings.copyLink, onPressed: onCopyLink),
+          _BarButton(
+            icon: MeetIcons.settings,
+            tooltip: MeetingStrings.settings,
+            onPressed: () => onPanel(MeetingPanel.settings),
+            active: openPanel == MeetingPanel.settings,
+          ),
         ],
       ),
     );
@@ -468,12 +572,21 @@ class _ElapsedState extends State<_Elapsed> {
 
 /// Round icon button of a bar, like Messenger's `AppIconButton`.
 class _BarButton extends StatelessWidget {
-  const _BarButton({required this.icon, required this.tooltip, required this.onPressed, this.active = false});
+  const _BarButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.active = false,
+    this.badge = 0,
+  });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
   final bool active;
+
+  /// Count of things waiting for the user; a highlighted number when above 0.
+  final int badge;
 
   @override
   Widget build(BuildContext context) {
@@ -490,7 +603,39 @@ class _BarButton extends StatelessWidget {
           hoverColor: c.hover,
           child: SizedBox.square(
             dimension: 40,
-            child: Icon(icon, size: 20, color: onPressed == null ? fg.withValues(alpha: .4) : fg),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                Icon(icon, size: 20, color: onPressed == null ? fg.withValues(alpha: .4) : fg),
+                if (badge > 0)
+                  PositionedDirectional(
+                    top: 3,
+                    end: 1,
+                    child: Container(
+                      key: const Key('meeting.barBadge'),
+                      constraints: const BoxConstraints(minWidth: 18),
+                      height: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: c.warning,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(color: c.surface, width: 1.5),
+                      ),
+                      child: Text(
+                        badge > 99 ? '99+' : '$badge',
+                        style: const TextStyle(
+                          color: Color(0xFF1A1200),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -589,15 +734,24 @@ class _OfferCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  onAccept == null ? MeetingStrings.screenShareUnsupported : 'Sizga taqdimot qilish taklif qilindi.',
+                  onAccept == null
+                      ? MeetingStrings.screenShareUnsupported
+                      : tr(
+                          'Sizga taqdimot qilish taklif qilindi.',
+                          'Вам предложили провести презентацию.',
+                          'You were invited to present.',
+                        ),
                   style: MeetText(c).bodyStrong,
                 ),
               ),
               const SizedBox(width: 8),
-              TextButton(onPressed: onDecline, child: const Text('Rad etish')),
+              TextButton(onPressed: onDecline, child: Text(tr('Rad etish', 'Отклонить', 'Decline'))),
               if (onAccept != null) ...[
                 const SizedBox(width: 4),
-                FilledButton(onPressed: onAccept, child: const Text('Manbani tanlash')),
+                FilledButton(
+                  onPressed: onAccept,
+                  child: Text(tr('Manbani tanlash', 'Выбрать источник', 'Choose a source')),
+                ),
               ],
             ],
           ),
@@ -643,11 +797,23 @@ class _Captions extends StatelessWidget {
                     const SizedBox(width: 6),
                   ],
                   Text(switch (status) {
-                    'starting' => 'Transkript boshlanmoqda…',
-                    'running' => 'Jonli transkript',
-                    'stopping' => 'Transkript yakunlanmoqda…',
-                    'failed' => 'Transkriptni tayyorlab bo‘lmadi',
-                    _ => 'Transkript saqlandi',
+                    'starting' => tr(
+                      'Transkript boshlanmoqda…',
+                      'Расшифровка запускается…',
+                      'Starting the transcript…',
+                    ),
+                    'running' => tr('Jonli transkript', 'Живая расшифровка', 'Live transcript'),
+                    'stopping' => tr(
+                      'Transkript yakunlanmoqda…',
+                      'Расшифровка завершается…',
+                      'Finishing the transcript…',
+                    ),
+                    'failed' => tr(
+                      'Transkriptni tayyorlab bo‘lmadi',
+                      'Не удалось подготовить расшифровку',
+                      'Could not prepare the transcript',
+                    ),
+                    _ => tr('Transkript saqlandi', 'Расшифровка сохранена', 'Transcript saved'),
                   }, style: text.micro.copyWith(color: c.textSecondary, letterSpacing: .3)),
                 ],
               ),
@@ -1234,14 +1400,18 @@ class _Controls extends StatelessWidget {
       if (session.isHost && session.supportsCaptions)
         _MenuEntry(
           icon: MeetIcons.captions,
-          label: captionsOn ? 'Transkriptni to‘xtatish' : 'Jonli transkript',
+          label: captionsOn
+              ? tr('Transkriptni to‘xtatish', 'Остановить расшифровку', 'Stop the transcript')
+              : tr('Jonli transkript', 'Живая расшифровка', 'Live transcript'),
           enabled: active && session.captionsState['status'] != 'stopping',
           onSelected: () => onError(captionsOn ? session.stopCaptions : session.startCaptions),
         ),
       if (session.isHost && session.supportsRecording)
         _MenuEntry(
           icon: recordingOn ? MeetIcons.stopRecord : MeetIcons.record,
-          label: recordingOn ? 'Yozuvni to‘xtatish' : 'Yozib olish',
+          label: recordingOn
+              ? tr('Yozuvni to‘xtatish', 'Остановить запись', 'Stop recording')
+              : tr('Yozib olish', 'Записать', 'Record'),
           enabled: active && session.recordingState?.isProcessing != true,
           danger: !recordingOn,
           onSelected: () => onError(recordingOn ? session.stopRecording : session.startRecording),
@@ -1270,7 +1440,7 @@ class _Controls extends StatelessWidget {
       if (mobile)
         _DockButton(
           icon: MeetIcons.switchCamera,
-          label: 'Almashtirish',
+          label: tr('Almashtirish', 'Сменить', 'Switch'),
           tooltip: MeetingStrings.switchCamera,
           showLabel: labels,
           onPressed: canSend && session.cameraEnabled ? () => onError(session.switchCamera) : null,
@@ -1289,15 +1459,15 @@ class _Controls extends StatelessWidget {
       if (session.supportsMeetingTools) ...[
         _DockButton(
           icon: MeetIcons.reaction,
-          label: 'Reaksiya',
+          label: tr('Reaksiya', 'Реакция', 'Reaction'),
           showLabel: labels,
           menu: [
-            for (final (value, label) in const [
-              ('thumbs_up', '👍  Ma’qullash'),
-              ('clap', '👏  Qarsak'),
-              ('heart', '❤️  Rahmat'),
-              ('understood', '✅  Tushundim'),
-              ('confused', '❓  Tushunmadim'),
+            for (final (value, label) in [
+              ('thumbs_up', tr('👍  Ma’qullash', '👍  Одобрить', '👍  Approve')),
+              ('clap', tr('👏  Qarsak', '👏  Аплодисменты', '👏  Applause')),
+              ('heart', tr('❤️  Rahmat', '❤️  Спасибо', '❤️  Thanks')),
+              ('understood', tr('✅  Tushundim', '✅  Понятно', '✅  Understood')),
+              ('confused', tr('❓  Tushunmadim', '❓  Непонятно', '❓  Confused')),
             ])
               _MenuEntry(
                 label: label,
@@ -1312,14 +1482,16 @@ class _Controls extends StatelessWidget {
         ),
         _DockButton(
           icon: MeetIcons.hand,
-          label: handUp ? 'Qo‘lni tushirish' : 'Qo‘l ko‘tarish',
+          label: handUp
+              ? tr('Qo‘lni tushirish', 'Опустить руку', 'Lower hand')
+              : tr('Qo‘l ko‘tarish', 'Поднять руку', 'Raise hand'),
           tone: handUp ? _Tone.active : _Tone.normal,
           showLabel: labels,
           onPressed: active ? () => meetingAction({'type': 'hand.set', 'raised': !handUp}) : null,
         ),
         _DockButton(
           icon: MeetIcons.board,
-          label: 'Doska',
+          label: tr('Doska', 'Доска', 'Board'),
           showLabel: labels,
           onPressed: active ? () => meetingAction({'type': 'board.open'}) : null,
         ),
@@ -1327,7 +1499,7 @@ class _Controls extends StatelessWidget {
       if (hostTools.isNotEmpty)
         _DockButton(
           icon: MeetIcons.more,
-          label: 'Yana',
+          label: tr('Yana', 'Ещё', 'More'),
           showLabel: labels,
           dot: recordingOn || captionsOn ? (recordingOn ? c.danger : c.accent) : null,
           menu: hostTools,

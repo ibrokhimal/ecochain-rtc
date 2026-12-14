@@ -5,6 +5,7 @@ import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'artifact_export.dart';
+import 'strings.dart';
 
 /// Speaker-labelled transcripts and host-reviewed processing results.
 class MeetingProcessing extends StatefulWidget {
@@ -38,7 +39,15 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
       await action();
       await widget.onChanged();
     } catch (_) {
-      if (mounted) setState(() => _message = 'Amal bajarilmadi. Natijalarni yangilang va qayta tekshiring.');
+      if (mounted) {
+        setState(
+          () => _message = tr(
+            'Amal bajarilmadi. Natijalarni yangilang va qayta tekshiring.',
+            'Действие не выполнено. Обновите результаты и проверьте снова.',
+            'The action failed. Refresh the results and check again.',
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -52,7 +61,10 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
       children: [
         if (_busy) const LinearProgressIndicator(),
         if (_message != null) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(_message!)),
-        const Text('Transkript', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        Text(
+          tr('Transkript', 'Расшифровка', 'Transcript'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 8),
         if (_manage && _has('stt'))
           for (final recording in widget.state.items('recordings').where((j) => j['status'] == 'ready'))
@@ -65,12 +77,22 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                         await widget.archive!.transcribe(recording['id'] as String);
                       }),
                 icon: const Icon(Icons.transcribe),
-                label: const Text('Yozuvdan transkript tayyorlash'),
+                label: Text(
+                  tr('Yozuvdan transkript tayyorlash', 'Сделать расшифровку записи', 'Transcribe the recording'),
+                ),
               ),
             ),
         for (final job in jobs.where((j) => j['kind'] == 'transcript'))
           ExpansionTile(
-            title: Text(job['mode'] == 'live' ? 'Jonli uchrashuv transkripti' : 'Yozuv transkripti'),
+            title: Text(
+              job['mode'] == 'live'
+                  ? tr(
+                      'Jonli uchrashuv transkripti',
+                      'Расшифровка встречи в реальном времени',
+                      'Live meeting transcript',
+                    )
+                  : tr('Yozuv transkripti', 'Расшифровка записи', 'Recording transcript'),
+            ),
             subtitle: Text(_status(job['status'])),
             children: [
               if ((job['segments'] as List? ?? []).isNotEmpty)
@@ -85,14 +107,16 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                       );
                     }),
                     icon: const Icon(Icons.download),
-                    label: const Text('SRT saqlash'),
+                    label: Text(tr('SRT saqlash', 'Сохранить SRT', 'Save SRT')),
                   ),
                 ),
               for (final row in _segments(job))
                 ListTile(
                   dense: true,
                   title: SelectableText(row['text'] as String? ?? ''),
-                  subtitle: Text('${_time(row['start_ms'])} · ${row['name'] ?? 'Ishtirokchi'}'),
+                  subtitle: Text(
+                    '${_time(row['start_ms'])} · ${row['name'] ?? tr('Ishtirokchi', 'Участник', 'Participant')}',
+                  ),
                 ),
               if (_manage && _has('summary') && job['status'] == 'ready')
                 TextButton(
@@ -101,16 +125,34 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                       : () => _run(() async {
                           await widget.archive!.summarize(transcriptJobId: job['id'] as String);
                         }),
-                  child: const Text('Shu transkriptdan xulosa tayyorlash'),
+                  child: Text(
+                    tr(
+                      'Shu transkriptdan xulosa tayyorlash',
+                      'Сделать итоги по этой расшифровке',
+                      'Summarize this transcript',
+                    ),
+                  ),
                 ),
             ],
           ),
         if (!jobs.any((j) => j['kind'] == 'transcript'))
-          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('Transkript hali tayyorlanmagan.')),
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              tr('Transkript hali tayyorlanmagan.', 'Расшифровка ещё не готова.', 'The transcript is not ready yet.'),
+            ),
+          ),
         const Divider(height: 32),
-        const Text('Xulosa va keyingi ishlar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
-        const Text(
-          'Tayyorlangan matn qoralama hisoblanadi. Qaydlar va vazifalar mezbon tekshirib tasdiqlaganidan keyin qo‘shiladi.',
+        Text(
+          tr('Xulosa va keyingi ishlar', 'Итоги и следующие шаги', 'Summary and next steps'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+        ),
+        Text(
+          tr(
+            'Tayyorlangan matn qoralama hisoblanadi. Qaydlar va vazifalar mezbon tekshirib tasdiqlaganidan keyin qo‘shiladi.',
+            'Подготовленный текст — черновик. Заметки и задачи добавятся после проверки и подтверждения организатором.',
+            'The prepared text is a draft. Notes and tasks are added once the host has reviewed and approved them.',
+          ),
         ),
         if (_manage && _has('summary'))
           Align(
@@ -121,7 +163,7 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                   : () => _run(() async {
                       await widget.archive!.summarize();
                     }),
-              child: const Text('Qaydlardan xulosa tayyorlash'),
+              child: Text(tr('Qaydlardan xulosa tayyorlash', 'Сделать итоги по заметкам', 'Summarize the notes')),
             ),
           ),
         for (final job in jobs.where((j) => j['kind'] == 'summary'))
@@ -132,26 +174,38 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                 ? Text((job['draft'] as Map)['summary'] as String? ?? '', maxLines: 3, overflow: TextOverflow.ellipsis)
                 : null,
             trailing: job['status'] == 'draft' && _manage
-                ? TextButton(onPressed: _busy ? null : () => _reviewSummary(job), child: const Text('Tekshirish'))
+                ? TextButton(
+                    onPressed: _busy ? null : () => _reviewSummary(job),
+                    child: Text(tr('Tekshirish', 'Проверить', 'Review')),
+                  )
                 : null,
           ),
         const Divider(height: 32),
-        const Text('Jira vazifalari', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        Text(
+          tr('Jira vazifalari', 'Задачи Jira', 'Jira issues'),
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+        ),
         if (_manage && _has('jira'))
           for (final task in widget.state.items('tasks'))
             ListTile(
               title: Text(task['text'] as String? ?? ''),
               trailing: TextButton(
                 onPressed: _busy ? null : () => _jiraPreview(task),
-                child: const Text('Jira’ga tayyorlash'),
+                child: Text(tr('Jira’ga tayyorlash', 'Подготовить для Jira', 'Prepare for Jira')),
               ),
             ),
         for (final job in jobs.where((j) => j['kind'] == 'jira'))
           ListTile(
-            title: Text((job['preview'] as Map?)?['summary'] as String? ?? 'Jira vazifasi'),
+            title: Text(
+              (job['preview'] as Map?)?['summary'] as String? ?? tr('Jira vazifasi', 'Задача Jira', 'Jira issue'),
+            ),
             subtitle: Text(
               job['status'] == 'uncertain'
-                  ? 'Yaratilganini tasdiqlab bo‘lmadi. Tekshirish qayta vazifa yaratmaydi.'
+                  ? tr(
+                      'Yaratilganini tasdiqlab bo‘lmadi. Tekshirish qayta vazifa yaratmaydi.',
+                      'Не удалось подтвердить создание. Проверка не создаёт задачу повторно.',
+                      'Could not confirm it was created. Checking again does not create another issue.',
+                    )
                   : _status(job['status']),
             ),
             trailing: job['status'] == 'created'
@@ -165,19 +219,29 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                         }
                       }
                     },
-                    child: Text((job['issue'] as Map?)?['key'] as String? ?? 'Ochish'),
+                    child: Text((job['issue'] as Map?)?['key'] as String? ?? tr('Ochish', 'Открыть', 'Open')),
                   )
                 : _manage && ['draft', 'pending', 'uncertain'].contains(job['status'])
                 ? TextButton(
                     onPressed: _busy ? null : () => _reviewJira(job),
-                    child: Text(job['status'] == 'draft' ? 'Ko‘rib chiqish' : 'Natijani tekshirish'),
+                    child: Text(
+                      job['status'] == 'draft'
+                          ? tr('Ko‘rib chiqish', 'Просмотреть', 'Review')
+                          : tr('Natijani tekshirish', 'Проверить результат', 'Check the result'),
+                    ),
                   )
                 : null,
           ),
         if (!_manage)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('Transkript tayyorlash, xulosani tasdiqlash va Jira’ga yuborish mezbonga ochiq.'),
+            child: Text(
+              tr(
+                'Transkript tayyorlash, xulosani tasdiqlash va Jira’ga yuborish mezbonga ochiq.',
+                'Расшифровку, утверждение итогов и отправку в Jira выполняет организатор.',
+                'Only the host can transcribe, approve the summary and send to Jira.',
+              ),
+            ),
           ),
       ],
     );
@@ -188,9 +252,9 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
     return DropdownButtonFormField<String>(
       initialValue: members.contains(controller.text) ? controller.text : '',
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'Mas’ul'),
+      decoration: InputDecoration(labelText: tr('Mas’ul', 'Ответственный', 'Owner')),
       items: [
-        const DropdownMenuItem(value: '', child: Text('Biriktirilmagan')),
+        DropdownMenuItem(value: '', child: Text(tr('Biriktirilmagan', 'Не назначен', 'Unassigned'))),
         for (final id in members)
           DropdownMenuItem(
             value: id,
@@ -214,7 +278,7 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
-          title: const Text('Xulosani tekshirish'),
+          title: Text(tr('Xulosani tekshirish', 'Проверка итогов', 'Review the summary')),
           content: SizedBox(
             width: 620,
             child: SingleChildScrollView(
@@ -224,13 +288,19 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                   TextField(
                     controller: summary,
                     maxLines: 6,
-                    decoration: const InputDecoration(labelText: 'Xulosa'),
+                    decoration: InputDecoration(labelText: tr('Xulosa', 'Итоги', 'Summary')),
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: decisions,
                     maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Qarorlar — har bir qatorda bitta'),
+                    decoration: InputDecoration(
+                      labelText: tr(
+                        'Qarorlar — har bir qatorda bitta',
+                        'Решения — по одному в строке',
+                        'Decisions, one per line',
+                      ),
+                    ),
                   ),
                   for (final task in tasks)
                     Padding(
@@ -240,12 +310,18 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                           TextField(
                             controller: task.text,
                             maxLines: 2,
-                            decoration: const InputDecoration(labelText: 'Vazifa'),
+                            decoration: InputDecoration(labelText: tr('Vazifa', 'Задача', 'Task')),
                           ),
                           _assignee(task.assignee),
                           TextField(
                             controller: task.date,
-                            decoration: const InputDecoration(labelText: 'Muddat: YYYY-MM-DD (ixtiyoriy)'),
+                            decoration: InputDecoration(
+                              labelText: tr(
+                                'Muddat: YYYY-MM-DD (ixtiyoriy)',
+                                'Срок: ГГГГ-ММ-ДД (необязательно)',
+                                'Due: YYYY-MM-DD (optional)',
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -254,14 +330,20 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                     contentPadding: EdgeInsets.zero,
                     value: confirmed,
                     onChanged: (value) => update(() => confirmed = value ?? false),
-                    title: const Text('Matn, qarorlar va vazifalarni tekshirdim. Uchrashuvga qo‘shilsin.'),
+                    title: Text(
+                      tr(
+                        'Matn, qarorlar va vazifalarni tekshirdim. Uchrashuvga qo‘shilsin.',
+                        'Я проверил текст, решения и задачи. Добавить во встречу.',
+                        'I reviewed the text, decisions and tasks. Add them to the meeting.',
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Bekor qilish')),
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Bekor qilish', 'Отмена', 'Cancel'))),
             FilledButton(
               onPressed: confirmed
                   ? () => Navigator.pop(context, {
@@ -273,7 +355,7 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                       ],
                     })
                   : null,
-              child: const Text('Tasdiqlash'),
+              child: Text(tr('Tasdiqlash', 'Подтвердить', 'Approve')),
             ),
           ],
         ),
@@ -306,7 +388,7 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
         context: context,
         builder: (context) => StatefulBuilder(
           builder: (context, update) => AlertDialog(
-            title: const Text('Jira vazifasini tayyorlash'),
+            title: Text(tr('Jira vazifasini tayyorlash', 'Подготовка задачи Jira', 'Prepare a Jira issue')),
             content: SizedBox(
               width: 560,
               child: SingleChildScrollView(
@@ -320,28 +402,34 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                           DropdownMenuItem(value: p['key'] as String, child: Text('${p['key']} · ${p['name']}')),
                       ],
                       onChanged: (value) => update(() => project = value!),
-                      decoration: const InputDecoration(labelText: 'Loyiha'),
+                      decoration: InputDecoration(labelText: tr('Loyiha', 'Проект', 'Project')),
                     ),
                     TextField(
                       controller: title,
-                      decoration: const InputDecoration(labelText: 'Sarlavha'),
+                      decoration: InputDecoration(labelText: tr('Sarlavha', 'Заголовок', 'Title')),
                     ),
                     TextField(
                       controller: description,
                       maxLines: 5,
-                      decoration: const InputDecoration(labelText: 'Tavsif'),
+                      decoration: InputDecoration(labelText: tr('Tavsif', 'Описание', 'Description')),
                     ),
                     _assignee(assignee),
                     TextField(
                       controller: date,
-                      decoration: const InputDecoration(labelText: 'Muddat: YYYY-MM-DD (ixtiyoriy)'),
+                      decoration: InputDecoration(
+                        labelText: tr(
+                          'Muddat: YYYY-MM-DD (ixtiyoriy)',
+                          'Срок: ГГГГ-ММ-ДД (необязательно)',
+                          'Due: YYYY-MM-DD (optional)',
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('Bekor qilish')),
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Bekor qilish', 'Отмена', 'Cancel'))),
               FilledButton(
                 onPressed: () => Navigator.pop(context, {
                   'task_id': task['id'],
@@ -351,7 +439,7 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                   'assignee_identity': assignee.text.trim().isEmpty ? null : assignee.text.trim(),
                   'due_date': date.text.trim().isEmpty ? null : date.text.trim(),
                 }),
-                child: const Text('Ko‘rib chiqish'),
+                child: Text(tr('Ko‘rib chiqish', 'Просмотреть', 'Review')),
               ),
             ],
           ),
@@ -377,7 +465,11 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
-          title: Text(uncertain ? 'Jira natijasini tekshirish' : 'Jira’ga yuborishni tasdiqlash'),
+          title: Text(
+            uncertain
+                ? tr('Jira natijasini tekshirish', 'Проверка результата Jira', 'Check the Jira result')
+                : tr('Jira’ga yuborishni tasdiqlash', 'Подтверждение отправки в Jira', 'Confirm sending to Jira'),
+          ),
           content: SizedBox(
             width: 560,
             child: SingleChildScrollView(
@@ -395,29 +487,45 @@ class _MeetingProcessingState extends State<MeetingProcessing> {
                   SelectableText(preview['description'] as String? ?? ''),
                   const SizedBox(height: 8),
                   Text(
-                    'Jira mas’uli: ${(job['payload'] as Map?)?['fields']?['assignee']?['accountId'] ?? 'Biriktirilmagan'}\nMuddat: ${preview['due_date'] ?? 'Belgilanmagan'}',
+                    '${tr('Jira mas’uli', 'Ответственный в Jira', 'Jira owner')}: ${(job['payload'] as Map?)?['fields']?['assignee']?['accountId'] ?? tr('Biriktirilmagan', 'Не назначен', 'Unassigned')}\n${tr('Muddat', 'Срок', 'Due')}: ${preview['due_date'] ?? tr('Belgilanmagan', 'Не указан', 'Not set')}',
                   ),
                   if (uncertain)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 16),
-                      child: Text('Avvalgi so‘rov natijasi qidiriladi. Yangi yaratish so‘rovi yuborilmaydi.'),
+                      child: Text(
+                        tr(
+                          'Avvalgi so‘rov natijasi qidiriladi. Yangi yaratish so‘rovi yuborilmaydi.',
+                          'Будет найден результат прошлого запроса. Новый запрос на создание не отправляется.',
+                          'The result of the earlier request is looked up. No new create request is sent.',
+                        ),
+                      ),
                     )
                   else
                     CheckboxListTile(
                       contentPadding: EdgeInsets.zero,
                       value: approved,
                       onChanged: (v) => update(() => approved = v ?? false),
-                      title: const Text('Ushbu loyiha va maydonlarni tekshirdim. Jira vazifasi yaratilsin.'),
+                      title: Text(
+                        tr(
+                          'Ushbu loyiha va maydonlarni tekshirdim. Jira vazifasi yaratilsin.',
+                          'Я проверил проект и поля. Создать задачу Jira.',
+                          'I reviewed this project and the fields. Create the Jira issue.',
+                        ),
+                      ),
                     ),
                 ],
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Yopish')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Yopish', 'Закрыть', 'Close'))),
             FilledButton(
               onPressed: uncertain || approved ? () => Navigator.pop(context, true) : null,
-              child: Text(uncertain ? 'Tekshirish' : 'Jira’da yaratish'),
+              child: Text(
+                uncertain
+                    ? tr('Tekshirish', 'Проверить', 'Review')
+                    : tr('Jira’da yaratish', 'Создать в Jira', 'Create in Jira'),
+              ),
             ),
           ],
         ),
@@ -464,17 +572,17 @@ String _time(Object? ms) {
 }
 
 String _status(Object? status) => switch (status) {
-  'queued' => 'Navbatda',
-  'starting' => 'Boshlanmoqda',
-  'running' => 'Tayyorlanmoqda',
-  'draft' => 'Tekshirish uchun qoralama',
-  'confirmed' => 'Tasdiqlangan',
-  'ready' => 'Tayyor',
-  'created' => 'Jira’da yaratildi',
-  'failed' => 'Bajarilmadi',
-  'pending' => 'Javob kutilmoqda',
-  'uncertain' => 'Natijani tekshirish kerak',
-  _ => 'Tayyorlanmoqda',
+  'queued' => tr('Navbatda', 'В очереди', 'Queued'),
+  'starting' => tr('Boshlanmoqda', 'Запуск', 'Starting'),
+  'running' => tr('Tayyorlanmoqda', 'Готовится', 'In progress'),
+  'draft' => tr('Tekshirish uchun qoralama', 'Черновик на проверку', 'Draft to review'),
+  'confirmed' => tr('Tasdiqlangan', 'Утверждено', 'Approved'),
+  'ready' => tr('Tayyor', 'Готово', 'Ready'),
+  'created' => tr('Jira’da yaratildi', 'Создано в Jira', 'Created in Jira'),
+  'failed' => tr('Bajarilmadi', 'Не выполнено', 'Failed'),
+  'pending' => tr('Javob kutilmoqda', 'Ожидание ответа', 'Waiting for a response'),
+  'uncertain' => tr('Natijani tekshirish kerak', 'Нужно проверить результат', 'The result needs checking'),
+  _ => tr('Tayyorlanmoqda', 'Готовится', 'In progress'),
 };
 
 /// Encodes timed, speaker-labelled utterances without HTML subtitle markup.

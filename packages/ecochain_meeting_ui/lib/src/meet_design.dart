@@ -290,6 +290,15 @@ abstract final class MeetIcons {
   /// Icon for "side panel".
   static const sidePanel = LucideIcons.panelRight;
 
+  /// Copies the meeting link.
+  static const link = LucideIcons.link;
+
+  /// Notes, agenda, tasks and the other meeting materials.
+  static const materials = LucideIcons.clipboardList;
+
+  /// Settings.
+  static const settings = LucideIcons.settings;
+
   /// Icon for "people".
   static const people = LucideIcons.users;
 

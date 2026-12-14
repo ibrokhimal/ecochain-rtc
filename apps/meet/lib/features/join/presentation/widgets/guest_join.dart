@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:ecochain_meet_app/shared/meeting_languages.dart';
 import 'package:ecochain_meet_app/config/env.dart';
 import 'package:ecochain_meet_app/core/theme/app_spacing.dart';
 import 'package:ecochain_meet_app/features/join/data/join_failure.dart';
@@ -75,11 +76,18 @@ class _GuestJoinState extends ConsumerState<GuestJoin> {
     });
     final state = ref.watch(provider);
     final staffName = ref.watch(staffJoinProvider(widget.link.server));
-    final session = ref.watch(meetingServiceProvider).session;
+    final meeting = ref.watch(meetingServiceProvider);
+    final session = meeting.session;
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
-        if (session.isActive) return MeetingView(session: session);
+        if (session.isActive) {
+          return MeetingView(
+            session: session,
+            inviteLink: meeting.inviteLink,
+            languages: meetingLanguages(context, ref),
+          );
+        }
         final t = context.t;
         final busy = state.isLoading;
         final waiting = _secondsLeft > 0;

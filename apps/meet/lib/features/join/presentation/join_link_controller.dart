@@ -40,6 +40,7 @@ class JoinLinkController extends _$JoinLinkController {
           microphone: microphone,
           camera: camera,
         ),
+        inviteLink: link.uri,
       );
       if (ref.mounted) state = const AsyncData(true);
     } on JoinFailure catch (e, st) {

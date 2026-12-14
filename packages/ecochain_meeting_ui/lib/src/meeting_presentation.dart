@@ -3,6 +3,7 @@ import 'meet_design.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'collaboration_canvas.dart';
+import 'strings.dart';
 
 /// Shared presentation stage with drawing, native video and fullscreen controls.
 class MeetingPresentation extends StatefulWidget {
@@ -44,7 +45,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${state.isBoard ? 'Umumiy doska' : 'Taqdimot'} · ${presenter?.name ?? ''}',
+                    '${state.isBoard ? tr('Umumiy doska', 'Общая доска', 'Shared board') : tr('Taqdimot', 'Презентация', 'Presentation')} · ${presenter?.name ?? ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: MeetText.of(context).label,
@@ -52,7 +53,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                 ),
                 if (!widget.fullscreen)
                   IconButton(
-                    tooltip: 'To‘liq ekran',
+                    tooltip: tr('To‘liq ekran', 'Полный экран', 'Full screen'),
                     icon: Icon(MeetIcons.fullscreen, size: 18, color: MeetColors.of(context).textSecondary),
                     onPressed: () => showDialog<void>(
                       context: context,
@@ -64,7 +65,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: IconButton(
-                                  tooltip: 'Yopish',
+                                  tooltip: tr('Yopish', 'Закрыть', 'Close'),
                                   onPressed: () => Navigator.pop(context),
                                   icon: Icon(
                                     MeetIcons.exitFullscreen,
@@ -82,7 +83,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                   ),
                 if (state.presenterId == session.localParticipant?.id || session.isHost)
                   IconButton(
-                    tooltip: 'Taqdimotni yopish',
+                    tooltip: tr('Taqdimotni yopish', 'Закрыть презентацию', 'Close the presentation'),
                     icon: Icon(MeetIcons.close, size: 18, color: MeetColors.of(context).textSecondary),
                     onPressed: () async {
                       try {
@@ -93,9 +94,17 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                         }
                       } catch (_) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(
-                            context,
-                          ).showSnackBar(const SnackBar(content: Text('Taqdimotni yopib bo‘lmadi.')));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                tr(
+                                  'Taqdimotni yopib bo‘lmadi.',
+                                  'Не удалось закрыть презентацию.',
+                                  'Could not close the presentation.',
+                                ),
+                              ),
+                            ),
+                          );
                         }
                       }
                     },
@@ -122,8 +131,8 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                   : () async {
                       final file = await openFile(
                         acceptedTypeGroups: [
-                          const XTypeGroup(
-                            label: 'Rasm',
+                          XTypeGroup(
+                            label: tr('Rasm', 'Изображение', 'Image'),
                             extensions: ['png', 'jpg', 'jpeg'],
                             uniformTypeIdentifiers: ['public.png', 'public.jpeg'],
                           ),
@@ -147,7 +156,10 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                         if (mounted && size != _videoSize) setState(() => _videoSize = size);
                       },
                       placeholder: Center(
-                        child: Text('Ekran tasviri kutilmoqda…', style: MeetText.of(context).secondary),
+                        child: Text(
+                          tr('Ekran tasviri kutilmoqda…', 'Ожидание изображения экрана…', 'Waiting for the screen…'),
+                          style: MeetText.of(context).secondary,
+                        ),
                       ),
                     ),
             ),
