@@ -7,6 +7,7 @@ import 'package:ecochain_meet_app/features/auth/data/auth_failure.dart';
 import 'package:ecochain_meet_app/features/auth/data/auth_tokens.dart';
 import 'package:ecochain_meet_app/features/auth/data/oidc_client.dart';
 import 'package:ecochain_meet_app/storage/auth.dart';
+import 'package:ecochain_meet_app/storage/last_meeting.dart';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -140,6 +141,8 @@ class AuthService extends ChangeNotifier {
     _refreshing = null;
     _tokens = null;
     _save(null);
+    // The link of a staff meeting must not stay behind for the next user.
+    await _ref.read(lastMeetingProvider.notifier).clear();
     _set(const SignedOut());
     if (refreshToken == null) return;
     try {
