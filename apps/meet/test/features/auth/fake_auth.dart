@@ -10,3 +10,16 @@ class SignedInAuth extends AuthService {
   @override
   Future<String?> validAccessToken() async => 'staff-token';
 }
+
+/// Signed out; records sign-in attempts.
+class SignedOutAuth extends AuthService {
+  SignedOutAuth(super.ref);
+
+  int signIns = 0;
+
+  @override
+  AuthStatus get status => const SignedOut();
+
+  @override
+  Future<void> signIn() async => signIns++;
+}

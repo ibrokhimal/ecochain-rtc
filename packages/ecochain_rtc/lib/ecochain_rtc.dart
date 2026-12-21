@@ -7,6 +7,7 @@ library;
 export 'src/connection_state.dart';
 export 'src/errors.dart';
 export 'src/events.dart';
+export 'src/device_preview.dart';
 export 'src/media_device.dart';
 export 'src/options.dart';
 export 'src/participant.dart';

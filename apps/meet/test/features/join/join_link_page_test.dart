@@ -297,12 +297,45 @@ void main() {
     expect(find.text(t.join.ended.removed), findsOneWidget);
   });
 
+  testWidgets('the server is named only when it is not the home server', (tester) async {
+    await start(tester, location: '/j/$code');
+    expect(find.byKey(const Key('join.server')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('join.home')));
+    await tester.pumpAndSettle();
+    await paste(tester, 'https://meet.acme.uz/j/$code');
+    await tester.tap(find.byKey(const Key('server.confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('join.server')), findsOneWidget);
+  });
+
+  testWidgets('the guest name and the camera choice are offered again', (tester) async {
+    await start(tester, location: '/j/$code');
+    await tester.tap(find.text(t.join.camera));
+    await join(tester, name: 'Aziz');
+
+    await tester.tap(find.byKey(const Key('join.home')));
+    await tester.pumpAndSettle();
+    await paste(tester, code);
+    expect(tester.widget<TextField>(nameField).controller!.text, 'Aziz');
+    expect(tester.widget<SwitchListTile>(find.byKey(const Key('join.camera'))).value, isFalse);
+    expect(tester.widget<SwitchListTile>(find.byKey(const Key('join.microphone'))).value, isTrue);
+  });
+
   group('pasted link', () {
     testWidgets('of the home server opens the form at once', (tester) async {
       await start(tester);
       await paste(tester, 'https://meet.ecochain.uz/j/$code');
       expect(nameField, findsOneWidget);
       expect(backend.requests, isEmpty);
+    });
+
+    testWidgets('as a bare code opens the home server', (tester) async {
+      await start(tester);
+      await paste(tester, '  $code ');
+      expect(nameField, findsOneWidget);
+      await join(tester);
+      expect(backend.requests.single.uri, Uri.parse('https://meet.ecochain.uz/api/meetings/join'));
     });
 
     testWidgets('of an unknown server asks before the first request, once', (tester) async {

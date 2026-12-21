@@ -74,7 +74,7 @@ final class JoinLinkControllerProvider
 }
 
 String _$joinLinkControllerHash() =>
-    r'1f663208d23a3552ed5e7620dace0396682b4bc7';
+    r'dd36e98d3d3ad17f49de93c4f130fb9d38f6f74e';
 
 /// Joins the meeting of one link: as staff when signed in for its server
 /// (no [name] then), otherwise as a guest.

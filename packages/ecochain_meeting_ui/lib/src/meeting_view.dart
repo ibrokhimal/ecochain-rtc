@@ -1569,7 +1569,6 @@ class _Controls extends StatelessWidget {
 /// than once), so the same name would repeat in the menu. Of a repeated name
 /// the entry [current] points at stays, else the first (the default). Devices
 /// without a name (browsers before permission) are all kept.
-@visibleForTesting
 List<RtcMediaDevice> distinctDevices(List<RtcMediaDevice> devices, String? current) {
   final chosen = <String, RtcMediaDevice>{};
   for (final d in devices) {

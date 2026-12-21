@@ -91,6 +91,11 @@ class _Translations$meet$en extends Translations$meet$uz {
 	@override String get title => 'Ecochain Meet';
 	@override String get defaultName => 'Meet user';
 	@override String get results => 'Meeting results';
+	@override String get headline => 'Video meetings for your team';
+	@override String get subtitle => 'Start a new meeting or join one with a link.';
+	@override String get orJoin => 'Join with a link';
+	@override String get signInHint => 'Sign in with your organization account to create meetings.';
+	@override String get language => 'Language';
 }
 
 // Path: join
@@ -108,8 +113,8 @@ class _Translations$join$en extends Translations$join$uz {
 	@override String get submit => 'Join';
 	@override String retryIn({required Object seconds}) => 'Try again in ${seconds} s';
 	@override String get home => 'Home';
-	@override String get link => 'Meeting link';
-	@override String get openLink => 'Open';
+	@override String get link => 'Meeting link or code';
+	@override String get openLink => 'Join';
 	@override String get linkInvalid => 'The link is wrong. Example: https://meet.ecochain.uz/j/…';
 	@override String get linkInsecure => 'The link must start with https://';
 	@override String unknownServer({required Object server}) => 'Connect to the server “${server}”?';
@@ -117,6 +122,12 @@ class _Translations$join$en extends Translations$join$uz {
 	@override String get connect => 'Connect';
 	@override String asStaff({required Object name}) => 'You join as ${name}';
 	@override String get asStaffNoName => 'You join with your organization account';
+	@override String copiedLink({required Object link}) => 'Join the copied link: ${link}';
+	@override String get cameraOff => 'Camera is off';
+	@override String get cameraFailed => 'The camera could not be opened';
+	@override String get speaker => 'Speaker';
+	@override String get systemDefault => 'System default';
+	@override String get devices => 'Devices';
 	@override late final _Translations$join$errors$en errors = _Translations$join$errors$en._(_root);
 	@override late final _Translations$join$ended$en ended = _Translations$join$ended$en._(_root);
 }
@@ -257,6 +268,11 @@ extension on TranslationsEn {
 			'meet.title' => 'Ecochain Meet',
 			'meet.defaultName' => 'Meet user',
 			'meet.results' => 'Meeting results',
+			'meet.headline' => 'Video meetings for your team',
+			'meet.subtitle' => 'Start a new meeting or join one with a link.',
+			'meet.orJoin' => 'Join with a link',
+			'meet.signInHint' => 'Sign in with your organization account to create meetings.',
+			'meet.language' => 'Language',
 			'join.title' => 'Join the meeting',
 			'join.subtitle' => ({required Object server}) => 'Server: ${server}',
 			'join.name' => 'Your name',
@@ -265,8 +281,8 @@ extension on TranslationsEn {
 			'join.submit' => 'Join',
 			'join.retryIn' => ({required Object seconds}) => 'Try again in ${seconds} s',
 			'join.home' => 'Home',
-			'join.link' => 'Meeting link',
-			'join.openLink' => 'Open',
+			'join.link' => 'Meeting link or code',
+			'join.openLink' => 'Join',
 			'join.linkInvalid' => 'The link is wrong. Example: https://meet.ecochain.uz/j/…',
 			'join.linkInsecure' => 'The link must start with https://',
 			'join.unknownServer' => ({required Object server}) => 'Connect to the server “${server}”?',
@@ -274,6 +290,12 @@ extension on TranslationsEn {
 			'join.connect' => 'Connect',
 			'join.asStaff' => ({required Object name}) => 'You join as ${name}',
 			'join.asStaffNoName' => 'You join with your organization account',
+			'join.copiedLink' => ({required Object link}) => 'Join the copied link: ${link}',
+			'join.cameraOff' => 'Camera is off',
+			'join.cameraFailed' => 'The camera could not be opened',
+			'join.speaker' => 'Speaker',
+			'join.systemDefault' => 'System default',
+			'join.devices' => 'Devices',
 			'join.errors.nameRequired' => 'Enter your name.',
 			'join.errors.loginRequired' => 'Guests cannot join this meeting. You need an account of the organization.',
 			'join.errors.forbidden' => 'You do not have access to this meeting.',

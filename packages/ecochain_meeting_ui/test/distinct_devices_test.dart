@@ -1,4 +1,4 @@
-import 'package:ecochain_meeting_ui/src/meeting_view.dart';
+import 'package:ecochain_meeting_ui/ecochain_meeting_ui.dart';
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter_test/flutter_test.dart';
 

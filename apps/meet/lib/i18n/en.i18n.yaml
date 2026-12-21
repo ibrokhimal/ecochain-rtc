@@ -19,6 +19,11 @@ meet:
   title: Ecochain Meet
   defaultName: Meet user
   results: Meeting results
+  headline: Video meetings for your team
+  subtitle: Start a new meeting or join one with a link.
+  orJoin: Join with a link
+  signInHint: Sign in with your organization account to create meetings.
+  language: Language
 join:
   title: Join the meeting
   subtitle: "Server: {server}"
@@ -28,8 +33,8 @@ join:
   submit: Join
   retryIn: Try again in {seconds} s
   home: Home
-  link: Meeting link
-  openLink: Open
+  link: Meeting link or code
+  openLink: Join
   linkInvalid: "The link is wrong. Example: https://meet.ecochain.uz/j/…"
   linkInsecure: The link must start with https://
   unknownServer: Connect to the server “{server}”?
@@ -37,6 +42,12 @@ join:
   connect: Connect
   asStaff: You join as {name}
   asStaffNoName: You join with your organization account
+  copiedLink: "Join the copied link: {link}"
+  cameraOff: Camera is off
+  cameraFailed: The camera could not be opened
+  speaker: Speaker
+  systemDefault: System default
+  devices: Devices
   errors:
     nameRequired: Enter your name.
     loginRequired: Guests cannot join this meeting. You need an account of the organization.

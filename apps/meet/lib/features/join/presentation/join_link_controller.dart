@@ -22,7 +22,16 @@ class JoinLinkController extends _$JoinLinkController {
   @override
   AsyncValue<bool> build(MeetingLink link) => const AsyncData(false);
 
-  Future<void> join({String? name, required bool microphone, required bool camera}) async {
+  /// [microphoneId], [cameraId] and [speakerId] pick devices
+  /// (`RtcMediaDevice.id`); `null` keeps the platform default.
+  Future<void> join({
+    String? name,
+    required bool microphone,
+    required bool camera,
+    String? microphoneId,
+    String? cameraId,
+    String? speakerId,
+  }) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
     final api = ref.read(joinApiProvider(link.server));
@@ -32,6 +41,10 @@ class JoinLinkController extends _$JoinLinkController {
       if (joined == null || !ref.mounted) return;
       await RtcSession.requestPermissions(microphone: microphone, camera: camera);
       if (!ref.mounted) return; // the user left the page: do not start a call
+      // Remembered by the session and applied when it opens the devices.
+      if (microphoneId != null) await meeting.session.selectMicrophone(microphoneId);
+      if (cameraId != null) await meeting.session.selectCamera(cameraId);
+      if (speakerId != null) await meeting.session.selectSpeaker(speakerId);
       await meeting.join(
         JoinRequest(
           url: joined.rtc.url,

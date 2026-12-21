@@ -9,7 +9,7 @@ library;
 export 'src/dev_token.dart';
 export 'src/meet_design.dart';
 export 'src/join_panel.dart';
-export 'src/meeting_view.dart' show MeetingView, ParticipantTile;
+export 'src/meeting_view.dart' show MeetingView, ParticipantTile, distinctDevices;
 export 'src/meeting_tools_panel.dart' show MeetingLanguages, MeetingPanel;
 export 'src/strings.dart' hide tr;
 export 'src/meeting_results.dart';
