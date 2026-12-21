@@ -141,14 +141,19 @@ class AuthService extends ChangeNotifier {
     _refreshing = null;
     _tokens = null;
     _save(null);
-    // The link of a staff meeting must not stay behind for the next user.
-    await _ref.read(lastMeetingProvider.notifier).clear();
     _set(const SignedOut());
-    if (refreshToken == null) return;
     try {
-      await _oidc.signOut(refreshToken);
+      if (refreshToken != null) await _oidc.signOut(refreshToken);
     } on AuthFailure catch (e) {
       logger.warning('logout at the login system failed: ${e.code.name}');
+    } finally {
+      // The link of a staff meeting must not stay behind for the next user.
+      // Last and best effort: it never stops the logout above.
+      try {
+        await _ref.read(lastMeetingProvider.notifier).clear();
+      } catch (e, st) {
+        logger.warning('could not forget the last meeting', e, st);
+      }
     }
   }
 
