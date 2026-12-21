@@ -96,6 +96,7 @@ class _Translations$meet$en extends Translations$meet$uz {
 	@override String get orJoin => 'Join with a link';
 	@override String get signInHint => 'Sign in with your organization account to create meetings.';
 	@override String get language => 'Language';
+	@override late final _Translations$meet$rejoin$en rejoin = _Translations$meet$rejoin$en._(_root);
 }
 
 // Path: join
@@ -177,6 +178,21 @@ class _Translations$auth$en extends Translations$auth$uz {
 	@override String get waiting => 'Finish signing in in the browser';
 	@override String get sessionExpired => 'Your session has ended. Sign in again.';
 	@override late final _Translations$auth$errors$en errors = _Translations$auth$errors$en._(_root);
+}
+
+// Path: meet.rejoin
+class _Translations$meet$rejoin$en extends Translations$meet$rejoin$uz {
+	_Translations$meet$rejoin$en._(TranslationsEn root) : this._root = root, super.internal(root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Your last meeting';
+	@override String get left => 'You left this meeting. It may still be going on.';
+	@override String get lost => 'The connection was lost. The meeting may still be going on.';
+	@override String get closed => 'The app was closed during this meeting.';
+	@override String get go => 'Rejoin';
+	@override String get hide => 'Hide';
 }
 
 // Path: join.errors
@@ -273,6 +289,12 @@ extension on TranslationsEn {
 			'meet.orJoin' => 'Join with a link',
 			'meet.signInHint' => 'Sign in with your organization account to create meetings.',
 			'meet.language' => 'Language',
+			'meet.rejoin.title' => 'Your last meeting',
+			'meet.rejoin.left' => 'You left this meeting. It may still be going on.',
+			'meet.rejoin.lost' => 'The connection was lost. The meeting may still be going on.',
+			'meet.rejoin.closed' => 'The app was closed during this meeting.',
+			'meet.rejoin.go' => 'Rejoin',
+			'meet.rejoin.hide' => 'Hide',
 			'join.title' => 'Join the meeting',
 			'join.subtitle' => ({required Object server}) => 'Server: ${server}',
 			'join.name' => 'Your name',

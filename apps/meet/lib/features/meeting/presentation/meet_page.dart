@@ -4,6 +4,7 @@ import 'package:ecochain_meet_app/config/env.dart';
 import 'package:ecochain_meet_app/core/theme/app_spacing.dart';
 import 'package:ecochain_meet_app/features/auth/presentation/widgets/account_bar.dart';
 import 'package:ecochain_meet_app/features/meeting/presentation/meeting_results_page.dart';
+import 'package:ecochain_meet_app/features/meeting/presentation/widgets/rejoin_card.dart';
 import 'package:ecochain_meet_app/features/meetings/presentation/widgets/create_meeting_dialog.dart';
 import 'package:ecochain_meet_app/i18n/strings.g.dart';
 import 'package:ecochain_meet_app/services/auth_service.dart';
@@ -117,6 +118,7 @@ class _Start extends ConsumerWidget {
             style: text.body.copyWith(color: c.textSecondary),
           ),
           const SizedBox(height: AppSpacing.xl),
+          const RejoinCard(),
           switch (status) {
             SignedIn() => FilledButton.icon(
               key: const Key('home.newMeeting'),

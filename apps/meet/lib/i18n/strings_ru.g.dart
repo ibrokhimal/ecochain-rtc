@@ -96,6 +96,7 @@ class _Translations$meet$ru extends Translations$meet$uz {
 	@override String get orJoin => 'Присоединиться по ссылке';
 	@override String get signInHint => 'Войдите с учётной записью организации, чтобы создавать встречи.';
 	@override String get language => 'Язык';
+	@override late final _Translations$meet$rejoin$ru rejoin = _Translations$meet$rejoin$ru._(_root);
 }
 
 // Path: join
@@ -177,6 +178,21 @@ class _Translations$auth$ru extends Translations$auth$uz {
 	@override String get waiting => 'Завершите вход в браузере';
 	@override String get sessionExpired => 'Сессия завершилась. Войдите снова.';
 	@override late final _Translations$auth$errors$ru errors = _Translations$auth$errors$ru._(_root);
+}
+
+// Path: meet.rejoin
+class _Translations$meet$rejoin$ru extends Translations$meet$rejoin$uz {
+	_Translations$meet$rejoin$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Ваша последняя встреча';
+	@override String get left => 'Вы вышли из этой встречи. Возможно, она ещё идёт.';
+	@override String get lost => 'Связь прервалась. Возможно, встреча ещё идёт.';
+	@override String get closed => 'Приложение было закрыто во время встречи.';
+	@override String get go => 'Вернуться';
+	@override String get hide => 'Скрыть';
 }
 
 // Path: join.errors
@@ -273,6 +289,12 @@ extension on TranslationsRu {
 			'meet.orJoin' => 'Присоединиться по ссылке',
 			'meet.signInHint' => 'Войдите с учётной записью организации, чтобы создавать встречи.',
 			'meet.language' => 'Язык',
+			'meet.rejoin.title' => 'Ваша последняя встреча',
+			'meet.rejoin.left' => 'Вы вышли из этой встречи. Возможно, она ещё идёт.',
+			'meet.rejoin.lost' => 'Связь прервалась. Возможно, встреча ещё идёт.',
+			'meet.rejoin.closed' => 'Приложение было закрыто во время встречи.',
+			'meet.rejoin.go' => 'Вернуться',
+			'meet.rejoin.hide' => 'Скрыть',
 			'join.title' => 'Вход во встречу',
 			'join.subtitle' => ({required Object server}) => 'Сервер: ${server}',
 			'join.name' => 'Ваше имя',

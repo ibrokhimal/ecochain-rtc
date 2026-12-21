@@ -24,6 +24,13 @@ meet:
   orJoin: Havola orqali qöşiliş
   signInHint: Uçraşuv yaratiş uçun taşkilot hisobingiz bilan kiring.
   language: Til
+  rejoin:
+    title: Oxirgi uçraşuvingiz
+    left: Siz bu uçraşuvdan çiqdingiz. U hali davom etayotgan bölişi mumkin.
+    lost: Aloqa uzildi. Uçraşuv hali davom etayotgan bölişi mumkin.
+    closed: Uçraşuv paytida ilova yopilgan edi.
+    go: Qaytadan kiriş
+    hide: Yaşiriş
 join:
   title: Uçraşuvga kiriş
   subtitle: "Server: {server}"

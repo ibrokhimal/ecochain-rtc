@@ -322,6 +322,45 @@ void main() {
     expect(tester.widget<SwitchListTile>(find.byKey(const Key('join.microphone'))).value, isTrue);
   });
 
+  testWidgets('the last meeting is offered on the home page and joined again from it', (tester) async {
+    await start(tester, location: '/j/$code');
+    await join(tester);
+    session.endReason = RtcDisconnectReason.networkFailed;
+
+    await tester.tap(find.byKey(const Key('join.home')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home.rejoin')), findsOneWidget);
+    expect(find.text('Haftalik yig‘ilish'), findsOneWidget);
+    expect(find.text(t.meet.rejoin.lost), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('home.rejoin.go')));
+    await tester.pumpAndSettle();
+    expect(nameField, findsOneWidget);
+    expect(tester.widget<TextField>(nameField).controller!.text, 'Aziz');
+  });
+
+  testWidgets('a meeting that has ended is no longer offered', (tester) async {
+    await start(tester, location: '/j/$code');
+    await join(tester);
+    backend.replies = [FakeBackend.error(410, 'meeting_ended')];
+    await tester.tap(joinButton);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('join.home')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home.rejoin')), findsNothing);
+  });
+
+  testWidgets('the offer can be hidden', (tester) async {
+    await start(tester, location: '/j/$code');
+    await join(tester);
+    await tester.tap(find.byKey(const Key('join.home')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home.rejoin.hide')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home.rejoin')), findsNothing);
+  });
+
   group('pasted link', () {
     testWidgets('of the home server opens the form at once', (tester) async {
       await start(tester);

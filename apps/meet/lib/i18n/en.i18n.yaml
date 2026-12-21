@@ -24,6 +24,13 @@ meet:
   orJoin: Join with a link
   signInHint: Sign in with your organization account to create meetings.
   language: Language
+  rejoin:
+    title: Your last meeting
+    left: You left this meeting. It may still be going on.
+    lost: The connection was lost. The meeting may still be going on.
+    closed: The app was closed during this meeting.
+    go: Rejoin
+    hide: Hide
 join:
   title: Join the meeting
   subtitle: "Server: {server}"

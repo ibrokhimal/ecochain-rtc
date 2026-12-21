@@ -144,6 +144,8 @@ class Translations$meet$uz {
 
 	/// uz: 'Til'
 	String get language => 'Til';
+
+	late final Translations$meet$rejoin$uz rejoin = Translations$meet$rejoin$uz.internal(_root);
 }
 
 // Path: join
@@ -312,6 +314,33 @@ class Translations$auth$uz {
 	late final Translations$auth$errors$uz errors = Translations$auth$errors$uz.internal(_root);
 }
 
+// Path: meet.rejoin
+class Translations$meet$rejoin$uz {
+	Translations$meet$rejoin$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Oxirgi uçraşuvingiz'
+	String get title => 'Oxirgi uçraşuvingiz';
+
+	/// uz: 'Siz bu uçraşuvdan çiqdingiz. U hali davom etayotgan bölişi mumkin.'
+	String get left => 'Siz bu uçraşuvdan çiqdingiz. U hali davom etayotgan bölişi mumkin.';
+
+	/// uz: 'Aloqa uzildi. Uçraşuv hali davom etayotgan bölişi mumkin.'
+	String get lost => 'Aloqa uzildi. Uçraşuv hali davom etayotgan bölişi mumkin.';
+
+	/// uz: 'Uçraşuv paytida ilova yopilgan edi.'
+	String get closed => 'Uçraşuv paytida ilova yopilgan edi.';
+
+	/// uz: 'Qaytadan kiriş'
+	String get go => 'Qaytadan kiriş';
+
+	/// uz: 'Yaşiriş'
+	String get hide => 'Yaşiriş';
+}
+
 // Path: join.errors
 class Translations$join$errors$uz {
 	Translations$join$errors$uz.internal(this._root);
@@ -460,6 +489,12 @@ extension on Translations {
 			'meet.orJoin' => 'Havola orqali qöşiliş',
 			'meet.signInHint' => 'Uçraşuv yaratiş uçun taşkilot hisobingiz bilan kiring.',
 			'meet.language' => 'Til',
+			'meet.rejoin.title' => 'Oxirgi uçraşuvingiz',
+			'meet.rejoin.left' => 'Siz bu uçraşuvdan çiqdingiz. U hali davom etayotgan bölişi mumkin.',
+			'meet.rejoin.lost' => 'Aloqa uzildi. Uçraşuv hali davom etayotgan bölişi mumkin.',
+			'meet.rejoin.closed' => 'Uçraşuv paytida ilova yopilgan edi.',
+			'meet.rejoin.go' => 'Qaytadan kiriş',
+			'meet.rejoin.hide' => 'Yaşiriş',
 			'join.title' => 'Uçraşuvga kiriş',
 			'join.subtitle' => ({required Object server}) => 'Server: ${server}',
 			'join.name' => 'Ismingiz',
