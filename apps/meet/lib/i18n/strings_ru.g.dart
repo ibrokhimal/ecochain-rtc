@@ -91,6 +91,12 @@ class _Translations$meet$ru extends Translations$meet$uz {
 	@override String get title => 'Ecochain Meet';
 	@override String get defaultName => 'Участник Meet';
 	@override String get results => 'Итоги встречи';
+	@override String get headline => 'Видеовстречи для вашей команды';
+	@override String get subtitle => 'Начните новую встречу или присоединитесь по ссылке.';
+	@override String get orJoin => 'Присоединиться по ссылке';
+	@override String get signInHint => 'Войдите с учётной записью организации, чтобы создавать встречи.';
+	@override String get language => 'Язык';
+	@override late final _Translations$meet$rejoin$ru rejoin = _Translations$meet$rejoin$ru._(_root);
 }
 
 // Path: join
@@ -108,8 +114,8 @@ class _Translations$join$ru extends Translations$join$uz {
 	@override String get submit => 'Войти';
 	@override String retryIn({required Object seconds}) => 'Повторить через ${seconds} с';
 	@override String get home => 'На главную';
-	@override String get link => 'Ссылка на встречу';
-	@override String get openLink => 'Открыть';
+	@override String get link => 'Ссылка или код встречи';
+	@override String get openLink => 'Присоединиться';
 	@override String get linkInvalid => 'Неверная ссылка. Пример: https://meet.ecochain.uz/j/…';
 	@override String get linkInsecure => 'Ссылка должна начинаться с https://';
 	@override String unknownServer({required Object server}) => 'Подключиться к серверу «${server}»?';
@@ -117,6 +123,12 @@ class _Translations$join$ru extends Translations$join$uz {
 	@override String get connect => 'Подключиться';
 	@override String asStaff({required Object name}) => 'Вы войдёте как ${name}';
 	@override String get asStaffNoName => 'Вы войдёте с учётной записью организации';
+	@override String copiedLink({required Object link}) => 'Присоединиться по скопированной ссылке: ${link}';
+	@override String get cameraOff => 'Камера выключена';
+	@override String get cameraFailed => 'Не удалось открыть камеру';
+	@override String get speaker => 'Динамик';
+	@override String get systemDefault => 'Системное устройство';
+	@override String get devices => 'Устройства';
 	@override late final _Translations$join$errors$ru errors = _Translations$join$errors$ru._(_root);
 	@override late final _Translations$join$ended$ru ended = _Translations$join$ended$ru._(_root);
 }
@@ -166,6 +178,21 @@ class _Translations$auth$ru extends Translations$auth$uz {
 	@override String get waiting => 'Завершите вход в браузере';
 	@override String get sessionExpired => 'Сессия завершилась. Войдите снова.';
 	@override late final _Translations$auth$errors$ru errors = _Translations$auth$errors$ru._(_root);
+}
+
+// Path: meet.rejoin
+class _Translations$meet$rejoin$ru extends Translations$meet$rejoin$uz {
+	_Translations$meet$rejoin$ru._(TranslationsRu root) : this._root = root, super.internal(root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get title => 'Ваша последняя встреча';
+	@override String get left => 'Вы вышли из этой встречи. Возможно, она ещё идёт.';
+	@override String get lost => 'Связь прервалась. Возможно, встреча ещё идёт.';
+	@override String get closed => 'Приложение было закрыто во время встречи.';
+	@override String get go => 'Вернуться';
+	@override String get hide => 'Скрыть';
 }
 
 // Path: join.errors
@@ -257,6 +284,17 @@ extension on TranslationsRu {
 			'meet.title' => 'Ecochain Meet',
 			'meet.defaultName' => 'Участник Meet',
 			'meet.results' => 'Итоги встречи',
+			'meet.headline' => 'Видеовстречи для вашей команды',
+			'meet.subtitle' => 'Начните новую встречу или присоединитесь по ссылке.',
+			'meet.orJoin' => 'Присоединиться по ссылке',
+			'meet.signInHint' => 'Войдите с учётной записью организации, чтобы создавать встречи.',
+			'meet.language' => 'Язык',
+			'meet.rejoin.title' => 'Ваша последняя встреча',
+			'meet.rejoin.left' => 'Вы вышли из этой встречи. Возможно, она ещё идёт.',
+			'meet.rejoin.lost' => 'Связь прервалась. Возможно, встреча ещё идёт.',
+			'meet.rejoin.closed' => 'Приложение было закрыто во время встречи.',
+			'meet.rejoin.go' => 'Вернуться',
+			'meet.rejoin.hide' => 'Скрыть',
 			'join.title' => 'Вход во встречу',
 			'join.subtitle' => ({required Object server}) => 'Сервер: ${server}',
 			'join.name' => 'Ваше имя',
@@ -265,8 +303,8 @@ extension on TranslationsRu {
 			'join.submit' => 'Войти',
 			'join.retryIn' => ({required Object seconds}) => 'Повторить через ${seconds} с',
 			'join.home' => 'На главную',
-			'join.link' => 'Ссылка на встречу',
-			'join.openLink' => 'Открыть',
+			'join.link' => 'Ссылка или код встречи',
+			'join.openLink' => 'Присоединиться',
 			'join.linkInvalid' => 'Неверная ссылка. Пример: https://meet.ecochain.uz/j/…',
 			'join.linkInsecure' => 'Ссылка должна начинаться с https://',
 			'join.unknownServer' => ({required Object server}) => 'Подключиться к серверу «${server}»?',
@@ -274,6 +312,12 @@ extension on TranslationsRu {
 			'join.connect' => 'Подключиться',
 			'join.asStaff' => ({required Object name}) => 'Вы войдёте как ${name}',
 			'join.asStaffNoName' => 'Вы войдёте с учётной записью организации',
+			'join.copiedLink' => ({required Object link}) => 'Присоединиться по скопированной ссылке: ${link}',
+			'join.cameraOff' => 'Камера выключена',
+			'join.cameraFailed' => 'Не удалось открыть камеру',
+			'join.speaker' => 'Динамик',
+			'join.systemDefault' => 'Системное устройство',
+			'join.devices' => 'Устройства',
 			'join.errors.nameRequired' => 'Введите имя.',
 			'join.errors.loginRequired' => 'Гостям вход на эту встречу закрыт. Нужна учётная запись организации.',
 			'join.errors.forbidden' => 'У вас нет доступа к этой встрече.',

@@ -11,7 +11,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Staff login in the app bar: Sign in, or the name with Sign out and
 /// New meeting. Desktop only; elsewhere it shows nothing.
 class AccountBar extends ConsumerWidget {
-  const AccountBar({super.key});
+  const AccountBar({super.key, this.showNewMeeting = true});
+
+  /// Shows New meeting next to the name; off where the page has its own.
+  final bool showNewMeeting;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,7 +31,7 @@ class AccountBar extends ConsumerWidget {
       child: switch (ref.watch(authStatusProvider)) {
         SignedOut() => TextButton.icon(
           key: const Key('account.signIn'),
-          onPressed: () => unawaited(_signIn(context, auth)),
+          onPressed: () => unawaited(signIn(context, auth)),
           icon: const Icon(Icons.login_rounded, size: 18),
           label: Text(t.auth.signIn),
         ),
@@ -71,20 +74,23 @@ class AccountBar extends ConsumerWidget {
                 ),
               ),
             ),
-            Gaps.sm,
-            FilledButton.icon(
-              key: const Key('account.newMeeting'),
-              onPressed: () => CreateMeetingDialog.show(context),
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(t.meetings.newMeeting),
-            ),
+            if (showNewMeeting) ...[
+              Gaps.sm,
+              FilledButton.icon(
+                key: const Key('account.newMeeting'),
+                onPressed: () => CreateMeetingDialog.show(context),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(t.meetings.newMeeting),
+              ),
+            ],
           ],
         ),
       },
     );
   }
 
-  static Future<void> _signIn(BuildContext context, AuthService auth) async {
+  /// Opens the login page; failures become a snack bar.
+  static Future<void> signIn(BuildContext context, AuthService auth) async {
     try {
       await auth.signIn();
     } on AuthFailure catch (e) {

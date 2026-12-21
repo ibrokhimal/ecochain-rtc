@@ -257,6 +257,9 @@ abstract final class MeetIcons {
   /// Icon for "switch camera".
   static const switchCamera = LucideIcons.switchCamera;
 
+  /// Opens the device list next to the microphone and camera buttons.
+  static const devices = LucideIcons.chevronUp;
+
   /// Icon for "share".
   static const share = LucideIcons.monitorUp;
 

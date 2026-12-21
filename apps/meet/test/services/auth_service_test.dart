@@ -6,6 +6,7 @@ import 'package:ecochain_meet_app/features/auth/data/auth_tokens.dart';
 import 'package:ecochain_meet_app/features/auth/data/oidc_client.dart';
 import 'package:ecochain_meet_app/services/auth_service.dart';
 import 'package:ecochain_meet_app/storage/auth.dart';
+import 'package:ecochain_meet_app/storage/last_meeting.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -242,6 +243,18 @@ void main() {
     expect(saved(), isNull);
     expect(await auth.validAccessToken(), isNull);
     expect(oidc.signedOut, ['r1']);
+  });
+
+  test('signOut forgets the last meeting link', () async {
+    final auth = await start();
+    await auth.signIn();
+    container.read(lastMeetingProvider.notifier)
+      ..setLink('https://meet.ecochain.uz/j/k7Qm2xV9pR4tLw8sZn3bYc')
+      ..setJoinedAt(DateTime.now());
+
+    await auth.signOut();
+
+    expect(container.read(lastMeetingProvider).link, isNull);
   });
 
   test('cancelSignIn returns to SignedOut without error', () async {

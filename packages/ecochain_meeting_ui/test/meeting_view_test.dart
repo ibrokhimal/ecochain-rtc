@@ -41,6 +41,25 @@ void main() {
     session.dispose();
   });
 
+  testWidgets('microphone and camera have a device arrow, inactive until connected', (tester) async {
+    final session = RtcSession();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MeetingView(session: session, onMinimize: () {}),
+      ),
+    );
+    await tester.pump();
+
+    for (final tip in [MeetingStrings.chooseAudio, MeetingStrings.chooseCamera]) {
+      final arrow = find.byTooltip(tip);
+      expect(arrow, findsOneWidget);
+      await tester.tap(arrow);
+      await tester.pumpAndSettle();
+      expect(find.byType(PopupMenuItem<int>), findsNothing);
+    }
+    session.dispose();
+  });
+
   testWidgets('ended sessions show the reason', (tester) async {
     final session = RtcSession();
     await tester.pumpWidget(

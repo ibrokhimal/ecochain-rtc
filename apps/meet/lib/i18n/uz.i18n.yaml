@@ -19,6 +19,18 @@ meet:
   title: Ecochain Meet
   defaultName: Meet foydalanuvçisi
   results: Uçraşuv natijalari
+  headline: Jamoangiz uçun video uçraşuvlar
+  subtitle: Yangi uçraşuv boşlang yoki havola orqali qöşiling.
+  orJoin: Havola orqali qöşiliş
+  signInHint: Uçraşuv yaratiş uçun taşkilot hisobingiz bilan kiring.
+  language: Til
+  rejoin:
+    title: Oxirgi uçraşuvingiz
+    left: Siz bu uçraşuvdan çiqdingiz. U hali davom etayotgan bölişi mumkin.
+    lost: Aloqa uzildi. Uçraşuv hali davom etayotgan bölişi mumkin.
+    closed: Uçraşuv paytida ilova yopilgan edi.
+    go: Qaytadan kiriş
+    hide: Yaşiriş
 join:
   title: Uçraşuvga kiriş
   subtitle: "Server: {server}"
@@ -28,8 +40,8 @@ join:
   submit: Kiriş
   retryIn: "{seconds} soniyadan söng uriniş"
   home: Boş sahifa
-  link: Uçraşuv havolasi
-  openLink: Oçiş
+  link: Uçraşuv havolasi yoki kodi
+  openLink: Qöşiliş
   linkInvalid: "Havola notöğri. Namuna: https://meet.ecochain.uz/j/…"
   linkInsecure: Havola https:// bilan boşlanişi kerak
   unknownServer: “{server}” serveriga ulanasizmi?
@@ -37,6 +49,12 @@ join:
   connect: Ulaniş
   asStaff: Siz {name} sifatida kirasiz
   asStaffNoName: Taşkilot hisobingiz bilan kirasiz
+  copiedLink: "Nusxalangan havolaga qöşiliş: {link}"
+  cameraOff: Kamera öçiq
+  cameraFailed: Kamerani oçib bölmadi
+  speaker: Karnay
+  systemDefault: Standart qurilma
+  devices: Qurilmalar
   errors:
     nameRequired: Ismingizni kiriting.
     loginRequired: Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.

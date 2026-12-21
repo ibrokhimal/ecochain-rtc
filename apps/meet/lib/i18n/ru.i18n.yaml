@@ -19,6 +19,18 @@ meet:
   title: Ecochain Meet
   defaultName: Участник Meet
   results: Итоги встречи
+  headline: Видеовстречи для вашей команды
+  subtitle: Начните новую встречу или присоединитесь по ссылке.
+  orJoin: Присоединиться по ссылке
+  signInHint: Войдите с учётной записью организации, чтобы создавать встречи.
+  language: Язык
+  rejoin:
+    title: Ваша последняя встреча
+    left: Вы вышли из этой встречи. Возможно, она ещё идёт.
+    lost: Связь прервалась. Возможно, встреча ещё идёт.
+    closed: Приложение было закрыто во время встречи.
+    go: Вернуться
+    hide: Скрыть
 join:
   title: Вход во встречу
   subtitle: "Сервер: {server}"
@@ -28,8 +40,8 @@ join:
   submit: Войти
   retryIn: Повторить через {seconds} с
   home: На главную
-  link: Ссылка на встречу
-  openLink: Открыть
+  link: Ссылка или код встречи
+  openLink: Присоединиться
   linkInvalid: "Неверная ссылка. Пример: https://meet.ecochain.uz/j/…"
   linkInsecure: Ссылка должна начинаться с https://
   unknownServer: Подключиться к серверу «{server}»?
@@ -37,6 +49,12 @@ join:
   connect: Подключиться
   asStaff: Вы войдёте как {name}
   asStaffNoName: Вы войдёте с учётной записью организации
+  copiedLink: "Присоединиться по скопированной ссылке: {link}"
+  cameraOff: Камера выключена
+  cameraFailed: Не удалось открыть камеру
+  speaker: Динамик
+  systemDefault: Системное устройство
+  devices: Устройства
   errors:
     nameRequired: Введите имя.
     loginRequired: Гостям вход на эту встречу закрыт. Нужна учётная запись организации.

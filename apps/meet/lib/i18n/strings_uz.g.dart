@@ -129,6 +129,23 @@ class Translations$meet$uz {
 
 	/// uz: 'Uçraşuv natijalari'
 	String get results => 'Uçraşuv natijalari';
+
+	/// uz: 'Jamoangiz uçun video uçraşuvlar'
+	String get headline => 'Jamoangiz uçun video uçraşuvlar';
+
+	/// uz: 'Yangi uçraşuv boşlang yoki havola orqali qöşiling.'
+	String get subtitle => 'Yangi uçraşuv boşlang yoki havola orqali qöşiling.';
+
+	/// uz: 'Havola orqali qöşiliş'
+	String get orJoin => 'Havola orqali qöşiliş';
+
+	/// uz: 'Uçraşuv yaratiş uçun taşkilot hisobingiz bilan kiring.'
+	String get signInHint => 'Uçraşuv yaratiş uçun taşkilot hisobingiz bilan kiring.';
+
+	/// uz: 'Til'
+	String get language => 'Til';
+
+	late final Translations$meet$rejoin$uz rejoin = Translations$meet$rejoin$uz.internal(_root);
 }
 
 // Path: join
@@ -163,11 +180,11 @@ class Translations$join$uz {
 	/// uz: 'Boş sahifa'
 	String get home => 'Boş sahifa';
 
-	/// uz: 'Uçraşuv havolasi'
-	String get link => 'Uçraşuv havolasi';
+	/// uz: 'Uçraşuv havolasi yoki kodi'
+	String get link => 'Uçraşuv havolasi yoki kodi';
 
-	/// uz: 'Oçiş'
-	String get openLink => 'Oçiş';
+	/// uz: 'Qöşiliş'
+	String get openLink => 'Qöşiliş';
 
 	/// uz: 'Havola notöğri. Namuna: https://meet.ecochain.uz/j/…'
 	String get linkInvalid => 'Havola notöğri. Namuna: https://meet.ecochain.uz/j/…';
@@ -189,6 +206,24 @@ class Translations$join$uz {
 
 	/// uz: 'Taşkilot hisobingiz bilan kirasiz'
 	String get asStaffNoName => 'Taşkilot hisobingiz bilan kirasiz';
+
+	/// uz: 'Nusxalangan havolaga qöşiliş: {link}'
+	String copiedLink({required Object link}) => 'Nusxalangan havolaga qöşiliş: ${link}';
+
+	/// uz: 'Kamera öçiq'
+	String get cameraOff => 'Kamera öçiq';
+
+	/// uz: 'Kamerani oçib bölmadi'
+	String get cameraFailed => 'Kamerani oçib bölmadi';
+
+	/// uz: 'Karnay'
+	String get speaker => 'Karnay';
+
+	/// uz: 'Standart qurilma'
+	String get systemDefault => 'Standart qurilma';
+
+	/// uz: 'Qurilmalar'
+	String get devices => 'Qurilmalar';
 
 	late final Translations$join$errors$uz errors = Translations$join$errors$uz.internal(_root);
 	late final Translations$join$ended$uz ended = Translations$join$ended$uz.internal(_root);
@@ -277,6 +312,33 @@ class Translations$auth$uz {
 	String get sessionExpired => 'Sessiya tugadi. Qaytadan kiring.';
 
 	late final Translations$auth$errors$uz errors = Translations$auth$errors$uz.internal(_root);
+}
+
+// Path: meet.rejoin
+class Translations$meet$rejoin$uz {
+	Translations$meet$rejoin$uz.internal(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// uz: 'Oxirgi uçraşuvingiz'
+	String get title => 'Oxirgi uçraşuvingiz';
+
+	/// uz: 'Siz bu uçraşuvdan çiqdingiz. U hali davom etayotgan bölişi mumkin.'
+	String get left => 'Siz bu uçraşuvdan çiqdingiz. U hali davom etayotgan bölişi mumkin.';
+
+	/// uz: 'Aloqa uzildi. Uçraşuv hali davom etayotgan bölişi mumkin.'
+	String get lost => 'Aloqa uzildi. Uçraşuv hali davom etayotgan bölişi mumkin.';
+
+	/// uz: 'Uçraşuv paytida ilova yopilgan edi.'
+	String get closed => 'Uçraşuv paytida ilova yopilgan edi.';
+
+	/// uz: 'Qaytadan kiriş'
+	String get go => 'Qaytadan kiriş';
+
+	/// uz: 'Yaşiriş'
+	String get hide => 'Yaşiriş';
 }
 
 // Path: join.errors
@@ -422,6 +484,17 @@ extension on Translations {
 			'meet.title' => 'Ecochain Meet',
 			'meet.defaultName' => 'Meet foydalanuvçisi',
 			'meet.results' => 'Uçraşuv natijalari',
+			'meet.headline' => 'Jamoangiz uçun video uçraşuvlar',
+			'meet.subtitle' => 'Yangi uçraşuv boşlang yoki havola orqali qöşiling.',
+			'meet.orJoin' => 'Havola orqali qöşiliş',
+			'meet.signInHint' => 'Uçraşuv yaratiş uçun taşkilot hisobingiz bilan kiring.',
+			'meet.language' => 'Til',
+			'meet.rejoin.title' => 'Oxirgi uçraşuvingiz',
+			'meet.rejoin.left' => 'Siz bu uçraşuvdan çiqdingiz. U hali davom etayotgan bölişi mumkin.',
+			'meet.rejoin.lost' => 'Aloqa uzildi. Uçraşuv hali davom etayotgan bölişi mumkin.',
+			'meet.rejoin.closed' => 'Uçraşuv paytida ilova yopilgan edi.',
+			'meet.rejoin.go' => 'Qaytadan kiriş',
+			'meet.rejoin.hide' => 'Yaşiriş',
 			'join.title' => 'Uçraşuvga kiriş',
 			'join.subtitle' => ({required Object server}) => 'Server: ${server}',
 			'join.name' => 'Ismingiz',
@@ -430,8 +503,8 @@ extension on Translations {
 			'join.submit' => 'Kiriş',
 			'join.retryIn' => ({required Object seconds}) => '${seconds} soniyadan söng uriniş',
 			'join.home' => 'Boş sahifa',
-			'join.link' => 'Uçraşuv havolasi',
-			'join.openLink' => 'Oçiş',
+			'join.link' => 'Uçraşuv havolasi yoki kodi',
+			'join.openLink' => 'Qöşiliş',
 			'join.linkInvalid' => 'Havola notöğri. Namuna: https://meet.ecochain.uz/j/…',
 			'join.linkInsecure' => 'Havola https:// bilan boşlanişi kerak',
 			'join.unknownServer' => ({required Object server}) => '“${server}” serveriga ulanasizmi?',
@@ -439,6 +512,12 @@ extension on Translations {
 			'join.connect' => 'Ulaniş',
 			'join.asStaff' => ({required Object name}) => 'Siz ${name} sifatida kirasiz',
 			'join.asStaffNoName' => 'Taşkilot hisobingiz bilan kirasiz',
+			'join.copiedLink' => ({required Object link}) => 'Nusxalangan havolaga qöşiliş: ${link}',
+			'join.cameraOff' => 'Kamera öçiq',
+			'join.cameraFailed' => 'Kamerani oçib bölmadi',
+			'join.speaker' => 'Karnay',
+			'join.systemDefault' => 'Standart qurilma',
+			'join.devices' => 'Qurilmalar',
 			'join.errors.nameRequired' => 'Ismingizni kiriting.',
 			'join.errors.loginRequired' => 'Bu uçraşuvga mehmonlar kira olmaydi. Taşkilot hisobi kerak.',
 			'join.errors.forbidden' => 'Bu uçraşuvga kiriş huquqingiz yöq.',
