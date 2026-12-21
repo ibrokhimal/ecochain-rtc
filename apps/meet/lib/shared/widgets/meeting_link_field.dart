@@ -153,7 +153,7 @@ class _MeetingLinkFieldState extends ConsumerState<MeetingLinkField> {
       const SizedBox(width: AppSpacing.sm),
       FilledButton(
         key: const Key('link.open'),
-        style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+        style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
         onPressed: _open,
         child: Text(context.t.join.openLink),
       ),
