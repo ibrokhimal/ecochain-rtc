@@ -100,6 +100,33 @@ void main() {
     session.dispose();
   });
 
+  test('a device chosen before joining is remembered and announced', () async {
+    final session = RtcSession();
+    var notified = 0;
+    session.addListener(() => notified++);
+    expect(session.cameraDeviceId, isNull);
+
+    await session.selectCamera('cam-2');
+    await session.selectMicrophone('mic-2');
+
+    expect(session.cameraDeviceId, 'cam-2');
+    expect(session.microphoneDeviceId, 'mic-2');
+    expect(notified, 2);
+    // Choosing the same device again changes nothing.
+    await session.selectCamera('cam-2');
+    expect(notified, 2);
+    session.dispose();
+  });
+
+  test('a speaker chosen before joining is remembered until it is applied', () async {
+    final session = RtcSession();
+    expect(session.speakerDeviceId, isNull);
+    // Not connected: nothing is routed yet, so no platform call is made.
+    await session.selectSpeaker('earpiece');
+    expect(session.speakerDeviceId, 'earpiece');
+    session.dispose();
+  });
+
   group('token refresh on reconnect', () {
     // Mobile platforms call the native speakerphone plugin after joining.
     setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.macOS);

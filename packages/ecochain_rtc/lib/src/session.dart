@@ -10,11 +10,13 @@ import 'events.dart';
 import 'internal/backoff.dart';
 import 'internal/capture_transaction.dart';
 import 'internal/interruptions.dart';
+import 'internal/remote_audio.dart';
 import 'internal/screen_bitrate.dart';
 import 'internal/serial.dart';
 import 'internal/signal_client.dart';
 import 'internal/system_call.dart';
 import 'internal/video_codec.dart';
+import 'media_device.dart';
 import 'options.dart';
 import 'meeting_state.dart';
 import 'recording_state.dart';
@@ -119,10 +121,14 @@ class RtcSession extends ChangeNotifier {
   bool _wantMicrophone = false;
   bool _wantCamera = false;
   bool _wantScreen = false;
+  String? _microphoneDeviceId;
+  String? _cameraDeviceId;
+  String? _speakerDeviceId;
 
   Map<String, dynamic>? _localInfo;
   final _remoteInfo = <String, Map<String, dynamic>>{};
   final _remoteMedia = <String, ({MediaStreamTrack track, MediaStream? stream})>{};
+  final _remoteAudio = kIsWeb ? RemoteAudio() : null;
   List<String> _speakers = const [];
 
   List<String>? _visibleIds;
@@ -296,6 +302,34 @@ class RtcSession extends ChangeNotifier {
   /// Whether the camera is on.
   bool get cameraEnabled => _wantCamera && _localTracks.containsKey(RtcTrackSource.camera);
 
+  /// Microphone in use or chosen with [selectMicrophone]; `null` while the
+  /// platform default is used and the platform cannot tell which one it is.
+  String? get microphoneDeviceId => _microphoneDeviceId ?? _activeDeviceId(RtcTrackSource.microphone);
+
+  /// Camera in use or chosen with [selectCamera]; see [microphoneDeviceId].
+  String? get cameraDeviceId => _cameraDeviceId ?? _activeDeviceId(RtcTrackSource.camera);
+
+  /// Speaker chosen with [selectSpeaker]; `null` while the platform decides
+  /// (phones start on the loudspeaker).
+  String? get speakerDeviceId => _speakerDeviceId;
+
+  /// Whether [selectSpeaker] can work here. In browsers it also needs
+  /// `setSinkId` (Chrome, Edge, Firefox; not Safari): there
+  /// [listMediaDevices] lists no speakers when the browser cannot route.
+  static bool get supportsSpeakerSelection => true;
+
+  String? _activeDeviceId(RtcTrackSource source) {
+    final track = _localTracks[source];
+    if (track == null) return null;
+    try {
+      final id = track.getSettings()['deviceId'];
+      return id is String && id.isNotEmpty ? id : null;
+    } catch (_) {
+      // Not every platform implements getSettings.
+      return null;
+    }
+  }
+
   /// Whether this device shares its screen.
   bool get screenShareEnabled => _wantScreen && _localTracks.containsKey(RtcTrackSource.screen);
 
@@ -416,10 +450,7 @@ class RtcSession extends ChangeNotifier {
     }
     if (!_alive(generation)) return;
     _setState(RtcConnectionState.connected);
-    if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
-      // Meetings are usually held hands-free.
-      unawaited(Helper.setSpeakerphoneOn(true).catchError((_) {}));
-    }
+    unawaited(_applySpeaker());
     await _applyLocalMedia(generation);
     // Last, so that it never competes with the device permission dialogs.
     if (_alive(generation)) _systemCall.requestPermission();
@@ -522,8 +553,158 @@ class RtcSession extends ChangeNotifier {
   /// Switches between front and back camera (mobile). No-op without camera.
   Future<void> switchCamera() => _media.run(() async {
     final track = _localTracks[RtcTrackSource.camera];
-    if (track != null) await Helper.switchCamera(track);
+    if (track == null) return;
+    await Helper.switchCamera(track);
+    // The chosen device is no longer the one in use.
+    _cameraDeviceId = null;
+    _notify();
   });
+
+  /// Lists the microphones and cameras of this device.
+  ///
+  /// Browsers return empty labels until the page may use that kind of
+  /// device, so ask for permission (or turn the device on) first.
+  static Future<List<RtcMediaDevice>> listMediaDevices() async {
+    final devices = await navigator.mediaDevices.enumerateDevices();
+    final seen = <String>{};
+    return [
+      for (final d in devices)
+        if (switch (d.kind) {
+              'audioinput' => RtcMediaDeviceKind.microphone,
+              'videoinput' => RtcMediaDeviceKind.camera,
+              'audiooutput' => RtcMediaDeviceKind.speaker,
+              _ => null,
+            }
+            case final kind? when d.deviceId.isNotEmpty && seen.add('${kind.name}:${d.deviceId}'))
+          RtcMediaDevice(id: d.deviceId, label: d.label, kind: kind),
+    ];
+  }
+
+  /// Uses the microphone [deviceId] (from [listMediaDevices]).
+  ///
+  /// While the microphone is on, the new one is opened first and replaces
+  /// the old one without renegotiation; if it cannot be opened the old one
+  /// stays and the error is thrown. While it is off, the choice applies the
+  /// next time it is turned on. Kept across reconnects.
+  Future<void> selectMicrophone(String deviceId) => _selectDevice(RtcTrackSource.microphone, deviceId);
+
+  /// Uses the camera [deviceId]. Same rules as [selectMicrophone].
+  Future<void> selectCamera(String deviceId) => _selectDevice(RtcTrackSource.camera, deviceId);
+
+  /// Plays the other participants through [deviceId] (from
+  /// [listMediaDevices]). The choice is kept for the rest of the session,
+  /// across reconnects. See [supportsSpeakerSelection].
+  ///
+  /// Throws [RtcException] with [RtcErrorCode.deviceError] when the platform
+  /// refuses the device; the previous choice then stays.
+  Future<void> selectSpeaker(String deviceId) async {
+    _checkNotDisposed();
+    if (_speakerDeviceId == deviceId) return;
+    final previous = _speakerDeviceId;
+    _speakerDeviceId = deviceId;
+    _notify();
+    final remoteAudio = _remoteAudio;
+    if (remoteAudio != null) {
+      if (!await remoteAudio.setOutput(deviceId)) {
+        _speakerDeviceId = previous;
+        _notify();
+        throw RtcException(RtcErrorCode.deviceError, 'this browser cannot play through speaker $deviceId');
+      }
+      return;
+    }
+    // Before joining the phone's audio routing is not running yet; the
+    // choice is applied once connected.
+    if (_state != RtcConnectionState.connected && _state != RtcConnectionState.reconnecting) return;
+    try {
+      await Helper.selectAudioOutput(deviceId);
+    } catch (e) {
+      _speakerDeviceId = previous;
+      _notify();
+      throw RtcException(RtcErrorCode.deviceError, 'cannot use speaker $deviceId: $e');
+    }
+  }
+
+  /// Routes the call audio after joining: the chosen speaker, otherwise the
+  /// phone's loudspeaker (meetings are usually held hands-free).
+  Future<void> _applySpeaker() async {
+    // Browsers route each audio element as it is created.
+    if (kIsWeb) return;
+    final id = _speakerDeviceId;
+    if (id != null) {
+      try {
+        await Helper.selectAudioOutput(id);
+        return;
+      } catch (e) {
+        // Unplugged since it was chosen: fall back to the platform default.
+        debugPrint('ecochain_rtc: cannot use speaker $id: $e');
+        _speakerDeviceId = null;
+        _notify();
+      }
+    }
+    if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) {
+      await Helper.setSpeakerphoneOn(true).catchError((_) {});
+    }
+  }
+
+  Future<void> _selectDevice(RtcTrackSource source, String deviceId) {
+    _checkNotDisposed();
+    final camera = source == RtcTrackSource.camera;
+    final previousId = camera ? _cameraDeviceId : _microphoneDeviceId;
+    if (previousId == deviceId) return Future.value();
+    void remember(String? id) => camera ? _cameraDeviceId = id : _microphoneDeviceId = id;
+    remember(deviceId);
+    _notify();
+    if (!isActive) return Future.value();
+    final generation = _generation;
+    return _media.run(() async {
+      final old = _localTracks[source];
+      if (!_alive(generation) || _state == RtcConnectionState.connecting || old == null || !_wants(source)) return;
+      final oldStream = _localStreams[source];
+      bool current() => _alive(generation) && _wants(source) && identical(_localTracks[source], old);
+
+      (MediaStream, MediaStreamTrack)? opened;
+      try {
+        opened = await _capture(source);
+      } on RtcException catch (e) {
+        // Phones (and some webcams) open only one camera at a time: release
+        // the old one and try again.
+        if (!camera || e.code == RtcErrorCode.permissionDenied || !current()) {
+          remember(previousId);
+          _notify();
+          rethrow;
+        }
+        await _senders[source]?.sender.replaceTrack(null);
+        await old.stop().catchError((_) {});
+        try {
+          opened = await _capture(source);
+        } on RtcException {
+          // Neither works: go back to the old camera.
+          remember(previousId);
+          _localTracks.remove(source);
+          await _localStreams.remove(source)?.dispose().catchError((_) {});
+          await _applySource(source, generation).catchError((_) {});
+          _notify();
+          rethrow;
+        }
+      }
+      final (stream, track) = opened;
+      // Left or toggled off while the OS was opening the device; the queued
+      // toggle removes the old track.
+      if (!_alive(generation) || !_wants(source)) {
+        await track.stop();
+        await stream.dispose();
+        return;
+      }
+      track.enabled = old.enabled;
+      _localTracks[source] = track;
+      _localStreams[source] = stream;
+      await _senders[source]?.sender.replaceTrack(track);
+      await old.stop().catchError((_) {});
+      await oldStream?.dispose().catchError((_) {});
+      _lastError = null;
+      _notify();
+    });
+  }
 
   /// Starts sharing the screen.
   ///
@@ -783,14 +964,20 @@ class RtcSession extends ChangeNotifier {
       switch (source) {
         case RtcTrackSource.microphone:
           stream = await navigator.mediaDevices.getUserMedia({
-            'audio': {'echoCancellation': true, 'noiseSuppression': true, 'autoGainControl': true},
+            'audio': {
+              'echoCancellation': true,
+              'noiseSuppression': true,
+              'autoGainControl': true,
+              ...?_deviceConstraint(_microphoneDeviceId),
+            },
             'video': false,
           });
         case RtcTrackSource.camera:
           stream = await navigator.mediaDevices.getUserMedia({
             'audio': false,
             'video': {
-              'facingMode': 'user',
+              ...?_deviceConstraint(_cameraDeviceId),
+              if (_cameraDeviceId == null) 'facingMode': 'user',
               // Plain numbers mean "ideal"; flutter_webrtc 1.6.3 ignores the
               // {'ideal': n} form on Android, iOS and macOS.
               'width': _cameraSize.$1,
@@ -822,6 +1009,13 @@ class RtcSession extends ChangeNotifier {
       );
     }
   }
+
+  /// Browsers treat a bare id as a hint; native plugins read only a bare id.
+  static Map<String, Object>? _deviceConstraint(String? id) => id == null
+      ? null
+      : {
+          'deviceId': kIsWeb ? {'exact': id} : id,
+        };
 
   Future<MediaStream> _captureScreen() async {
     final desktop =
@@ -1371,6 +1565,17 @@ class RtcSession extends ChangeNotifier {
     }
     _disposeRemoteMedia(mapping.trackId);
     _remoteMedia[mapping.trackId] = (track: event.track, stream: stream);
+    if (event.track.kind == 'audio') {
+      try {
+        await _remoteAudio?.attach(mapping.trackId, event.track);
+      } catch (e) {
+        debugPrint('ecochain_rtc: cannot play remote audio: $e');
+      }
+      if (!_alive(generation)) {
+        await _remoteAudio?.detach(mapping.trackId);
+        return;
+      }
+    }
     final participant = _remoteInfo[mapping.participantId];
     if (participant != null) {
       final snapshot = _participantFrom(participant, isLocal: false);
@@ -1395,6 +1600,7 @@ class RtcSession extends ChangeNotifier {
 
   void _disposeRemoteMedia(String trackId) {
     final media = _remoteMedia.remove(trackId);
+    unawaited(_remoteAudio?.detach(trackId));
     unawaited(media?.stream?.dispose().catchError((_) {}));
   }
 

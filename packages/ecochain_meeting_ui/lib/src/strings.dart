@@ -42,6 +42,31 @@ abstract final class MeetingStrings {
   /// Camera label.
   static String get camera => tr('Kamera', 'Камера', 'Camera');
 
+  /// Tooltip of the arrow that lists the microphones.
+  static String get chooseMicrophone => tr('Mikrofonni tanlash', 'Выбрать микрофон', 'Choose microphone');
+
+  /// Tooltip of the arrow that lists the microphones and the speakers.
+  static String get chooseAudio =>
+      tr('Mikrofon va karnayni tanlash', 'Выбрать микрофон и динамик', 'Choose microphone and speaker');
+
+  /// Tooltip of the arrow that lists the cameras.
+  static String get chooseCamera => tr('Kamerani tanlash', 'Выбрать камеру', 'Choose camera');
+
+  /// Section of the microphone menu that picks where the call is heard.
+  static String get speaker => tr('Karnay', 'Динамик', 'Speaker');
+
+  /// The phone's loudspeaker (hands-free).
+  static String get loudspeaker => tr('Baland karnay', 'Громкая связь', 'Loudspeaker');
+
+  /// The phone's earpiece, held to the ear.
+  static String get earpiece => tr('Telefon dinamigi', 'Разговорный динамик', 'Phone earpiece');
+
+  /// Wired headphones.
+  static String get headphones => tr('Quloqchin', 'Наушники', 'Headphones');
+
+  /// Shown in the device list when there is nothing to choose from.
+  static String get noDevices => tr('Qurilma topilmadi', 'Устройства не найдены', 'No devices found');
+
   /// Switch camera tooltip.
   static String get switchCamera => tr('Kamerani almashtirish', 'Сменить камеру', 'Switch camera');
 

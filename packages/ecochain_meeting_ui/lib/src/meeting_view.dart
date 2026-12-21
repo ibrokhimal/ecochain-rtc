@@ -1429,6 +1429,11 @@ class _Controls extends StatelessWidget {
         tone: session.microphoneEnabled ? _Tone.normal : _Tone.off,
         showLabel: labels,
         onPressed: canSend ? () => onError(() => session.setMicrophoneEnabled(!session.microphoneEnabled)) : null,
+        options: () => _deviceMenu(RtcMediaDeviceKind.microphone),
+        optionsEnabled: active,
+        optionsTooltip: RtcSession.supportsSpeakerSelection
+            ? MeetingStrings.chooseAudio
+            : MeetingStrings.chooseMicrophone,
       ),
       _DockButton(
         icon: session.cameraEnabled ? MeetIcons.camera : MeetIcons.cameraOff,
@@ -1436,6 +1441,9 @@ class _Controls extends StatelessWidget {
         tone: session.cameraEnabled ? _Tone.normal : _Tone.off,
         showLabel: labels,
         onPressed: canSend ? () => onError(() => session.setCameraEnabled(!session.cameraEnabled)) : null,
+        options: () => _deviceMenu(RtcMediaDeviceKind.camera),
+        optionsEnabled: active,
+        optionsTooltip: MeetingStrings.chooseCamera,
       ),
       if (mobile)
         _DockButton(
@@ -1556,6 +1564,104 @@ class _Controls extends StatelessWidget {
   }
 }
 
+/// [devices] with one entry per name. macOS lists the system default device
+/// a second time under its own id (and a Bluetooth headset may appear more
+/// than once), so the same name would repeat in the menu. Of a repeated name
+/// the entry [current] points at stays, else the first (the default). Devices
+/// without a name (browsers before permission) are all kept.
+@visibleForTesting
+List<RtcMediaDevice> distinctDevices(List<RtcMediaDevice> devices, String? current) {
+  final chosen = <String, RtcMediaDevice>{};
+  for (final d in devices) {
+    if (d.label.isEmpty) continue;
+    final key = '${d.kind.name}:${d.label}';
+    final kept = chosen[key];
+    if (kept == null || (d.id == current && kept.id != current)) chosen[key] = d;
+  }
+  return [
+    for (final d in devices)
+      if (d.label.isEmpty || identical(chosen['${d.kind.name}:${d.label}'], d)) d,
+  ];
+}
+
+extension on _Controls {
+  /// Microphones (and, where the platform allows, speakers) or cameras, the
+  /// ones in use checked. Loaded when the arrow is tapped, so plugged-in
+  /// devices show up without a listener.
+  Future<List<_MenuEntry>> _deviceMenu(RtcMediaDeviceKind kind) async {
+    final camera = kind == RtcMediaDeviceKind.camera;
+    final speakers = !camera && RtcSession.supportsSpeakerSelection;
+    final List<RtcMediaDevice> all;
+    try {
+      all = await RtcSession.listMediaDevices();
+    } catch (_) {
+      return [_MenuEntry(label: MeetingStrings.noDevices, enabled: false, onSelected: () {})];
+    }
+    final inputs = all.where((d) => d.kind == kind).toList();
+    final outputs = speakers
+        ? all.where((d) => d.kind == RtcMediaDeviceKind.speaker).toList()
+        : const <RtcMediaDevice>[];
+
+    List<_MenuEntry> section(
+      List<RtcMediaDevice> devices,
+      String? current,
+      String fallbackName,
+      Future<void> Function(String id) select,
+    ) {
+      devices = distinctDevices(devices, current);
+      if (devices.isEmpty) return [_MenuEntry(label: MeetingStrings.noDevices, enabled: false, onSelected: () {})];
+      // Without a known id the platform default (listed first) is in use.
+      final selectedId = devices.any((d) => d.id == current) ? current : devices.first.id;
+      return [
+        for (final (i, d) in devices.indexed)
+          _MenuEntry(
+            label: _deviceName(d) ?? '$fallbackName ${i + 1}',
+            selected: d.id == selectedId,
+            onSelected: () => onError(() => select(d.id)),
+          ),
+      ];
+    }
+
+    final inputEntries = section(
+      inputs,
+      camera ? session.cameraDeviceId : session.microphoneDeviceId,
+      camera ? MeetingStrings.camera : MeetingStrings.microphone,
+      camera ? session.selectCamera : session.selectMicrophone,
+    );
+    // Browsers without setSinkId (Safari) list no speakers.
+    if (!speakers || outputs.isEmpty) return inputEntries;
+    return [
+      _MenuEntry.header(MeetingStrings.microphone),
+      ...inputEntries,
+      _MenuEntry.header(MeetingStrings.speaker),
+      ...section(
+        outputs,
+        // Phones start on the loudspeaker.
+        session.speakerDeviceId ??
+            outputs.where((d) => d.id == 'speaker' || d.id == 'Speaker').map((d) => d.id).firstOrNull,
+        MeetingStrings.speaker,
+        session.selectSpeaker,
+      ),
+    ];
+  }
+
+  /// Readable names for the fixed phone outputs; the platform's label
+  /// otherwise, `null` when it has none.
+  static String? _deviceName(RtcMediaDevice d) {
+    if (d.kind == RtcMediaDeviceKind.speaker) {
+      switch (d.id) {
+        case 'speaker' || 'Speaker':
+          return MeetingStrings.loudspeaker;
+        case 'earpiece':
+          return MeetingStrings.earpiece;
+        case 'wired-headset':
+          return MeetingStrings.headphones;
+      }
+    }
+    return d.label.isNotEmpty ? d.label : null;
+  }
+}
+
 class _MenuEntry {
   const _MenuEntry({
     required this.label,
@@ -1563,12 +1669,28 @@ class _MenuEntry {
     this.icon,
     this.danger = false,
     this.enabled = true,
-  });
+    this.selected = false,
+  }) : header = false;
+
+  /// A section title: not selectable, with a divider above all but the first.
+  const _MenuEntry.header(this.label)
+    : onSelected = _noop,
+      icon = null,
+      danger = false,
+      enabled = false,
+      selected = false,
+      header = true;
+
+  static void _noop() {}
 
   final String label;
   final IconData? icon;
   final bool danger;
   final bool enabled;
+
+  /// Marks the current choice with a check.
+  final bool selected;
+  final bool header;
   final VoidCallback onSelected;
 }
 
@@ -1585,6 +1707,9 @@ class _DockButton extends StatefulWidget {
     this.menu,
     this.dot,
     this.tooltip,
+    this.options,
+    this.optionsTooltip,
+    this.optionsEnabled = true,
   });
 
   final IconData icon;
@@ -1599,19 +1724,39 @@ class _DockButton extends StatefulWidget {
   final List<_MenuEntry>? menu;
   final Color? dot;
 
+  /// Shows a small arrow beside the button that opens these entries (device
+  /// choice). `null` hides the arrow.
+  final Future<List<_MenuEntry>> Function()? options;
+  final String? optionsTooltip;
+  final bool optionsEnabled;
+
   @override
   State<_DockButton> createState() => _DockButtonState();
 }
 
 class _DockButtonState extends State<_DockButton> {
   bool _hover = false;
+  bool _arrowHover = false;
+  bool _loadingOptions = false;
 
-  Future<void> _openMenu() async {
+  Future<void> _openMenu() => _showMenu(widget.menu!);
+
+  Future<void> _openOptions() async {
+    if (_loadingOptions) return;
+    setState(() => _loadingOptions = true);
+    try {
+      final entries = await widget.options!();
+      if (mounted) await _showMenu(entries);
+    } finally {
+      if (mounted) setState(() => _loadingOptions = false);
+    }
+  }
+
+  Future<void> _showMenu(List<_MenuEntry> entries) async {
     final c = MeetColors.of(context);
     final box = context.findRenderObject()! as RenderBox;
     final overlay = Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
     final rect = box.localToGlobal(Offset.zero, ancestor: overlay) & box.size;
-    final entries = widget.menu!;
     final chosen = await showMenu<int>(
       context: context,
       // Open above the dock, left-aligned with the button.
@@ -1619,20 +1764,40 @@ class _DockButtonState extends State<_DockButton> {
       popUpAnimationStyle: const AnimationStyle(duration: Duration(milliseconds: 150)),
       items: [
         for (final (i, e) in entries.indexed)
-          PopupMenuItem<int>(
-            value: i,
-            enabled: e.enabled,
-            height: 40,
-            child: Row(
-              children: [
-                if (e.icon != null) ...[
-                  Icon(e.icon, size: 18, color: e.danger ? c.danger : c.textSecondary),
-                  const SizedBox(width: 12),
-                ],
-                Text(e.label, style: MeetText(c).body.copyWith(color: e.danger ? c.danger : null)),
-              ],
+          if (e.header) ...[
+            if (i > 0) const PopupMenuDivider(),
+            PopupMenuItem<int>(
+              enabled: false,
+              height: 30,
+              child: Text(e.label.toUpperCase(), style: MeetText(c).micro.copyWith(color: c.textSecondary)),
             ),
-          ),
+          ] else
+            PopupMenuItem<int>(
+              value: i,
+              enabled: e.enabled,
+              height: 40,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (e.icon != null) ...[
+                    Icon(e.icon, size: 18, color: e.danger ? c.danger : c.textSecondary),
+                    const SizedBox(width: 12),
+                  ],
+                  Flexible(
+                    child: Text(
+                      e.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MeetText(c).body.copyWith(
+                        color: e.danger ? c.danger : null,
+                        fontWeight: e.selected ? FontWeight.w600 : null,
+                      ),
+                    ),
+                  ),
+                  if (e.selected) ...[const SizedBox(width: 12), Icon(MeetIcons.check, size: 16, color: c.accent)],
+                ],
+              ),
+            ),
       ],
     );
     if (chosen != null) entries[chosen].onSelected();
@@ -1692,13 +1857,57 @@ class _DockButtonState extends State<_DockButton> {
         ),
       ),
     );
+    final hasArrow = widget.options != null;
+    final optionsEnabled = hasArrow && widget.optionsEnabled && !_loadingOptions;
+    final tipped = Tooltip(message: widget.tooltip ?? widget.label, child: button);
+    final withArrow = !hasArrow
+        ? tipped
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tipped,
+              const SizedBox(width: 2),
+              Tooltip(
+                message: widget.optionsTooltip ?? widget.label,
+                child: Semantics(
+                  button: true,
+                  label: widget.optionsTooltip ?? widget.label,
+                  enabled: optionsEnabled,
+                  child: MouseRegion(
+                    cursor: optionsEnabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+                    onEnter: (_) => setState(() => _arrowHover = true),
+                    onExit: (_) => setState(() => _arrowHover = false),
+                    child: GestureDetector(
+                      onTap: optionsEnabled ? _openOptions : null,
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 150),
+                        opacity: optionsEnabled ? 1 : .4,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: 22,
+                          height: 48,
+                          decoration: ShapeDecoration(
+                            color: _arrowHover && optionsEnabled
+                                ? Color.alphaBlend(c.hover, c.surfaceAlt)
+                                : c.surfaceAlt,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Icon(MeetIcons.devices, size: 14, color: c.textSecondary),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
     final labelled = widget.showLabel
         ? SizedBox(
-            width: 76,
+            width: hasArrow ? 100 : 76,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                button,
+                withArrow,
                 const SizedBox(height: 5),
                 Text(
                   widget.label,
@@ -1710,7 +1919,7 @@ class _DockButtonState extends State<_DockButton> {
               ],
             ),
           )
-        : button;
-    return Tooltip(message: widget.tooltip ?? widget.label, child: labelled);
+        : withArrow;
+    return labelled;
   }
 }

@@ -7,6 +7,7 @@ library;
 export 'src/connection_state.dart';
 export 'src/errors.dart';
 export 'src/events.dart';
+export 'src/media_device.dart';
 export 'src/options.dart';
 export 'src/participant.dart';
 export 'src/session.dart' show RtcReceiveStats, RtcSession, sdkVersion;
