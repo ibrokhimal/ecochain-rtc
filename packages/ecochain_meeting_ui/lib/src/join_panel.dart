@@ -224,7 +224,7 @@ class _JoinPanelState extends State<JoinPanel> {
                             const SizedBox(height: 2),
                             Text(
                               tr(
-                                'Qo‘shilishdan oldin qurilmalarni tanlang',
+                                'Qöşilişdan oldin qurilmalarni tanlang',
                                 'Выберите устройства перед входом',
                                 'Choose your devices before joining',
                               ),
@@ -276,7 +276,7 @@ class _JoinPanelState extends State<JoinPanel> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    tr('ULANISH', 'ПОДКЛЮЧЕНИЕ', 'CONNECTION'),
+                    tr('ULANIŞ', 'ПОДКЛЮЧЕНИЕ', 'CONNECTION'),
                     style: text.micro.copyWith(color: c.textTertiary, letterSpacing: .8),
                   ),
                   const SizedBox(height: 10),
@@ -440,7 +440,7 @@ class _DeviceToggle extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodyStrong),
-              Text(on ? 'Yoqilgan' : tr('O‘chirilgan', 'Выключено', 'Off'), style: text.caption),
+              Text(on ? 'Yoqilgan' : tr('Öçirilgan', 'Выключено', 'Off'), style: text.caption),
             ],
           ),
         ),

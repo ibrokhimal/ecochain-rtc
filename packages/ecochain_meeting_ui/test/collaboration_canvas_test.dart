@@ -38,7 +38,7 @@ void main() {
       ),
     );
     expect(find.text('sensitive frame'), findsNothing);
-    expect(find.text('Taqdimot vaqtincha to‘xtatildi'), findsOneWidget);
+    expect(find.text('Taqdimot vaqtinça töxtatildi'), findsOneWidget);
   });
 
   testWidgets('a finished stroke stays visible until the server confirms it', (tester) async {

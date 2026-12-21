@@ -13,7 +13,7 @@ const _room = String.fromEnvironment('ECOCHAIN_ROOM', defaultValue: 'demo');
 const _mic = bool.fromEnvironment('ECOCHAIN_MIC', defaultValue: true);
 const _camera = bool.fromEnvironment('ECOCHAIN_CAMERA', defaultValue: true);
 const _identity = String.fromEnvironment('ECOCHAIN_IDENTITY', defaultValue: 'messenger-user');
-const _name = String.fromEnvironment('ECOCHAIN_NAME', defaultValue: 'Messenger foydalanuvchisi');
+const _name = String.fromEnvironment('ECOCHAIN_NAME', defaultValue: 'Messenger foydalanuvçisi');
 
 /// Owns the meeting session for the whole app.
 ///
@@ -45,14 +45,14 @@ class _MeetingRoute extends StatelessWidget {
         if (session.isActive) {
           return MeetingView(
             session: session,
-            title: 'Jamoa uchrashuvi',
+            title: 'Jamoa uçraşuvi',
             onMinimize: () => Navigator.of(context).pop(),
           );
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('Jamoa uchrashuvi')),
+          appBar: AppBar(title: const Text('Jamoa uçraşuvi')),
           body: JoinPanel(
-            title: 'Uchrashuvga qo‘shilish',
+            title: 'Uçraşuvga qöşiliş',
             initialUrl: serverUrl,
             room: _room,
             identity: _identity,
@@ -67,7 +67,7 @@ class _MeetingRoute extends StatelessWidget {
                 token: request.token,
                 microphone: request.microphone,
                 camera: request.camera,
-                systemCall: MeetingStrings.systemCall('Jamoa uchrashuvi'),
+                systemCall: MeetingStrings.systemCall('Jamoa uçraşuvi'),
                 allowInsecureLocalhost: true,
               ),
             ),

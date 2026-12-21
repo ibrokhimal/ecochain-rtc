@@ -52,7 +52,7 @@ class _MeetingResultsState extends State<MeetingResults> {
     final archive = widget.session.archive;
     if (archive == null) {
       _notice = tr(
-        'Server arxivi sozlanmagan. Shu sessiyada olingan qaydlar ko‘rsatilmoqda.',
+        'Server arxivi sozlanmagan. Şu sessiyada olingan qaydlar körsatilmoqda.',
         'Архив сервера не настроен. Показаны записи этой сессии.',
         'The server archive is not set up. Showing what this session recorded.',
       );
@@ -66,7 +66,7 @@ class _MeetingResultsState extends State<MeetingResults> {
       if (mounted) {
         setState(
           () => _notice = tr(
-            'Arxivni ochib bo‘lmadi. Sessiyada olingan qaydlar ko‘rsatilmoqda.',
+            'Arxivni oçib bölmadi. Sessiyada olingan qaydlar körsatilmoqda.',
             'Не удалось открыть архив. Показаны записи этой сессии.',
             'Could not open the archive. Showing what this session recorded.',
           ),
@@ -80,7 +80,7 @@ class _MeetingResultsState extends State<MeetingResults> {
   Widget _list(String collection) {
     final items = _state.items(collection);
     return items.isEmpty
-        ? Center(child: Text(tr('Hozircha ma’lumot yo‘q.', 'Пока нет данных.', 'Nothing here yet.')))
+        ? Center(child: Text(tr('Hozirça ma’lumot yöq.', 'Пока нет данных.', 'Nothing here yet.')))
         : ListView(
             children: [
               for (final item in items)
@@ -91,7 +91,7 @@ class _MeetingResultsState extends State<MeetingResults> {
                           '${item['assignee'] ?? ''} · ${item['due_date'] ?? ''} · ${switch (item['status']) {
                             'done' => tr('Bajarildi', 'Выполнено', 'Done'),
                             'in_progress' => tr('Bajarilmoqda', 'В работе', 'In progress'),
-                            _ => tr('Ochiq', 'Открыто', 'Open'),
+                            _ => tr('Oçiq', 'Открыто', 'Open'),
                           }}',
                         )
                       : null,
@@ -111,7 +111,7 @@ class _MeetingResultsState extends State<MeetingResults> {
           child: Column(
             children: [
               AppBar(
-                title: Text(tr('Uchrashuv doskasi', 'Доска встречи', 'Meeting board')),
+                title: Text(tr('Uçraşuv doskasi', 'Доска встречи', 'Meeting board')),
                 actions: [
                   IconButton(
                     tooltip: tr('Oldingi sahifa', 'Предыдущая страница', 'Previous page'),
@@ -159,8 +159,8 @@ class _MeetingResultsState extends State<MeetingResults> {
           SnackBar(
             content: Text(
               download
-                  ? tr('Yozuvni yuklab bo‘lmadi.', 'Не удалось скачать запись.', 'Could not download the recording.')
-                  : tr('Yozuvni ochib bo‘lmadi.', 'Не удалось открыть запись.', 'Could not open the recording.'),
+                  ? tr('Yozuvni yuklab bölmadi.', 'Не удалось скачать запись.', 'Could not download the recording.')
+                  : tr('Yozuvni oçib bölmadi.', 'Не удалось открыть запись.', 'Could not open the recording.'),
             ),
           ),
         );
@@ -177,10 +177,10 @@ class _MeetingResultsState extends State<MeetingResults> {
     length: 6,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(tr('Uchrashuv natijalari', 'Итоги встречи', 'Meeting results')),
+        title: Text(tr('Uçraşuv natijalari', 'Итоги встречи', 'Meeting results')),
         actions: [
           IconButton(
-            tooltip: tr('Yangilash', 'Обновить', 'Refresh'),
+            tooltip: tr('Yangilaş', 'Обновить', 'Refresh'),
             onPressed: _loading ? null : _refresh,
             icon: const Icon(Icons.refresh),
           ),
@@ -207,7 +207,7 @@ class _MeetingResultsState extends State<MeetingResults> {
               }
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'json', child: Text(tr('JSON saqlash', 'Сохранить JSON', 'Save JSON'))),
+              PopupMenuItem(value: 'json', child: Text(tr('JSON saqlaş', 'Сохранить JSON', 'Save JSON'))),
               PopupMenuItem(value: 'csv', child: Text(tr('Vazifalar CSV', 'Задачи CSV', 'Tasks CSV'))),
             ],
           ),
@@ -251,11 +251,11 @@ class _MeetingResultsState extends State<MeetingResults> {
                     for (final recording in _state.items('recordings'))
                       ListTile(
                         leading: const Icon(Icons.play_circle_outline),
-                        title: Text(tr('Uchrashuv yozuvi', 'Запись встречи', 'Meeting recording')),
+                        title: Text(tr('Uçraşuv yozuvi', 'Запись встречи', 'Meeting recording')),
                         subtitle: Text(switch (recording['status']) {
-                          'ready' => tr('Ko‘rishga tayyor', 'Готово к просмотру', 'Ready to watch'),
+                          'ready' => tr('Körişga tayyor', 'Готово к просмотру', 'Ready to watch'),
                           'failed' => tr(
-                            'Yozuvni tayyorlab bo‘lmadi',
+                            'Yozuvni tayyorlab bölmadi',
                             'Не удалось подготовить запись',
                             'Could not prepare the recording',
                           ),
@@ -264,7 +264,7 @@ class _MeetingResultsState extends State<MeetingResults> {
                         }),
                         trailing: recording['status'] == 'ready' && recording['video_file_id'] != null
                             ? IconButton(
-                                tooltip: tr('Yuklab olish (MP4)', 'Скачать (MP4)', 'Download (MP4)'),
+                                tooltip: tr('Yuklab oliş (MP4)', 'Скачать (MP4)', 'Download (MP4)'),
                                 icon: const Icon(Icons.download_outlined),
                                 onPressed: () => _openRecording(context, recording, download: true),
                               )

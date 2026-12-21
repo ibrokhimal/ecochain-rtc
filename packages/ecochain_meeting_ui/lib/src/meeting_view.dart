@@ -121,7 +121,7 @@ class _MeetingScreenState extends State<_MeetingScreen> {
       if (event is RtcParticipantJoined && mounted) {
         _showNotice(
           tr(
-            '${event.participant.name} qo‘shildi',
+            '${event.participant.name} qöşildi',
             '${event.participant.name} присоединился(-ась)',
             '${event.participant.name} joined',
           ),
@@ -130,7 +130,7 @@ class _MeetingScreenState extends State<_MeetingScreen> {
       if (event is RtcReaction && mounted) {
         final name =
             _session.participants.where((p) => p.id == event.participantId).firstOrNull?.name ??
-            tr('Ishtirokchi', 'Участник', 'Participant');
+            tr('Iştirokçi', 'Участник', 'Participant');
         _showNotice(
           '$name ${switch (event.reaction) {
             'clap' => '👏',
@@ -201,25 +201,25 @@ class _MeetingScreenState extends State<_MeetingScreen> {
       final choice = await showDialog<String>(
         context: context,
         builder: (context) => SimpleDialog(
-          title: Text(tr('Ekran ulashish', 'Показ экрана', 'Screen sharing')),
+          title: Text(tr('Ekran ulaşiş', 'Показ экрана', 'Screen sharing')),
           contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
           children: [
             _DialogOption(
               icon: MeetIcons.share,
-              label: tr('Boshqa oyna yoki monitor', 'Другое окно или монитор', 'Another window or screen'),
+              label: tr('Boşqa oyna yoki monitor', 'Другое окно или монитор', 'Another window or screen'),
               value: 'switch',
             ),
             if (_session.supportsMeetingTools)
               _DialogOption(
                 icon: _session.meetingState.paused ? MeetIcons.playSmall : MeetIcons.hourglass,
                 label: _session.meetingState.paused
-                    ? tr('Davom etish', 'Продолжить', 'Resume')
-                    : tr('Vaqtincha yashirish', 'Временно скрыть', 'Hide for now'),
+                    ? tr('Davom etiş', 'Продолжить', 'Resume')
+                    : tr('Vaqtinça yaşiriş', 'Временно скрыть', 'Hide for now'),
                 value: 'pause',
               ),
             _DialogOption(
               icon: MeetIcons.stopShare,
-              label: tr('Ulashishni to‘xtatish', 'Остановить показ', 'Stop sharing'),
+              label: tr('Ulaşişni töxtatiş', 'Остановить показ', 'Stop sharing'),
               value: 'stop',
               danger: true,
             ),
@@ -298,7 +298,7 @@ class _MeetingScreenState extends State<_MeetingScreen> {
               'Waiting for the host to let you in…',
             ),
             subtitle: tr(
-              'Hozircha mikrofon va kamera ulashilmayapti.',
+              'Hozirça mikrofon va kamera ulaşilmayapti.',
               'Микрофон и камера пока не передаются.',
               'Your microphone and camera are not shared yet.',
             ),
@@ -454,7 +454,7 @@ class _TopBar extends StatelessWidget {
           if (onMinimize != null) ...[
             _BarButton(
               icon: MeetIcons.back,
-              tooltip: tr('Chatga qaytish', 'Вернуться в чат', 'Back to chat'),
+              tooltip: tr('Çatga qaytiş', 'Вернуться в чат', 'Back to chat'),
               onPressed: onMinimize,
             ),
             const SizedBox(width: 4),
@@ -737,7 +737,7 @@ class _OfferCard extends StatelessWidget {
                   onAccept == null
                       ? MeetingStrings.screenShareUnsupported
                       : tr(
-                          'Sizga taqdimot qilish taklif qilindi.',
+                          'Sizga taqdimot qiliş taklif qilindi.',
                           'Вам предложили провести презентацию.',
                           'You were invited to present.',
                         ),
@@ -745,12 +745,12 @@ class _OfferCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              TextButton(onPressed: onDecline, child: Text(tr('Rad etish', 'Отклонить', 'Decline'))),
+              TextButton(onPressed: onDecline, child: Text(tr('Rad etiş', 'Отклонить', 'Decline'))),
               if (onAccept != null) ...[
                 const SizedBox(width: 4),
                 FilledButton(
                   onPressed: onAccept,
-                  child: Text(tr('Manbani tanlash', 'Выбрать источник', 'Choose a source')),
+                  child: Text(tr('Manbani tanlaş', 'Выбрать источник', 'Choose a source')),
                 ),
               ],
             ],
@@ -798,7 +798,7 @@ class _Captions extends StatelessWidget {
                   ],
                   Text(switch (status) {
                     'starting' => tr(
-                      'Transkript boshlanmoqda…',
+                      'Transkript boşlanmoqda…',
                       'Расшифровка запускается…',
                       'Starting the transcript…',
                     ),
@@ -809,7 +809,7 @@ class _Captions extends StatelessWidget {
                       'Finishing the transcript…',
                     ),
                     'failed' => tr(
-                      'Transkriptni tayyorlab bo‘lmadi',
+                      'Transkriptni tayyorlab bölmadi',
                       'Не удалось подготовить расшифровку',
                       'Could not prepare the transcript',
                     ),
@@ -1401,7 +1401,7 @@ class _Controls extends StatelessWidget {
         _MenuEntry(
           icon: MeetIcons.captions,
           label: captionsOn
-              ? tr('Transkriptni to‘xtatish', 'Остановить расшифровку', 'Stop the transcript')
+              ? tr('Transkriptni töxtatiş', 'Остановить расшифровку', 'Stop the transcript')
               : tr('Jonli transkript', 'Живая расшифровка', 'Live transcript'),
           enabled: active && session.captionsState['status'] != 'stopping',
           onSelected: () => onError(captionsOn ? session.stopCaptions : session.startCaptions),
@@ -1410,8 +1410,8 @@ class _Controls extends StatelessWidget {
         _MenuEntry(
           icon: recordingOn ? MeetIcons.stopRecord : MeetIcons.record,
           label: recordingOn
-              ? tr('Yozuvni to‘xtatish', 'Остановить запись', 'Stop recording')
-              : tr('Yozib olish', 'Записать', 'Record'),
+              ? tr('Yozuvni töxtatiş', 'Остановить запись', 'Stop recording')
+              : tr('Yozib oliş', 'Записать', 'Record'),
           enabled: active && session.recordingState?.isProcessing != true,
           danger: !recordingOn,
           onSelected: () => onError(recordingOn ? session.stopRecording : session.startRecording),
@@ -1448,7 +1448,7 @@ class _Controls extends StatelessWidget {
       if (mobile)
         _DockButton(
           icon: MeetIcons.switchCamera,
-          label: tr('Almashtirish', 'Сменить', 'Switch'),
+          label: tr('Almaştiriş', 'Сменить', 'Switch'),
           tooltip: MeetingStrings.switchCamera,
           showLabel: labels,
           onPressed: canSend && session.cameraEnabled ? () => onError(session.switchCamera) : null,
@@ -1471,11 +1471,11 @@ class _Controls extends StatelessWidget {
           showLabel: labels,
           menu: [
             for (final (value, label) in [
-              ('thumbs_up', tr('👍  Ma’qullash', '👍  Одобрить', '👍  Approve')),
+              ('thumbs_up', tr('👍  Ma’qullaş', '👍  Одобрить', '👍  Approve')),
               ('clap', tr('👏  Qarsak', '👏  Аплодисменты', '👏  Applause')),
               ('heart', tr('❤️  Rahmat', '❤️  Спасибо', '❤️  Thanks')),
-              ('understood', tr('✅  Tushundim', '✅  Понятно', '✅  Understood')),
-              ('confused', tr('❓  Tushunmadim', '❓  Непонятно', '❓  Confused')),
+              ('understood', tr('✅  Tuşundim', '✅  Понятно', '✅  Understood')),
+              ('confused', tr('❓  Tuşunmadim', '❓  Непонятно', '❓  Confused')),
             ])
               _MenuEntry(
                 label: label,
@@ -1491,8 +1491,8 @@ class _Controls extends StatelessWidget {
         _DockButton(
           icon: MeetIcons.hand,
           label: handUp
-              ? tr('Qo‘lni tushirish', 'Опустить руку', 'Lower hand')
-              : tr('Qo‘l ko‘tarish', 'Поднять руку', 'Raise hand'),
+              ? tr('Qölni tuşiriş', 'Опустить руку', 'Lower hand')
+              : tr('Qöl kötariş', 'Поднять руку', 'Raise hand'),
           tone: handUp ? _Tone.active : _Tone.normal,
           showLabel: labels,
           onPressed: active ? () => meetingAction({'type': 'hand.set', 'raised': !handUp}) : null,

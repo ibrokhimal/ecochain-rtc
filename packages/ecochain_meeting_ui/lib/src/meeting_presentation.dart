@@ -53,7 +53,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                 ),
                 if (!widget.fullscreen)
                   IconButton(
-                    tooltip: tr('To‘liq ekran', 'Полный экран', 'Full screen'),
+                    tooltip: tr('Töliq ekran', 'Полный экран', 'Full screen'),
                     icon: Icon(MeetIcons.fullscreen, size: 18, color: MeetColors.of(context).textSecondary),
                     onPressed: () => showDialog<void>(
                       context: context,
@@ -65,7 +65,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: IconButton(
-                                  tooltip: tr('Yopish', 'Закрыть', 'Close'),
+                                  tooltip: tr('Yopiş', 'Закрыть', 'Close'),
                                   onPressed: () => Navigator.pop(context),
                                   icon: Icon(
                                     MeetIcons.exitFullscreen,
@@ -83,7 +83,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                   ),
                 if (state.presenterId == session.localParticipant?.id || session.isHost)
                   IconButton(
-                    tooltip: tr('Taqdimotni yopish', 'Закрыть презентацию', 'Close the presentation'),
+                    tooltip: tr('Taqdimotni yopiş', 'Закрыть презентацию', 'Close the presentation'),
                     icon: Icon(MeetIcons.close, size: 18, color: MeetColors.of(context).textSecondary),
                     onPressed: () async {
                       try {
@@ -98,7 +98,7 @@ class _MeetingPresentationState extends State<MeetingPresentation> {
                             SnackBar(
                               content: Text(
                                 tr(
-                                  'Taqdimotni yopib bo‘lmadi.',
+                                  'Taqdimotni yopib bölmadi.',
                                   'Не удалось закрыть презентацию.',
                                   'Could not close the presentation.',
                                 ),

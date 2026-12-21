@@ -202,7 +202,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
           SnackBar(
             content: Text(
               tr(
-                'Rasmni yuklab bo‘lmadi. PNG/JPEG va 5 MB chegarasini tekshiring.',
+                'Rasmni yuklab bölmadi. PNG/JPEG va 5 MB çegarasini tekşiring.',
                 'Не удалось загрузить изображение. Проверьте формат PNG/JPEG и лимит 5 МБ.',
                 'Could not upload the image. Check that it is PNG/JPEG and under 5 MB.',
               ),
@@ -227,7 +227,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
           SnackBar(
             content: Text(
               tr(
-                'Amal bajarilmadi. Ruxsat yoki yangilangan holatni tekshiring.',
+                'Amal bajarilmadi. Ruxsat yoki yangilangan holatni tekşiring.',
                 'Действие не выполнено. Проверьте права или обновлённое состояние.',
                 'The action failed. Check your permissions or the updated state.',
               ),
@@ -310,10 +310,10 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
         title: Text(_tool == 'sticky' ? tr('Eslatma', 'Заметка', 'Sticky note') : tr('Matn', 'Текст', 'Text')),
         content: TextField(controller: controller, autofocus: true, maxLength: 1000, maxLines: 3),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Bekor qilish', 'Отмена', 'Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Bekor qiliş', 'Отмена', 'Cancel'))),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(tr('Qo‘shish', 'Добавить', 'Add')),
+            child: Text(tr('Qöşiş', 'Добавить', 'Add')),
           ),
         ],
       ),
@@ -430,7 +430,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              tr('Tasvirni saqlab bo‘lmadi.', 'Не удалось сохранить изображение.', 'Could not save the image.'),
+              tr('Tasvirni saqlab bölmadi.', 'Не удалось сохранить изображение.', 'Could not save the image.'),
             ),
           ),
         );
@@ -468,7 +468,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
               spacing: 2,
               children: [
                 _button(
-                  tr('Ko‘rish va siljitish', 'Просмотр и перемещение', 'View and pan'),
+                  tr('Köriş va siljitiş', 'Просмотр и перемещение', 'View and pan'),
                   Icons.pan_tool_alt_outlined,
                   () => setState(() => _tool = 'view'),
                   selected: _tool == 'view',
@@ -477,11 +477,11 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
                   ('pen', tr('Qalam', 'Карандаш', 'Pen'), Icons.edit_outlined),
                   ('highlighter', tr('Marker', 'Маркер', 'Marker'), Icons.border_color),
                   ('arrow', tr('Strelka', 'Стрелка', 'Arrow'), Icons.north_east),
-                  ('rectangle', tr('To‘rtburchak', 'Прямоугольник', 'Rectangle'), Icons.crop_square),
+                  ('rectangle', tr('Törtburçak', 'Прямоугольник', 'Rectangle'), Icons.crop_square),
                   ('ellipse', tr('Aylana', 'Круг', 'Circle'), Icons.circle_outlined),
                   ('text', tr('Matn', 'Текст', 'Text'), Icons.title),
                   ('sticky', tr('Eslatma', 'Заметка', 'Sticky note'), Icons.sticky_note_2_outlined),
-                  ('erase', tr('O‘chirg‘ich', 'Ластик', 'Eraser'), Icons.auto_fix_normal),
+                  ('erase', tr('Öçirğiç', 'Ластик', 'Eraser'), Icons.auto_fix_normal),
                   ('laser', tr('Lazer', 'Лазер', 'Laser'), Icons.ads_click),
                 ])
                   _button(
@@ -519,14 +519,14 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
                       PopupMenuItem(value: v, child: Text('${(v * 1000).round()}')),
                   ],
                 ),
-                _button(tr('Orqaga qaytarish', 'Отменить', 'Undo'), Icons.undo, _canDraw && !_busy ? _undo : null),
+                _button(tr('Orqaga qaytariş', 'Отменить', 'Undo'), Icons.undo, _canDraw && !_busy ? _undo : null),
                 _button(
-                  tr('Qayta bajarish', 'Повторить', 'Redo'),
+                  tr('Qayta bajariş', 'Повторить', 'Redo'),
                   Icons.redo,
                   _canDraw && !_busy && _redo.isNotEmpty ? _redoLast : null,
                 ),
                 _button(
-                  tr('Barcha belgilarni tozalash', 'Очистить все пометки', 'Clear all marks'),
+                  tr('Barça belgilarni tozalaş', 'Очистить все пометки', 'Clear all marks'),
                   Icons.delete_sweep_outlined,
                   _manager && !_busy
                       ? () => _run({'type': 'object.clear', 'presentation_id': state.presentationId})
@@ -537,26 +537,26 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
                         defaultTargetPlatform == TargetPlatform.windows ||
                         defaultTargetPlatform == TargetPlatform.linux))
                   _button(
-                    tr('PNG saqlash', 'Сохранить PNG', 'Save PNG'),
+                    tr('PNG saqlaş', 'Сохранить PNG', 'Save PNG'),
                     Icons.download_outlined,
                     state.paused ? null : _save,
                   ),
                 if (widget.addImage != null)
                   _button(
-                    tr('Rasm qo‘shish', 'Добавить изображение', 'Add image'),
+                    tr('Rasm qöşiş', 'Добавить изображение', 'Add image'),
                     Icons.add_photo_alternate_outlined,
                     _canDraw && !_busy ? _addImage : null,
                   ),
                 _button(
-                  tr('Masshtabni tiklash', 'Сбросить масштаб', 'Reset zoom'),
+                  tr('Masştabni tiklaş', 'Сбросить масштаб', 'Reset zoom'),
                   Icons.fit_screen,
                   () => _transform.value = Matrix4.identity(),
                 ),
                 if (_manager)
                   _button(
                     state.paused
-                        ? tr('Davom etish', 'Продолжить', 'Resume')
-                        : tr('Vaqtincha yashirish', 'Временно скрыть', 'Hide for now'),
+                        ? tr('Davom etiş', 'Продолжить', 'Resume')
+                        : tr('Vaqtinça yaşiriş', 'Временно скрыть', 'Hide for now'),
                     state.paused ? Icons.play_arrow : Icons.pause,
                     () => _run({'type': 'presentation.pause', 'paused': !state.paused}),
                   ),
@@ -582,7 +582,7 @@ class _CollaborationCanvasState extends State<CollaborationCanvas> {
                   color: MeetColors.of(context).background,
                   child: Center(
                     child: Text(
-                      tr('Taqdimot vaqtincha to‘xtatildi', 'Презентация приостановлена', 'The presentation is paused'),
+                      tr('Taqdimot vaqtinça töxtatildi', 'Презентация приостановлена', 'The presentation is paused'),
                       style: MeetText.of(context).secondary,
                     ),
                   ),
@@ -747,7 +747,7 @@ class _AnnotationPainter extends CustomPainter {
       canvas.drawCircle(p, e.value['laser'] == true ? 6 : 4, Paint()..color = Colors.redAccent);
       final label = TextPainter(
         text: TextSpan(
-          text: names[e.key] ?? tr('Ishtirokchi', 'Участник', 'Participant'),
+          text: names[e.key] ?? tr('Iştirokçi', 'Участник', 'Participant'),
           style: const TextStyle(color: Colors.white, fontSize: 12, backgroundColor: Color(0xff27333d)),
         ),
         textDirection: TextDirection.ltr,

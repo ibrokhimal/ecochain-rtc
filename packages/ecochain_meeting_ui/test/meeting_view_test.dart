@@ -29,7 +29,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MeetingView), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Chatga qaytish'));
+    await tester.tap(find.byTooltip('Çatga qaytiş'));
     await tester.pumpAndSettle();
     expect(find.byType(MeetingView), findsNothing);
     // Leaving the screen must not touch the session.
