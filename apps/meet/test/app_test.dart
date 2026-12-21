@@ -2,6 +2,7 @@ import 'package:ecochain_meet_app/app.dart';
 import 'package:ecochain_meet_app/core/storage/preferences.dart';
 import 'package:ecochain_meet_app/core/storage/storage.dart';
 import 'package:ecochain_meet_app/i18n/strings.g.dart';
+import 'package:ecochain_meeting_ui/ecochain_meeting_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -27,7 +28,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Qo‘shilish'), findsOneWidget);
+    expect(find.descendant(of: find.byType(JoinPanel), matching: find.text('Qöşiliş')), findsOneWidget);
     expect(find.text('Server manzili'), findsOneWidget);
   });
 

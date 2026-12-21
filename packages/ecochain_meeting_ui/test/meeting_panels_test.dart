@@ -92,7 +92,7 @@ void main() {
     ]) {
       expect(find.byTooltip(tooltip), findsOneWidget, reason: tooltip);
     }
-    expect(find.byTooltip('Uchrashuv vositalari'), findsNothing);
+    expect(find.byTooltip('Uçraşuv vositalari'), findsNothing);
   });
 
   testWidgets('the host sees raised hands and guests asking to join on the users button', (tester) async {
@@ -103,13 +103,13 @@ void main() {
     expect(_badge(tester), '2');
 
     await _open(tester, MeetingStrings.users);
-    expect(find.text('Kirishga ruxsat so‘rayotganlar (1)'), findsOneWidget);
+    expect(find.text('Kirişga ruxsat sörayotganlar (1)'), findsOneWidget);
     expect(find.text('Mehmon Karim'), findsOneWidget);
-    expect(find.byTooltip('Qabul qilish'), findsOneWidget);
-    expect(find.text('Qo‘l ko‘targanlar (1)'), findsOneWidget);
-    expect(find.text('Ishtirokchilar (2)'), findsOneWidget);
+    expect(find.byTooltip('Qabul qiliş'), findsOneWidget);
+    expect(find.text('Qöl kötarganlar (1)'), findsOneWidget);
+    expect(find.text('Iştirokçilar (2)'), findsOneWidget);
     // Room switches live in settings now.
-    expect(find.text('Xonani qulflash'), findsNothing);
+    expect(find.text('Xonani qulflaş'), findsNothing);
   });
 
   testWidgets('a participant counts only raised hands', (tester) async {
@@ -128,7 +128,7 @@ void main() {
     await _pumpWide(tester, MeetingView(session: session));
 
     await _open(tester, MeetingStrings.materials);
-    for (final tab in ['Qaydlar', 'Agenda', 'Vazifalar', 'Qarorlar', 'Savollar', 'So‘rovlar']) {
+    for (final tab in ['Qaydlar', 'Agenda', 'Vazifalar', 'Qarorlar', 'Savollar', 'Sörovlar']) {
       expect(find.widgetWithText(Tab, tab), findsOneWidget, reason: tab);
     }
     expect(find.widgetWithText(Tab, 'Odamlar'), findsNothing);
@@ -143,7 +143,7 @@ void main() {
       MeetingView(
         session: session,
         languages: MeetingLanguages(
-          names: const {'uz': 'O‘zbekcha', 'ru': 'Русский', 'en': 'English'},
+          names: const {'uz': 'Özbekça', 'ru': 'Русский', 'en': 'English'},
           current: 'uz',
           onChanged: (code) => chosen = code,
         ),
@@ -151,11 +151,11 @@ void main() {
     );
 
     await _open(tester, MeetingStrings.settings);
-    expect(find.text('Xonani qulflash'), findsOneWidget);
-    expect(find.text('Kutish xonasi'), findsOneWidget);
+    expect(find.text('Xonani qulflaş'), findsOneWidget);
+    expect(find.text('Kutiş xonasi'), findsOneWidget);
     expect(find.text('Til'), findsOneWidget);
 
-    await tester.tap(find.text('O‘zbekcha'));
+    await tester.tap(find.text('Özbekça'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Русский').last);
@@ -170,12 +170,12 @@ void main() {
       tester,
       MeetingView(
         session: session,
-        languages: MeetingLanguages(names: const {'uz': 'O‘zbekcha'}, current: 'uz', onChanged: (_) {}),
+        languages: MeetingLanguages(names: const {'uz': 'Özbekça'}, current: 'uz', onChanged: (_) {}),
       ),
     );
 
     await _open(tester, MeetingStrings.settings);
-    expect(find.text('Xonani qulflash'), findsNothing);
+    expect(find.text('Xonani qulflaş'), findsNothing);
     expect(find.text('Til'), findsOneWidget);
   });
 
@@ -185,13 +185,13 @@ void main() {
     addTearDown(session.dispose);
     await _pumpWide(tester, MeetingView(session: session));
     await _open(tester, MeetingStrings.settings);
-    expect(find.text('Xonani qulflash'), findsOneWidget);
+    expect(find.text('Xonani qulflaş'), findsOneWidget);
 
     MeetingStrings.language = 'ru';
     await tester.pump();
     expect(find.text('Заблокировать комнату'), findsOneWidget);
     expect(find.byTooltip('Пользователи'), findsOneWidget);
-    expect(find.text('Xonani qulflash'), findsNothing);
+    expect(find.text('Xonani qulflaş'), findsNothing);
 
     MeetingStrings.language = 'en-US';
     await tester.pump();

@@ -47,7 +47,7 @@ class _SourcePickerState extends State<_SourcePicker> {
       if (mounted) {
         setState(
           () => _error = tr(
-            'Oynalar ro‘yxatini ochib bo‘lmadi. Ekran yozish ruxsatini tekshiring.',
+            'Oynalar röyxatini oçib bölmadi. Ekran yoziş ruxsatini tekşiring.',
             'Не удалось получить список окон. Проверьте разрешение на запись экрана.',
             'Could not list the windows. Check the screen recording permission.',
           ),
@@ -62,7 +62,7 @@ class _SourcePickerState extends State<_SourcePicker> {
   Widget build(BuildContext context) {
     final sources = _sources.where((s) => s.isWindow == _windows).toList();
     return AlertDialog(
-      title: Text(tr('Nimani ulashamiz?', 'Что показать?', 'What do you want to share?')),
+      title: Text(tr('Nimani ulaşamiz?', 'Что показать?', 'What do you want to share?')),
       content: SizedBox(
         width: 740,
         height: 420,
@@ -90,7 +90,7 @@ class _SourcePickerState extends State<_SourcePicker> {
                   ),
                 ),
                 IconButton(
-                  tooltip: tr('Yangilash', 'Обновить', 'Refresh'),
+                  tooltip: tr('Yangilaş', 'Обновить', 'Refresh'),
                   onPressed: _loading ? null : _reload,
                   icon: const Icon(MeetIcons.refresh, size: 18),
                 ),
@@ -105,7 +105,7 @@ class _SourcePickerState extends State<_SourcePicker> {
                   : sources.isEmpty
                   ? Center(
                       child: Text(
-                        tr('Ulashish uchun manba topilmadi.', 'Нечего показать.', 'Nothing to share was found.'),
+                        tr('Ulaşiş uçun manba topilmadi.', 'Нечего показать.', 'Nothing to share was found.'),
                       ),
                     )
                   : GridView.builder(
@@ -164,12 +164,12 @@ class _SourcePickerState extends State<_SourcePicker> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Bekor qilish', 'Отмена', 'Cancel'))),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Bekor qiliş', 'Отмена', 'Cancel'))),
         FilledButton(
           onPressed: _loading || _selected == null
               ? null
               : () => Navigator.pop(context, _sources.firstWhere((s) => s.id == _selected)),
-          child: Text(tr('Ulashish', 'Показать', 'Share')),
+          child: Text(tr('Ulaşiş', 'Показать', 'Share')),
         ),
       ],
     );

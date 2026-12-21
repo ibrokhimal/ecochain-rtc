@@ -6,14 +6,14 @@ void main() {
   testWidgets('chat keeps messages while the meeting screen opens and closes', (tester) async {
     await tester.pumpWidget(const MessengerApp());
     await tester.enterText(find.byType(TextField), 'Salom jamoa');
-    await tester.tap(find.byTooltip('Yuborish'));
+    await tester.tap(find.byTooltip('Yuboriş'));
     await tester.pump();
     expect(find.text('Salom jamoa'), findsOneWidget);
-    expect(find.text('Uchrashuvga qaytish'), findsNothing, reason: 'no active meeting yet');
+    expect(find.text('Uçraşuvga qaytiş'), findsNothing, reason: 'no active meeting yet');
 
-    await tester.tap(find.byTooltip('Uchrashuvni ochish'));
+    await tester.tap(find.byTooltip('Uçraşuvni oçiş'));
     await tester.pumpAndSettle();
-    expect(find.text('Uchrashuvga qo‘shilish'), findsOneWidget);
+    expect(find.text('Uçraşuvga qöşiliş'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();

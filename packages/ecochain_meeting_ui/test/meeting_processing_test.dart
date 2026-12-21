@@ -40,16 +40,16 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('Tekshirish'));
+    await tester.tap(find.text('Tekşiriş'));
     await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Tasdiqlash')).onPressed, isNull);
-    await tester.enterText(find.widgetWithText(TextField, 'Xulosa'), 'Tekshirilgan xulosa');
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Tasdiqlaş')).onPressed, isNull);
+    await tester.enterText(find.widgetWithText(TextField, 'Xulosa'), 'Tekşirilgan xulosa');
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Tasdiqlash'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Tasdiqlaş'));
     await tester.pumpAndSettle();
     expect(archive.applied?['revision'], 9);
-    expect((archive.applied?['draft'] as Map)['summary'], 'Tekshirilgan xulosa');
+    expect((archive.applied?['draft'] as Map)['summary'], 'Tekşirilgan xulosa');
     expect(tester.takeException(), isNull);
   });
   testWidgets('read-only member sees transcript and draft without approval actions', (tester) async {
@@ -72,7 +72,7 @@ void main() {
                   'id': 's',
                   'kind': 'summary',
                   'status': 'draft',
-                  'draft': {'summary': 'Tekshirilmagan xulosa'},
+                  'draft': {'summary': 'Tekşirilmagan xulosa'},
                 },
               ],
             }),
@@ -82,9 +82,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Tekshirilmagan xulosa'), findsOneWidget);
-    expect(find.text('Tekshirish'), findsNothing);
-    await tester.tap(find.text('Jonli uchrashuv transkripti'));
+    expect(find.text('Tekşirilmagan xulosa'), findsOneWidget);
+    expect(find.text('Tekşiriş'), findsNothing);
+    await tester.tap(find.text('Jonli uçraşuv transkripti'));
     await tester.pumpAndSettle();
     expect(find.text('Hisobot tayyor'), findsOneWidget);
     expect(find.text('01:01 · Ali'), findsNothing);

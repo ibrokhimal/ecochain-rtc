@@ -28,13 +28,13 @@ abstract final class MeetingStrings {
   }
 
   /// Join button.
-  static String get join => tr('Qo‘shilish', 'Присоединиться', 'Join');
+  static String get join => tr('Qöşiliş', 'Присоединиться', 'Join');
 
   /// Leave button.
-  static String get leave => tr('Chiqish', 'Выйти', 'Leave');
+  static String get leave => tr('Çiqiş', 'Выйти', 'Leave');
 
   /// End meeting button (host).
-  static String get endForAll => tr('Hamma uchun yakunlash', 'Завершить для всех', 'End for everyone');
+  static String get endForAll => tr('Hamma uçun yakunlaş', 'Завершить для всех', 'End for everyone');
 
   /// Microphone label.
   static String get microphone => tr('Mikrofon', 'Микрофон', 'Microphone');
@@ -43,14 +43,14 @@ abstract final class MeetingStrings {
   static String get camera => tr('Kamera', 'Камера', 'Camera');
 
   /// Tooltip of the arrow that lists the microphones.
-  static String get chooseMicrophone => tr('Mikrofonni tanlash', 'Выбрать микрофон', 'Choose microphone');
+  static String get chooseMicrophone => tr('Mikrofonni tanlaş', 'Выбрать микрофон', 'Choose microphone');
 
   /// Tooltip of the arrow that lists the microphones and the speakers.
   static String get chooseAudio =>
-      tr('Mikrofon va karnayni tanlash', 'Выбрать микрофон и динамик', 'Choose microphone and speaker');
+      tr('Mikrofon va karnayni tanlaş', 'Выбрать микрофон и динамик', 'Choose microphone and speaker');
 
   /// Tooltip of the arrow that lists the cameras.
-  static String get chooseCamera => tr('Kamerani tanlash', 'Выбрать камеру', 'Choose camera');
+  static String get chooseCamera => tr('Kamerani tanlaş', 'Выбрать камеру', 'Choose camera');
 
   /// Section of the microphone menu that picks where the call is heard.
   static String get speaker => tr('Karnay', 'Динамик', 'Speaker');
@@ -62,39 +62,39 @@ abstract final class MeetingStrings {
   static String get earpiece => tr('Telefon dinamigi', 'Разговорный динамик', 'Phone earpiece');
 
   /// Wired headphones.
-  static String get headphones => tr('Quloqchin', 'Наушники', 'Headphones');
+  static String get headphones => tr('Quloqçin', 'Наушники', 'Headphones');
 
   /// Shown in the device list when there is nothing to choose from.
   static String get noDevices => tr('Qurilma topilmadi', 'Устройства не найдены', 'No devices found');
 
   /// Switch camera tooltip.
-  static String get switchCamera => tr('Kamerani almashtirish', 'Сменить камеру', 'Switch camera');
+  static String get switchCamera => tr('Kamerani almaştiriş', 'Сменить камеру', 'Switch camera');
 
   /// Screen share label.
   static String get screen => tr('Ekran', 'Экран', 'Screen');
 
   /// The screen picker was closed, or the browser or OS refused the capture.
   static String get screenShareDenied => tr(
-    'Ekran ulashilmadi: tanlash bekor qilindi yoki ruxsat berilmadi.',
+    'Ekran ulaşilmadi: tanlaş bekor qilindi yoki ruxsat berilmadi.',
     'Экран не показан: выбор отменён или доступ не разрешён.',
     'The screen was not shared: the choice was cancelled or permission was denied.',
   );
 
   /// Presentation offer on a device that cannot share its screen.
   static String get screenShareUnsupported => tr(
-    'Sizga taqdimot qilish taklif qilindi, lekin bu qurilmada ekran ulashib bo‘lmaydi. Uchrashuvga kompyuterdan kiring.',
+    'Sizga taqdimot qiliş taklif qilindi, lekin bu qurilmada ekran ulaşib bölmaydi. Uçraşuvga kompyuterdan kiring.',
     'Вам предложили провести презентацию, но на этом устройстве нельзя показать экран. Войдите во встречу с компьютера.',
     'You were invited to present, but this device cannot share its screen. Join the meeting from a computer.',
   );
 
   /// Participants label.
-  static String get participants => tr('Ishtirokchilar', 'Участники', 'Participants');
+  static String get participants => tr('Iştirokçilar', 'Участники', 'Participants');
 
   /// Top bar button that copies the meeting link.
-  static String get copyLink => tr('Havolani nusxalash', 'Скопировать ссылку', 'Copy link');
+  static String get copyLink => tr('Havolani nusxalaş', 'Скопировать ссылку', 'Copy link');
 
   /// Top bar button of participants, raised hands and guests asking to join.
-  static String get users => tr('Foydalanuvchilar', 'Пользователи', 'People');
+  static String get users => tr('Foydalanuvçilar', 'Пользователи', 'People');
 
   /// Top bar button of notes, agenda, tasks, decisions, questions and polls.
   static String get materials => tr('Materiallar', 'Материалы', 'Materials');
@@ -115,7 +115,7 @@ abstract final class MeetingStrings {
   static String get token => tr('Xona tokeni', 'Токен комнаты', 'Room token');
 
   /// Dev token button.
-  static String get devToken => tr('Development token olish', 'Получить токен разработки', 'Get a development token');
+  static String get devToken => tr('Development token oliş', 'Получить токен разработки', 'Get a development token');
 
   /// Room field.
   static String get room => tr('Xona', 'Комната', 'Room');
@@ -130,17 +130,17 @@ abstract final class MeetingStrings {
   static String state(RtcConnectionState state) => switch (state) {
     RtcConnectionState.idle => tr('Ulanmagan', 'Не подключено', 'Not connected'),
     RtcConnectionState.connecting => tr('Ulanmoqda…', 'Подключение…', 'Connecting…'),
-    RtcConnectionState.connected => tr('Uchrashuv faol', 'Встреча идёт', 'Meeting in progress'),
+    RtcConnectionState.connected => tr('Uçraşuv faol', 'Встреча идёт', 'Meeting in progress'),
     RtcConnectionState.reconnecting => tr('Aloqa tiklanmoqda…', 'Восстановление связи…', 'Reconnecting…'),
-    RtcConnectionState.disconnected => tr('Uchrashuv tugadi', 'Встреча завершена', 'Meeting ended'),
+    RtcConnectionState.disconnected => tr('Uçraşuv tugadi', 'Встреча завершена', 'Meeting ended'),
   };
 
   /// The meeting as a call of the phone (lock screen, notification).
   static RtcSystemCall systemCall(String title) => RtcSystemCall(
     title: title,
-    ongoingText: tr('Uchrashuv davom etmoqda', 'Встреча продолжается', 'Meeting in progress'),
+    ongoingText: tr('Uçraşuv davom etmoqda', 'Встреча продолжается', 'Meeting in progress'),
     pausedText: tr(
-      'Mikrofon va kamera vaqtincha yopiq',
+      'Mikrofon va kamera vaqtinça yopiq',
       'Микрофон и камера временно выключены',
       'Microphone and camera are paused',
     ),
@@ -152,7 +152,7 @@ abstract final class MeetingStrings {
   /// Shown while the SDK sends nothing.
   static String paused(RtcSendPauseReason reason) => switch (reason) {
     RtcSendPauseReason.phoneCall => tr(
-      'Telefon qo‘ng‘irog‘i: audio va video yuborilmayapti',
+      'Telefon qönğiroği: audio va video yuborilmayapti',
       'Телефонный звонок: аудио и видео не передаются',
       'Phone call: audio and video are not being sent',
     ),
@@ -166,31 +166,31 @@ abstract final class MeetingStrings {
   /// Explanation of why a session ended.
   static String reason(RtcDisconnectReason? reason) => switch (reason) {
     RtcDisconnectReason.left ||
-    null => tr('Siz uchrashuvdan chiqdingiz.', 'Вы вышли из встречи.', 'You left the meeting.'),
+    null => tr('Siz uçraşuvdan çiqdingiz.', 'Вы вышли из встречи.', 'You left the meeting.'),
     RtcDisconnectReason.roomEnded => tr(
-      'Mezbon uchrashuvni yakunladi.',
+      'Mezbon uçraşuvni yakunladi.',
       'Организатор завершил встречу.',
       'The host ended the meeting.',
     ),
     RtcDisconnectReason.removed => tr(
-      'Mezbon sizni uchrashuvdan chiqardi.',
+      'Mezbon sizni uçraşuvdan çiqardi.',
       'Организатор удалил вас из встречи.',
       'The host removed you from the meeting.',
     ),
     RtcDisconnectReason.replacedByOtherSession => tr(
-      'Shu hisob bilan boshqa qurilmadan ulanildi.',
+      'Şu hisob bilan boşqa qurilmadan ulanildi.',
       'С этой учётной записью вошли с другого устройства.',
       'This account joined from another device.',
     ),
     RtcDisconnectReason.unauthorized => tr(
-      'Ruxsat yo‘q yoki token muddati tugagan.',
+      'Ruxsat yöq yoki token muddati tugagan.',
       'Нет доступа или срок токена истёк.',
       'No access, or the token has expired.',
     ),
-    RtcDisconnectReason.roomFull => tr('Xona to‘lgan.', 'Комната заполнена.', 'The room is full.'),
+    RtcDisconnectReason.roomFull => tr('Xona tölgan.', 'Комната заполнена.', 'The room is full.'),
     RtcDisconnectReason.roomNotFound => tr('Xona topilmadi.', 'Комната не найдена.', 'Room not found.'),
     RtcDisconnectReason.networkFailed => tr(
-      'Tarmoq orqali ulanib bo‘lmadi.',
+      'Tarmoq orqali ulanib bölmadi.',
       'Не удалось подключиться по сети.',
       'Could not connect over the network.',
     ),
@@ -209,29 +209,29 @@ abstract final class MeetingStrings {
       'Access to the microphone or camera was denied.',
     ),
     RtcErrorCode.deviceError => tr(
-      'Kamera yoki mikrofonni ochib bo‘lmadi (band yoki mavjud emas).',
+      'Kamera yoki mikrofonni oçib bölmadi (band yoki mavjud emas).',
       'Не удалось открыть камеру или микрофон (заняты или отсутствуют).',
       'Could not open the camera or microphone (busy or missing).',
     ),
     RtcErrorCode.invalidUrl => tr(
-      'Server manzili noto‘g‘ri. wss:// manzil kiriting.',
+      'Server manzili notöğri. wss:// manzil kiriting.',
       'Неверный адрес сервера. Введите адрес wss://.',
       'Invalid server address. Enter a wss:// address.',
     ),
-    RtcErrorCode.roomFull => tr('Xona to‘lgan.', 'Комната заполнена.', 'The room is full.'),
-    RtcErrorCode.roomEnded => tr('Uchrashuv yakunlangan.', 'Встреча завершена.', 'The meeting has ended.'),
+    RtcErrorCode.roomFull => tr('Xona tölgan.', 'Комната заполнена.', 'The room is full.'),
+    RtcErrorCode.roomEnded => tr('Uçraşuv yakunlangan.', 'Встреча завершена.', 'The meeting has ended.'),
     RtcErrorCode.unauthorized || RtcErrorCode.tokenExpired => tr(
       'Token yaroqsiz yoki muddati tugagan.',
       'Токен недействителен или его срок истёк.',
       'The token is invalid or has expired.',
     ),
     RtcErrorCode.forbidden => tr(
-      'Bu amal uchun ruxsat yo‘q.',
+      'Bu amal uçun ruxsat yöq.',
       'Нет прав на это действие.',
       'You are not allowed to do this.',
     ),
     RtcErrorCode.connectionLost || RtcErrorCode.timeout => tr(
-      'Serverga ulanib bo‘lmadi.',
+      'Serverga ulanib bölmadi.',
       'Не удалось подключиться к серверу.',
       'Could not reach the server.',
     ),

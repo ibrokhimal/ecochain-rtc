@@ -74,7 +74,7 @@ void main() {
     await tester.tap(find.byIcon(session.sharing ? MeetIcons.stopShare : MeetIcons.share));
     await tester.pump();
     expect(session.calls, ['start null']);
-    expect(find.text('Nimani ulashamiz?'), findsNothing);
+    expect(find.text('Nimani ulaşamiz?'), findsNothing);
     await _close(tester, session);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
@@ -83,7 +83,7 @@ void main() {
     await _open(tester, session);
     await tester.tap(find.byIcon(session.sharing ? MeetIcons.stopShare : MeetIcons.share));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Boshqa oyna yoki monitor'));
+    await tester.tap(find.text('Boşqa oyna yoki monitor'));
     await tester.pump(const Duration(seconds: 1));
     expect(session.calls, ['switch null']);
     await _close(tester, session);
@@ -107,8 +107,8 @@ void main() {
     await _open(tester, session);
     expect(find.text(MeetingStrings.screen), findsNothing);
     expect(find.text(MeetingStrings.screenShareUnsupported), findsOneWidget);
-    expect(find.text('Manbani tanlash'), findsNothing);
-    expect(find.text('Rad etish'), findsOneWidget);
+    expect(find.text('Manbani tanlaş'), findsNothing);
+    expect(find.text('Rad etiş'), findsOneWidget);
     await _close(tester, session);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
@@ -117,11 +117,11 @@ void main() {
     await _open(tester, session);
     await tester.tap(find.byIcon(session.sharing ? MeetIcons.stopShare : MeetIcons.share));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Nimani ulashamiz?'), findsOneWidget);
+    expect(find.text('Nimani ulaşamiz?'), findsOneWidget);
     await tester.pump(); // The list arrives after the dialog opens.
     await tester.tap(find.text('Display'));
     await tester.pump();
-    await tester.tap(find.text('Ulashish'));
+    await tester.tap(find.text('Ulaşiş'));
     await tester.pump(const Duration(seconds: 1));
     expect(session.calls, ['list', 'start screen:1']);
     await _close(tester, session);

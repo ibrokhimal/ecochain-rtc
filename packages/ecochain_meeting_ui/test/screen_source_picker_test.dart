@@ -29,7 +29,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Project'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ulashish'));
+    await tester.tap(find.text('Ulaşiş'));
     await tester.pumpAndSettle();
     expect(selected?.id, 'w42');
   });

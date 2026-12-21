@@ -53,11 +53,11 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: const Text('Ecochain jamoasi'),
         actions: [
-          ListenableBuilder(listenable:session,builder:(context,_)=>session.meetingState.instanceId==null?const SizedBox.shrink():IconButton(tooltip:'Uchrashuv natijalari',icon:const Icon(Icons.assignment_outlined),onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>MeetingResults(session:session))))),
+          ListenableBuilder(listenable:session,builder:(context,_)=>session.meetingState.instanceId==null?const SizedBox.shrink():IconButton(tooltip:'Uçraşuv natijalari',icon:const Icon(Icons.assignment_outlined),onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>MeetingResults(session:session))))),
           ListenableBuilder(
             listenable: session,
             builder: (context, _) => IconButton(
-              tooltip: session.isActive ? 'Uchrashuvga qaytish' : 'Uchrashuvni ochish',
+              tooltip: session.isActive ? 'Uçraşuvga qaytiş' : 'Uçraşuvni oçiş',
               icon: Icon(session.isActive ? Icons.videocam : Icons.video_call_outlined),
               onPressed: () => widget.meeting.open(context),
             ),
@@ -79,8 +79,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 const Card(
                   child: ListTile(
                     leading: Icon(Icons.info_outline),
-                    title: Text('Demo chati'),
-                    subtitle: Text('Xabarlar faqat shu qurilmada saqlanadi va boshqa qurilmalarga yuborilmaydi.'),
+                    title: Text('Demo çati'),
+                    subtitle: Text('Xabarlar faqat şu qurilmada saqlanadi va boşqa qurilmalarga yuborilmaydi.'),
                   ),
                 ),
                 for (final message in _messages)
@@ -109,7 +109,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     decoration: const InputDecoration(hintText: 'Xabar yozing'),
                   ),
                 ),
-                IconButton(onPressed: _send, tooltip: 'Yuborish', icon: const Icon(Icons.send)),
+                IconButton(onPressed: _send, tooltip: 'Yuboriş', icon: const Icon(Icons.send)),
               ],
             ),
           ),
@@ -141,11 +141,11 @@ class _ActiveMeetingBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   reconnecting
-                      ? 'Uchrashuv: aloqa tiklanmoqda…'
-                      : 'Faol uchrashuv · ${session.participants.length} ishtirokchi',
+                      ? 'Uçraşuv: aloqa tiklanmoqda…'
+                      : 'Faol uçraşuv · ${session.participants.length} iştirokçi',
                 ),
               ),
-              FilledButton.tonal(onPressed: onReturn, child: const Text('Uchrashuvga qaytish')),
+              FilledButton.tonal(onPressed: onReturn, child: const Text('Uçraşuvga qaytiş')),
             ],
           ),
         ),
