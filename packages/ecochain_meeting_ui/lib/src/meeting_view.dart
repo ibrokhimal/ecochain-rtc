@@ -1859,50 +1859,55 @@ class _DockButtonState extends State<_DockButton> {
     final hasArrow = widget.options != null;
     final optionsEnabled = hasArrow && widget.optionsEnabled && !_loadingOptions;
     final tipped = Tooltip(message: widget.tooltip ?? widget.label, child: button);
+    // The button and its arrow share one capsule, so the arrow reads as part
+    // of the button rather than a loose piece beside it.
     final withArrow = !hasArrow
         ? tipped
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              tipped,
-              const SizedBox(width: 2),
-              Tooltip(
-                message: widget.optionsTooltip ?? widget.label,
-                child: Semantics(
-                  button: true,
-                  label: widget.optionsTooltip ?? widget.label,
-                  enabled: optionsEnabled,
-                  child: MouseRegion(
-                    cursor: optionsEnabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-                    onEnter: (_) => setState(() => _arrowHover = true),
-                    onExit: (_) => setState(() => _arrowHover = false),
-                    child: GestureDetector(
-                      onTap: optionsEnabled ? _openOptions : null,
-                      child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 150),
-                        opacity: optionsEnabled ? 1 : .4,
+        : DecoratedBox(
+            decoration: ShapeDecoration(color: c.surface, shape: const StadiumBorder()),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                tipped,
+                Tooltip(
+                  message: widget.optionsTooltip ?? widget.label,
+                  child: Semantics(
+                    button: true,
+                    label: widget.optionsTooltip ?? widget.label,
+                    enabled: optionsEnabled,
+                    child: MouseRegion(
+                      cursor: optionsEnabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+                      onEnter: (_) => setState(() => _arrowHover = true),
+                      onExit: (_) => setState(() => _arrowHover = false),
+                      child: GestureDetector(
+                        onTap: optionsEnabled ? _openOptions : null,
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 150),
-                          width: 22,
+                          width: 30,
                           height: 48,
-                          decoration: ShapeDecoration(
-                            color: _arrowHover && optionsEnabled
-                                ? Color.alphaBlend(c.hover, c.surfaceAlt)
-                                : c.surfaceAlt,
-                            shape: const StadiumBorder(),
+                          decoration: BoxDecoration(
+                            color: _arrowHover && optionsEnabled ? c.hover : Colors.transparent,
+                            borderRadius: const BorderRadius.horizontal(right: Radius.circular(24)),
                           ),
-                          child: Icon(MeetIcons.devices, size: 14, color: c.textSecondary),
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: Icon(
+                              MeetIcons.devices,
+                              size: 16,
+                              color: c.textSecondary.withValues(alpha: optionsEnabled ? 1 : .4),
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
     final labelled = widget.showLabel
         ? SizedBox(
-            width: hasArrow ? 100 : 76,
+            width: hasArrow ? 96 : 76,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
