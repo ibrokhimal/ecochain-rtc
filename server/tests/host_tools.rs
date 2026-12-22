@@ -302,3 +302,74 @@ async fn host_sharing_policy_requires_a_host_offer_and_can_close_an_invited_stag
         h["participant"]["participant_id"]
     );
 }
+
+#[tokio::test]
+async fn empty_room_stays_open_only_while_a_guest_waits() {
+    let server = common::start("").await;
+    let mut host = server.signal().await;
+    host.request(
+        "join",
+        json!({"token":server.token("lobby-empty","host",Role::Host)}),
+    )
+    .await
+    .unwrap();
+    host.request(
+        "meeting.action",
+        json!({"action":{"type":"lobby.configure","enabled":true}}),
+    )
+    .await
+    .unwrap();
+    let mut guest = server.signal().await;
+    let waiting = guest
+        .request(
+            "join",
+            json!({"token":server.token("lobby-empty","guest",Role::Participant)}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(waiting["waiting"], true);
+
+    // The host leaves without ending the meeting; empty_room_ttl_secs is 1.
+    host.request("leave", json!({})).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(2500)).await;
+    assert_eq!(server.metric("ecochain_rtc_rooms_active"), 1);
+
+    // The returning host finds the guest and can let them in.
+    let mut host = server.signal().await;
+    let joined = host
+        .request(
+            "join",
+            json!({"token":server.token("lobby-empty","host",Role::Host)}),
+        )
+        .await
+        .unwrap();
+    let id = &joined["lobby"]["waiting"][0]["id"];
+    assert_eq!(*id, waiting["waiting_id"]);
+    host.request(
+        "meeting.action",
+        json!({"action":{"type":"lobby.admit","id":id}}),
+    )
+    .await
+    .unwrap();
+    guest
+        .wait_event("lobby.admitted", Duration::from_secs(3))
+        .await
+        .unwrap();
+
+    // Another guest waits in the empty room, then gives up: nothing remains.
+    let mut late = server.signal().await;
+    late.request(
+        "join",
+        json!({"token":server.token("lobby-empty","late",Role::Participant)}),
+    )
+    .await
+    .unwrap();
+    guest.request("leave", json!({})).await.unwrap();
+    host.request("leave", json!({})).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(2500)).await;
+    assert_eq!(server.metric("ecochain_rtc_rooms_active"), 1);
+    late.drop_connection().await;
+    tokio::time::sleep(Duration::from_millis(2500)).await;
+    assert_eq!(server.metric("ecochain_rtc_rooms_active"), 0);
+    assert_eq!(server.metric("ecochain_rtc_connections_active"), 0);
+}

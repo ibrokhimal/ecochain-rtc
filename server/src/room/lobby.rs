@@ -197,6 +197,9 @@ impl Room {
             self.broadcast_lobby();
         }
     }
+    pub(super) fn has_waiting_guests(&self) -> bool {
+        !self.lobby.pending.is_empty()
+    }
     pub(super) fn expire_lobby(&mut self) {
         let before = self.lobby.pending.len();
         self.lobby.pending.retain(|p| {
