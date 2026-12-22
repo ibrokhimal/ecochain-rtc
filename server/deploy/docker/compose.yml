@@ -11,6 +11,9 @@ services:
     volumes:
       - ./production.toml:/etc/ecochain-rtc/production.toml:ro
       - ./tls:/etc/ecochain-rtc/tls:ro
+      # Encrypted archives and the recording work area. Create it first, owned
+      # by the user above, or Docker makes it root's (see README.md).
+      - ./data:/var/lib/ecochain
     cpus: 2
     mem_limit: 2g
     read_only: true

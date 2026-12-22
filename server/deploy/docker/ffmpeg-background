@@ -1,0 +1,6 @@
+#!/bin/sh
+# FFmpeg that never starves live meetings. The CPU quota of the container is
+# shared: a multi-threaded encode would use it up and stall the media too.
+# One core for all recordings together, lowest priority, first to go when
+# memory runs out (then the recording fails, not the server).
+exec choom -n 1000 -- nice -n 19 taskset -c 0 /usr/bin/ffmpeg "$@"

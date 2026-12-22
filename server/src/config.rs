@@ -815,6 +815,23 @@ listen = [{ bind_ip = "127.0.0.1" }]
     }
 
     #[test]
+    fn deployed_configuration_enables_recording() {
+        let env = |name: &str| match name {
+            "ECOCHAIN_RTC_TOKEN_SECRET" => Some("x".repeat(32)),
+            "ECOCHAIN_RTC_ADMIN_KEY" => Some("y".repeat(16)),
+            "ECOCHAIN_ARCHIVE_MASTER_KEY" => {
+                Some("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=".into())
+            }
+            _ => None,
+        };
+        let text = include_str!("../deploy/docker/production.toml");
+        let config = parse(text, Path::new("/etc/ecochain-rtc"), &env).unwrap();
+        assert_eq!(config.mode, Mode::Production);
+        assert!(config.storage.is_some());
+        assert!(config.recording.is_some());
+    }
+
+    #[test]
     fn development_accepts_inline_secrets() {
         let config = parse(DEV, Path::new("."), &no_env).unwrap();
         assert_eq!(config.mode, Mode::Development);

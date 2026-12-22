@@ -2,3 +2,4 @@
 !Cargo.toml
 !Cargo.lock
 !src
+!deploy/docker/ffmpeg-background
