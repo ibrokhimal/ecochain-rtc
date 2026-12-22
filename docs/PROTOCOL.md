@@ -166,7 +166,9 @@ Admitted join responses include `capabilities` (`work_tools_v1`, optional
 status, and optional instance-scoped `archive_token`/host `archive_manage_token`.
 Pending lobby joins instead return `waiting:true`/`waiting_id`; no workspace,
 archive token or media peers are created. `lobby.admitted` carries the normal join
-payload; `lobby.changed` lists waiting entries to hosts only.
+payload; `lobby.changed` lists waiting entries to hosts only. An empty room is
+not closed while a guest waits (10 minutes at most per guest), so a returning
+host finds the same waiting list.
 
 `meeting.snapshot {}` returns canonical state. `meeting.action {action:{type,...}}`
 is authorized by server identity/role and returns a revision patch for durable

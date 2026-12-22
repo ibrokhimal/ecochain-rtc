@@ -1071,6 +1071,11 @@ impl Room {
             self.remove_participant(index, Some("timeout"));
         }
 
+        // Waiting guests only know this room: were it to close, a returning
+        // host would get a new one without them. `expire_lobby` bounds the wait.
+        if self.empty_since.is_some() && self.has_waiting_guests() {
+            self.empty_since = Some(now);
+        }
         let ttl = self
             .empty_ttl_override
             .unwrap_or_else(|| self.services.config.rooms.empty_room_ttl());

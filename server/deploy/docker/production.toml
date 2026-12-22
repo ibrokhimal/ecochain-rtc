@@ -18,3 +18,16 @@ max_participants_limit = 25
 [media]
 udp_port = 7882
 listen = [{ bind_ip = "95.111.247.231" }]
+
+# Meeting archives, encrypted. Losing the key loses every archive.
+[storage]
+path = "/var/lib/ecochain/archives"
+master_key_env = "ECOCHAIN_ARCHIVE_MASTER_KEY"
+retention_days = 30
+
+[recording]
+ffmpeg = "/usr/local/bin/ffmpeg-background"
+# Not encrypted while a recording is made; removed afterwards.
+temp_path = "/var/lib/ecochain/processing"
+max_duration_secs = 14400
+max_bytes = 4294967296
