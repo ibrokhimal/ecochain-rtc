@@ -27,3 +27,5 @@ flutter:
         pluginClass: EcochainRtcPlugin
       ios:
         pluginClass: EcochainRtcPlugin
+      macos:
+        pluginClass: EcochainRtcPlugin

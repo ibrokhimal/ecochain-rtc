@@ -10,6 +10,7 @@ import 'events.dart';
 import 'internal/backoff.dart';
 import 'internal/capture_transaction.dart';
 import 'internal/interruptions.dart';
+import 'internal/local_recorder.dart';
 import 'internal/remote_audio.dart';
 import 'internal/screen_bitrate.dart';
 import 'internal/serial.dart';
@@ -184,6 +185,57 @@ class RtcSession extends ChangeNotifier {
   Future<void> stopRecording() async {
     await meetingAction({'type': 'recording.stop'});
   }
+
+  late final _localRecorder = LocalRecorder(
+    onEnded: (path, error) {
+      _emit(RtcLocalRecordingEnded(path, error: error));
+      _notify();
+    },
+  );
+
+  /// Whether meetings can be recorded to a file on this computer (macOS 13+).
+  static bool get supportsLocalRecording => LocalRecorder.supported;
+
+  /// Whether [startLocalRecording] is writing a file.
+  bool get localRecordingActive => _localRecorder.path != null;
+
+  /// Records the meeting window, everybody's sound and the own microphone to
+  /// an MP4 at [path], replacing it. Ends with the meeting at the latest;
+  /// [RtcLocalRecordingEnded] follows.
+  ///
+  /// Nobody else is told: the app has to.
+  ///
+  /// Throws [RtcException] with [RtcErrorCode.permissionDenied] without the
+  /// Screen Recording permission of macOS.
+  Future<void> startLocalRecording(String path) async {
+    _requireSignal();
+    final generation = _generation;
+    await _localRecorder.start(path, microphone: _microphoneAudible);
+    if (!_alive(generation)) return _stopLocalRecording();
+    _localRecorder.setMicrophone(_microphoneAudible);
+    _notify();
+  }
+
+  /// Completes the file of [startLocalRecording].
+  Future<void> stopLocalRecording() => _stopLocalRecording();
+
+  Future<void> _stopLocalRecording() async {
+    final path = _localRecorder.path;
+    if (path == null) return;
+    String? error;
+    try {
+      await _localRecorder.stop();
+    } on RtcException catch (e) {
+      error = e.message;
+    }
+    _emit(RtcLocalRecordingEnded(path, error: error));
+    _notify();
+  }
+
+  /// Shows a recorded file in Finder.
+  static Future<void> revealLocalRecording(String path) => LocalRecorder.reveal(path);
+
+  bool get _microphoneAudible => microphoneEnabled && !sendingPaused;
 
   bool _waitingForAdmission = false;
   List<Map<String, dynamic>> _waitingParticipants = const [];
@@ -1823,6 +1875,7 @@ class RtcSession extends ChangeNotifier {
   Future<void> _release() async {
     _waitingForAdmission = false;
     _waitingParticipants = const [];
+    await _stopLocalRecording();
     unawaited(_interruptionEvents?.cancel());
     _interruptionEvents = null;
     _pauseReasons = const {};
@@ -1901,6 +1954,7 @@ class RtcSession extends ChangeNotifier {
   void _notify() {
     if (_disposed) return;
     _syncSystemCall();
+    _localRecorder.setMicrophone(_microphoneAudible);
     notifyListeners();
   }
 

@@ -201,6 +201,37 @@ abstract final class MeetingStrings {
     ),
   };
 
+  /// Menu: record to a file on this computer.
+  static String get recordHere => tr('Şu kompyuterga yoziş', 'Записать на этот компьютер', 'Record to this computer');
+
+  /// Menu: stops [recordHere].
+  static String get stopLocalRecording =>
+      tr('Kompyuterga yozişni töxtatiş', 'Остановить запись на компьютер', 'Stop recording to this computer');
+
+  /// Badge while a file is written.
+  static String get recordingHere => tr('Kompyuterga yozilmoqda', 'Запись на компьютер', 'Recording to this computer');
+
+  /// The file is complete.
+  static String get localRecordingSaved =>
+      tr('Yozuv kompyuterga saqlandi.', 'Запись сохранена на компьютер.', 'The recording is saved on this computer.');
+
+  /// Recording broke off; the file has the part before.
+  static String get localRecordingCut => tr(
+    'Yozuv uzilib qoldi. Şu paytgaça yozilgani saqlandi.',
+    'Запись прервалась. Сохранено всё, что записано до этого.',
+    'The recording was cut off. Everything up to that point is saved.',
+  );
+
+  /// Opens the folder of the file.
+  static String get showInFolder => tr('Papkada körsatiş', 'Показать в папке', 'Show in folder');
+
+  /// macOS did not allow recording the window.
+  static String get localRecordingDenied => tr(
+    'Tizim sozlamalarida Ekran yozuviga ruxsat bering va ilovani qayta oçing.',
+    'Разрешите запись экрана в настройках системы и перезапустите приложение.',
+    'Allow Screen Recording in System Settings, then reopen the app.',
+  );
+
   /// Message for an error code.
   static String error(RtcErrorCode code) => switch (code) {
     RtcErrorCode.permissionDenied => tr(

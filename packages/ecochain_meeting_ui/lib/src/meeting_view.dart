@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/foundation.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -127,6 +128,7 @@ class _MeetingScreenState extends State<_MeetingScreen> {
           ),
         );
       }
+      if (event is RtcLocalRecordingEnded && mounted) _recordingSaved(event);
       if (event is RtcReaction && mounted) {
         final name =
             _session.participants.where((p) => p.id == event.participantId).firstOrNull?.name ??
@@ -155,6 +157,38 @@ class _MeetingScreenState extends State<_MeetingScreen> {
     Future<void>.delayed(const Duration(seconds: 3), () {
       if (mounted && _notice == text) setState(() => _notice = null);
     });
+  }
+
+  /// Asks where to save, then records the meeting to a file on this computer.
+  Future<void> _recordHere() => _run(() async {
+    if (_session.localRecordingActive) return _session.stopLocalRecording();
+    final location = await getSaveLocation(
+      suggestedName: localRecordingName(widget.title, DateTime.now()),
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'MP4', extensions: ['mp4'], uniformTypeIdentifiers: ['public.mpeg-4']),
+      ],
+    );
+    if (location == null || !mounted) return;
+    try {
+      await _session.startLocalRecording(location.path);
+    } on RtcException catch (e) {
+      if (e.code != RtcErrorCode.permissionDenied) rethrow;
+      if (mounted) _showNotice(MeetingStrings.localRecordingDenied);
+    }
+  });
+
+  /// A snack bar, because it has to outlive this screen when the meeting ended.
+  void _recordingSaved(RtcLocalRecordingEnded event) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 10),
+        content: Text(event.error == null ? MeetingStrings.localRecordingSaved : MeetingStrings.localRecordingCut),
+        action: SnackBarAction(
+          label: MeetingStrings.showInFolder,
+          onPressed: () => unawaited(RtcSession.revealLocalRecording(event.path)),
+        ),
+      ),
+    );
   }
 
   Future<void> _copyInviteLink(Uri link) async {
@@ -390,7 +424,7 @@ class _MeetingScreenState extends State<_MeetingScreen> {
                     ],
                   ),
                 ),
-                _Controls(session: session, onError: _run, onShare: _share, hands: hands),
+                _Controls(session: session, onError: _run, onShare: _share, onRecordHere: _recordHere, hands: hands),
               ],
             ),
           ),
@@ -504,6 +538,15 @@ class _TopBar extends StatelessWidget {
               color: c.danger,
               background: c.danger.withValues(alpha: .14),
             ),
+          if (session.localRecordingActive) ...[
+            const SizedBox(width: 6),
+            MeetPill(
+              label: compact ? 'REC' : MeetingStrings.recordingHere,
+              dot: true,
+              color: c.danger,
+              background: c.danger.withValues(alpha: .14),
+            ),
+          ],
           const SizedBox(width: 6),
           _BarButton(
             icon: MeetIcons.people,
@@ -797,11 +840,7 @@ class _Captions extends StatelessWidget {
                     const SizedBox(width: 6),
                   ],
                   Text(switch (status) {
-                    'starting' => tr(
-                      'Transkript boşlanmoqda…',
-                      'Расшифровка запускается…',
-                      'Starting the transcript…',
-                    ),
+                    'starting' => tr('Transkript boşlanmoqda…', 'Расшифровка запускается…', 'Starting the transcript…'),
                     'running' => tr('Jonli transkript', 'Живая расшифровка', 'Live transcript'),
                     'stopping' => tr(
                       'Transkript yakunlanmoqda…',
@@ -1373,13 +1412,29 @@ class _TileBadge extends StatelessWidget {
 
 // ─── Control dock ───────────────────────────────────────────────────────────
 
+/// Suggested file name: the meeting title without characters file systems reject.
+@visibleForTesting
+String localRecordingName(String title, DateTime at) {
+  final name = title.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${name.isEmpty ? 'Ecochain Meet' : name} ${at.year}-${two(at.month)}-${two(at.day)} '
+      '${two(at.hour)}.${two(at.minute)}.mp4';
+}
+
 enum _Tone { normal, off, active, danger }
 
 class _Controls extends StatelessWidget {
-  const _Controls({required this.session, required this.onError, required this.onShare, required this.hands});
+  const _Controls({
+    required this.session,
+    required this.onError,
+    required this.onShare,
+    required this.onRecordHere,
+    required this.hands,
+  });
 
   final RtcSession session;
   final VoidCallback onShare;
+  final VoidCallback onRecordHere;
   final Set<String?> hands;
   final Future<void> Function(Future<void> Function()) onError;
 
@@ -1393,6 +1448,7 @@ class _Controls extends StatelessWidget {
     final labels = size.width >= 720 && size.height >= 560;
     final captionsOn = ['starting', 'running'].contains(session.captionsState['status']);
     final recordingOn = session.recordingState?.isActive == true;
+    final recordingHere = session.localRecordingActive;
     final handUp = hands.contains(session.localParticipant?.id);
     final sharing = session.screenShareEnabled;
 
@@ -1415,6 +1471,14 @@ class _Controls extends StatelessWidget {
           enabled: active && session.recordingState?.isProcessing != true,
           danger: !recordingOn,
           onSelected: () => onError(recordingOn ? session.stopRecording : session.startRecording),
+        ),
+      if (session.isHost && RtcSession.supportsLocalRecording)
+        _MenuEntry(
+          icon: recordingHere ? MeetIcons.stopRecord : MeetIcons.record,
+          label: recordingHere ? MeetingStrings.stopLocalRecording : MeetingStrings.recordHere,
+          enabled: active || recordingHere,
+          danger: !recordingHere,
+          onSelected: onRecordHere,
         ),
     ];
 
@@ -1509,7 +1573,7 @@ class _Controls extends StatelessWidget {
           icon: MeetIcons.more,
           label: tr('Yana', 'Ещё', 'More'),
           showLabel: labels,
-          dot: recordingOn || captionsOn ? (recordingOn ? c.danger : c.accent) : null,
+          dot: recordingOn || recordingHere ? c.danger : (captionsOn ? c.accent : null),
           menu: hostTools,
           onPressed: active ? () {} : null,
         ),
