@@ -922,12 +922,7 @@ impl Room {
                                             / data.time.denom() as f64
                                 })
                         });
-                        let rotation = match orientation {
-                            Some(str0m::rtp::VideoOrientation::Deg90) => 90,
-                            Some(str0m::rtp::VideoOrientation::Deg180) => 180,
-                            Some(str0m::rtp::VideoOrientation::Deg270) => 270,
-                            _ => 0,
-                        };
+                        let rotation = orientation.map_or(0, display_rotation);
                         recording.frame(crate::recording::RecordedFrame {
                             track_id: track_id.clone(),
                             participant_id: publisher_id.clone(),
@@ -1628,5 +1623,32 @@ mod route_tests {
             count(&routes, "a", PeerKind::Publisher),
             MAX_ROUTES_PER_PEER
         );
+    }
+}
+
+/// Clockwise degrees a frame must be turned to be upright.
+///
+/// str0m names the values after how the *camera* is turned, so its `Deg270`
+/// (wire value 1, a phone held upright) is WebRTC's "rotate by 90 to display".
+fn display_rotation(orientation: str0m::rtp::VideoOrientation) -> u16 {
+    use str0m::rtp::VideoOrientation::{Deg0, Deg180, Deg270, Deg90};
+    match orientation {
+        Deg0 => 0,
+        Deg270 => 90,
+        Deg180 => 180,
+        Deg90 => 270,
+    }
+}
+
+#[cfg(test)]
+mod rotation_tests {
+    use super::display_rotation;
+
+    #[test]
+    fn recorded_rotation_matches_the_webrtc_wire_value() {
+        // libwebrtc: 0, 1, 2, 3 = turn the frame clockwise by 0, 90, 180, 270.
+        for (wire, degrees) in [(0u8, 0), (1, 90), (2, 180), (3, 270)] {
+            assert_eq!(display_rotation(wire.into()), degrees, "wire value {wire}");
+        }
     }
 }
