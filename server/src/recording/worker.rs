@@ -21,7 +21,12 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+/// Memory limit of media waiting for the worker.
 const QUEUE_BYTES: usize = 32 * 1024 * 1024;
+/// Item limit of the same queue. High enough that `QUEUE_BYTES` is what bounds
+/// it: the worker pauses for up to seconds (FFmpeg start, slow disk) while a
+/// meeting delivers hundreds of small frames per second.
+const QUEUE_ITEMS: usize = 16 * 1024;
 /// One authenticated encoded access unit copied by reference from the SFU.
 pub struct RecordedFrame {
     /// Publisher track identity; never used as a filesystem path.
@@ -82,7 +87,7 @@ impl RecordingHandle {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_millis() as u64;
-        let (tx, rx) = mpsc::sync_channel(128);
+        let (tx, rx) = mpsc::sync_channel(QUEUE_ITEMS);
         let shared = Arc::new(Shared {
             stop: AtomicBool::new(false),
             stop_ms: AtomicU64::new(0),
@@ -112,7 +117,7 @@ impl RecordingHandle {
                 worker_shared.finished.store(true, Ordering::Release);
                 if !matches!(result, Ok(Ok(()))) {
                     if let Ok(Err(error)) = result {
-                        tracing::warn!(error = %error, "recording worker failed");
+                        tracing::warn!(recording = %worker_id, error = %error, "recording worker failed");
                     }
                     let mut job = recording_job(&worker_id, "failed", started_at_ms);
                     job["error"] = json!("recording_failed");
@@ -268,10 +273,11 @@ fn run(
     let mut total_bytes = 0u64;
     let mut event_bytes = 0usize;
     loop {
-        ensure!(
-            shared.failure.load(Ordering::Acquire) == 0,
-            "recording input overflow or unsupported codec"
-        );
+        match shared.failure.load(Ordering::Acquire) {
+            0 => {}
+            2 => bail!("recording received an unsupported codec"),
+            _ => bail!("recording input overflow: the worker fell behind"),
+        }
         if start.elapsed().as_secs() >= config.max_duration_secs
             && !shared.stop.load(Ordering::Acquire)
         {
@@ -753,4 +759,65 @@ pub fn compose_meeting(
         let _ = fs::remove_file(previous);
     }
     Ok(output)
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// A busy server takes about a second to start FFmpeg, and media keeps
+    /// arriving meanwhile. That must not fail the recording.
+    #[test]
+    fn frames_arriving_while_ffmpeg_starts_do_not_fail_the_recording() {
+        let root = std::env::temp_dir().join(format!("ecochain-queue-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root).unwrap();
+        let ffmpeg = root.join("slow-ffmpeg");
+        fs::write(&ffmpeg, "#!/bin/sh\nsleep 1\n").unwrap();
+        fs::set_permissions(&ffmpeg, fs::Permissions::from_mode(0o700)).unwrap();
+        let vault = Vault::open(root.join("vault"), [7; 32], 3600).unwrap();
+        let (commands, mut events) = tokio::sync::mpsc::channel(16);
+        let handle = RecordingHandle::start(
+            RecordingConfig {
+                ffmpeg,
+                temp_path: root.join("work"),
+                max_duration_secs: 60,
+                max_bytes: 64 * 1024 * 1024,
+            },
+            vault,
+            uuid::Uuid::new_v4().to_string(),
+            json!({}),
+            commands,
+        )
+        .unwrap();
+        // One second of a 25 person meeting: 50 audio and 30 video frames each.
+        for index in 0..2000u64 {
+            handle.frame(RecordedFrame {
+                track_id: "mic".into(),
+                participant_id: "p".into(),
+                name: "P".into(),
+                source: "microphone".into(),
+                codec: RecordingCodec::Opus,
+                layer: String::new(),
+                rotation: 0,
+                arrival_ms: index,
+                sender_ms: None,
+                data: vec![0xf8, 0xff, 0xfe].into(),
+                keyframe: true,
+                contiguous: true,
+            });
+        }
+        let mut status = || match events.blocking_recv() {
+            Some(RoomCommand::RecordingStatus { state }) => {
+                state["status"].as_str().unwrap().to_owned()
+            }
+            _ => panic!("recording status expected"),
+        };
+        assert_eq!(status(), "recording");
+        handle.stop();
+        assert_eq!(status(), "processing", "the queued media was lost");
+        // The stub writes no output, so finalization itself ends here.
+        assert_eq!(status(), "failed");
+        fs::remove_dir_all(root).unwrap();
+    }
 }
