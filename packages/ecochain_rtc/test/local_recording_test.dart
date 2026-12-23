@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -76,6 +78,36 @@ void main() {
     failure = null;
     await session.startLocalRecording('/tmp/a.mp4');
     expect(session.localRecordingActive, isTrue);
+  });
+
+  test('a failed start does not hide the recording asked for after it', () async {
+    final first = Completer<void>();
+    var starts = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      if (call.method != 'start' || ++starts > 1) return null;
+      await first.future;
+      throw PlatformException(code: 'failed');
+    });
+    final a = expectLater(session.startLocalRecording('/tmp/a.mp4'), throwsA(isA<RtcException>()));
+    await pumpEventQueue();
+    await session.stopLocalRecording();
+    final b = session.startLocalRecording('/tmp/b.mp4');
+    await pumpEventQueue();
+    expect(starts, 1, reason: 'the second waits until the first is over');
+    first.complete();
+    await a;
+    await b;
+    expect(session.localRecordingActive, isTrue);
+    await session.leave();
+    expect(calls.map((c) => c.method), ['start', 'stop', 'start', 'stop']);
+  });
+
+  test('a recorder that hangs does not keep the meeting open', () async {
+    await session.startLocalRecording('/tmp/a.mp4');
+    messenger.setMockMethodCallHandler(channel, (_) => Completer<Object?>().future);
+    await session.leave().timeout(const Duration(seconds: 8));
+    expect(session.isActive, isFalse);
   });
 
   test('a recording that breaks off is reported once', () async {

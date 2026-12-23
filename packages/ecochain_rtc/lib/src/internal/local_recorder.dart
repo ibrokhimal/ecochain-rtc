@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -17,7 +19,11 @@ class LocalRecorder {
   final void Function(String path, String? error) onEnded;
 
   String? _path;
+  int _attempt = 0;
   bool? _microphone;
+
+  /// The native start or stop that runs last; a new start waits for it.
+  Future<void> _native = Future.value();
 
   /// File being written, if any.
   String? get path => _path;
@@ -28,17 +34,28 @@ class LocalRecorder {
     if (_path != null) throw const RtcException(RtcErrorCode.invalidState, 'already recording');
     _path = path;
     _microphone = microphone;
+    final previous = _native;
+    final done = Completer<void>();
+    _native = done.future;
     _channel.setMethodCallHandler((call) async {
       final path = _path;
       if (call.method != 'ended' || path == null) return;
       _path = null;
       onEnded(path, call.arguments as String? ?? 'stopped');
     });
+    final attempt = ++_attempt;
     try {
-      await _channel.invokeMethod<void>('start', {'path': path, 'microphone': microphone});
+      await previous;
+      if (attempt != _attempt || _path == null) {
+        throw const RtcException(RtcErrorCode.invalidState, 'stopped before it began');
+      }
+      await _channel.invokeMethod<void>('start', {'path': path, 'microphone': _microphone});
     } on PlatformException catch (e) {
-      _path = null;
+      // Only this attempt: another recording may have been asked for since.
+      if (attempt == _attempt) _path = null;
       throw _error(e);
+    } finally {
+      done.complete();
     }
   }
 
@@ -54,8 +71,12 @@ class LocalRecorder {
     final path = _path;
     if (path == null) return null;
     _path = null;
+    // Not after a pending start: stopping is what ends that one.
+    final stop = _channel.invokeMethod<void>('stop');
+    final previous = _native;
+    _native = Future.wait([previous, stop.catchError((_) {})]);
     try {
-      await _channel.invokeMethod<void>('stop');
+      await stop;
     } on PlatformException catch (e) {
       throw _error(e);
     }

@@ -227,6 +227,8 @@ class RtcSession extends ChangeNotifier {
       await _localRecorder.stop();
     } on RtcException catch (e) {
       error = e.message;
+    } catch (e) {
+      error = '$e';
     }
     _emit(RtcLocalRecordingEnded(path, error: error));
     _notify();
@@ -1875,7 +1877,8 @@ class RtcSession extends ChangeNotifier {
   Future<void> _release() async {
     _waitingForAdmission = false;
     _waitingParticipants = const [];
-    await _stopLocalRecording();
+    // Runs beside the rest: a slow disk must not keep the devices on.
+    final recording = _stopLocalRecording().timeout(const Duration(seconds: 5), onTimeout: () {});
     unawaited(_interruptionEvents?.cancel());
     _interruptionEvents = null;
     _pauseReasons = const {};
@@ -1904,6 +1907,7 @@ class RtcSession extends ChangeNotifier {
     _speakers = const [];
     _requestedVideos = {};
     _connectFuture = null;
+    await recording;
     _notify();
   }
 

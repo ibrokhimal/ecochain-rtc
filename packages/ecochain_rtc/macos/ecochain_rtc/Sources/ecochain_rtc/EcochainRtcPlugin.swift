@@ -70,10 +70,11 @@ public class EcochainRtcPlugin: NSObject, FlutterPlugin {
         self.channel.invokeMethod("ended", arguments: error?.localizedDescription)
       }
     }
-    let microphone = arguments["microphone"] as? Bool ?? false
+    // Here, not in the task: a mute that arrives next must come after it.
+    recorder.setMicrophone(arguments["microphone"] as? Bool ?? false)
     Task { @MainActor in
       do {
-        try await recorder.start(window: window, url: URL(fileURLWithPath: path), microphone: microphone)
+        try await recorder.start(window: window, url: URL(fileURLWithPath: path))
         result(nil)
       } catch {
         if self.recorder === recorder { self.recorder = nil }

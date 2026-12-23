@@ -36,7 +36,7 @@ recorder.onEnded = { print("ended early: \(String(describing: $0))"); exit(2) }
 Task { @MainActor in
   do {
     try await Task.sleep(nanoseconds: 500_000_000)
-    try await recorder.start(window: window, url: URL(fileURLWithPath: CommandLine.arguments[1]), microphone: true)
+    try await recorder.start(window: window, url: URL(fileURLWithPath: CommandLine.arguments[1]))
     try await Task.sleep(nanoseconds: 3_000_000_000)
     window.setContentSize(NSSize(width: 640, height: 300))
     try await Task.sleep(nanoseconds: 2_000_000_000)

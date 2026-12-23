@@ -23,7 +23,7 @@ final class LocalRecorder: NSObject, SCStreamOutput, SCStreamDelegate, RTCAudioR
   private static var now: CMTime { CMClockGetTime(CMClockGetHostTimeClock()) }
 
   /// Starts recording `window` to `url`.
-  func start(window: NSWindow, url: URL, microphone: Bool) async throws {
+  func start(window: NSWindow, url: URL) async throws {
     guard CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess() else { throw RecorderError.denied }
     let id = await CGWindowID(window.windowNumber)
     let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
@@ -54,7 +54,6 @@ final class LocalRecorder: NSObject, SCStreamOutput, SCStreamDelegate, RTCAudioR
     queue.sync {
       self.writer = writer
       self.stream = stream
-      self.microphone = microphone
     }
     do {
       try await stream.startCapture()
@@ -80,6 +79,7 @@ final class LocalRecorder: NSObject, SCStreamOutput, SCStreamDelegate, RTCAudioR
   }
 
   /// Follows the microphone button: what others cannot hear is not recorded.
+  /// Off at first; may be called before and during `start`, the last call wins.
   func setMicrophone(_ enabled: Bool) {
     queue.async { self.microphone = enabled }
   }
