@@ -373,3 +373,142 @@ async fn empty_room_stays_open_only_while_a_guest_waits() {
     assert_eq!(server.metric("ecochain_rtc_rooms_active"), 0);
     assert_eq!(server.metric("ecochain_rtc_connections_active"), 0);
 }
+
+/// The `(participant name, status)` pairs of a snapshot or event.
+fn local_recordings(data: &serde_json::Value) -> Vec<(String, String)> {
+    let text = |v: &serde_json::Value| v.as_str().unwrap().to_owned();
+    data["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| (text(&e["name"]).to_lowercase(), text(&e["status"])))
+        .collect()
+}
+
+#[tokio::test]
+async fn local_recording_needs_a_host_and_is_shown_to_everybody() {
+    let server = common::start("").await;
+    let mut clients = Vec::new();
+    let mut ids = Vec::new();
+    for (name, role) in [
+        ("host", Role::Host),
+        ("ali", Role::Participant),
+        ("guest", Role::Participant),
+    ] {
+        let mut client = server.signal().await;
+        let joined = client
+            .request("join", json!({"token":server.token("rec", name, role)}))
+            .await
+            .unwrap();
+        assert!(joined["capabilities"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("local_recording_v1")));
+        ids.push(joined["participant"]["participant_id"].clone());
+        clients.push(client);
+    }
+    let mut guest = clients.pop().unwrap();
+    let mut ali = clients.pop().unwrap();
+    let mut host = clients.pop().unwrap();
+    let action = |kind: &str| json!({"action":{"type":format!("local_recording.{kind}")}});
+    let respond = |allow: bool| json!({"action":{"type":"local_recording.respond","participant_id":ids[1],"allow":allow}});
+    let wait = Duration::from_secs(3);
+    let one = |status: &str| vec![("ali".to_owned(), status.to_owned())];
+
+    // Without permission: refused, and nobody can grant it to themselves.
+    for request in [action("start"), respond(true)] {
+        let error = ali.request("meeting.action", request).await.unwrap_err();
+        assert_eq!(error.code(), Some(ErrorCode::Forbidden));
+    }
+    ali.request("meeting.action", action("request"))
+        .await
+        .unwrap();
+    let seen = host
+        .wait_event("local_recording.changed", wait)
+        .await
+        .unwrap();
+    assert_eq!(local_recordings(&seen["data"]), one("requested"));
+    let seen = guest
+        .wait_event("local_recording.changed", wait)
+        .await
+        .unwrap();
+    assert_eq!(local_recordings(&seen["data"]), [], "a request is private");
+    let error = ali
+        .request("meeting.action", action("start"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code(), Some(ErrorCode::Forbidden));
+
+    // Allowed: everybody sees the recording, latecomers too.
+    host.request("meeting.action", respond(true)).await.unwrap();
+    guest
+        .wait_event("local_recording.changed", wait)
+        .await
+        .unwrap();
+    ali.request("meeting.action", action("start"))
+        .await
+        .unwrap();
+    let seen = guest
+        .wait_event("local_recording.changed", wait)
+        .await
+        .unwrap();
+    assert_eq!(local_recordings(&seen["data"]), one("recording"));
+    let mut late = server.signal().await;
+    let joined = late
+        .request(
+            "join",
+            json!({"token":server.token("rec", "late", Role::Participant)}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        local_recordings(&joined["local_recordings"]),
+        one("recording")
+    );
+
+    // The permission survives a stop, but not the host's "no".
+    let own = ali.request("meeting.action", action("stop")).await.unwrap();
+    assert_eq!(local_recordings(&own), one("allowed"));
+    ali.request("meeting.action", action("start"))
+        .await
+        .unwrap();
+    let left = host
+        .request("meeting.action", respond(false))
+        .await
+        .unwrap();
+    assert_eq!(local_recordings(&left), []);
+    let error = ali
+        .request("meeting.action", action("start"))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code(), Some(ErrorCode::Forbidden));
+
+    // A host starts at once; leaving clears it for the others.
+    let own = host
+        .request("meeting.action", action("start"))
+        .await
+        .unwrap();
+    assert_eq!(
+        local_recordings(&own),
+        [("host".to_owned(), "recording".to_owned())]
+    );
+    host.request("leave", json!({})).await.unwrap();
+    let deadline = std::time::Instant::now() + wait;
+    loop {
+        let seen = late
+            .wait_event("local_recording.changed", wait)
+            .await
+            .unwrap();
+        if local_recordings(&seen["data"]).is_empty() {
+            // Skips the two older changes: ali's stop and the refusal.
+            if late
+                .wait_event("local_recording.changed", Duration::from_millis(300))
+                .await
+                .is_err()
+            {
+                break;
+            }
+        }
+        assert!(std::time::Instant::now() < deadline);
+    }
+}

@@ -211,6 +211,46 @@ abstract final class MeetingStrings {
   /// Badge while a file is written.
   static String get recordingHere => tr('Kompyuterga yozilmoqda', 'Запись на компьютер', 'Recording to this computer');
 
+  /// Menu: asks a host for permission.
+  static String get askToRecordHere =>
+      tr('Kompyuterga yozişga ruxsat söraş', 'Попросить разрешение на запись', 'Ask to record to this computer');
+
+  /// Menu: takes back [askToRecordHere].
+  static String get cancelRecordRequest =>
+      tr('Yoziş sörovini bekor qiliş', 'Отменить запрос на запись', 'Cancel the recording request');
+
+  /// After [askToRecordHere].
+  static String get recordRequestSent =>
+      tr('Sörov mezbonga yuborildi.', 'Запрос отправлен организатору.', 'The host has been asked.');
+
+  /// To the host.
+  static String wantsToRecord(String name) =>
+      tr('$name uçraşuvni yozib olmoqçi', '$name хочет записать встречу', '$name wants to record the meeting');
+
+  /// A host said yes.
+  static String get recordingAllowed =>
+      tr('Yozib olişga ruxsat berildi.', 'Запись разрешена.', 'You may record the meeting.');
+
+  /// Button beside [recordingAllowed].
+  static String get startRecordingNow => tr('Yozişni boşlaş', 'Начать запись', 'Start recording');
+
+  /// A host said no.
+  static String get recordingDenied =>
+      tr('Yozib olişga ruxsat berilmadi.', 'Запись не разрешена.', 'Recording was not allowed.');
+
+  /// The permission is gone.
+  static String get recordingRevoked =>
+      tr('Yozib oliş ruxsati bekor qilindi.', 'Разрешение на запись отозвано.', 'You may no longer record.');
+
+  /// Badge and notice: who records to their own computer.
+  static String recordsHere(List<String> names) => names.length == 1
+      ? tr('${names.single} yozib olmoqda', '${names.single} ведёт запись', '${names.single} is recording')
+      : tr(
+          '${names.length} kişi yozib olmoqda',
+          'Запись ведут: ${names.length}',
+          '${names.length} people are recording',
+        );
+
   /// The file is complete.
   static String get localRecordingSaved =>
       tr('Yozuv kompyuterga saqlandi.', 'Запись сохранена на компьютер.', 'The recording is saved on this computer.');

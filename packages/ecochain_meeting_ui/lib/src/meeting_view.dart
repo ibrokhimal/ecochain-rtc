@@ -111,7 +111,77 @@ class _MeetingScreenState extends State<_MeetingScreen> {
   void _onSession() {
     _keepAwake.set(_session.isActive);
     if (_session.connectionState == RtcConnectionState.connected) _since ??= DateTime.now();
+    _onLocalRecordings();
   }
+
+  /// Last seen [RtcSession.localRecordings], to tell what changed.
+  Map<String, RtcLocalRecordingStatus>? _recorders;
+  bool _cancellingRequest = false;
+
+  void _onLocalRecordings() {
+    final before = _recorders;
+    final me = _session.localParticipant?.id;
+    final now = {for (final r in _session.localRecordings) r.participantId: r.status};
+    _recorders = now;
+    // The badge shows what was there before we came.
+    if (before == null || !_session.isActive || mapEquals(before, now)) return;
+    for (final r in _session.localRecordings) {
+      if (r.participantId == me || before[r.participantId] == r.status) continue;
+      if (r.status == RtcLocalRecordingStatus.recording) _announce(MeetingStrings.recordsHere([r.name]));
+      if (r.status == RtcLocalRecordingStatus.requested) _announce(MeetingStrings.wantsToRecord(r.name));
+    }
+    if (_session.isHost) return;
+    switch ((before[me], now[me])) {
+      case (RtcLocalRecordingStatus.requested, RtcLocalRecordingStatus.allowed):
+        _afterFrame(_recordingAllowed);
+      case (RtcLocalRecordingStatus.requested, null) when !_cancellingRequest:
+        _announce(MeetingStrings.recordingDenied);
+      case (RtcLocalRecordingStatus.allowed || RtcLocalRecordingStatus.recording, null):
+        _announce(MeetingStrings.recordingRevoked);
+      default:
+    }
+  }
+
+  /// The session may notify while widgets are being built.
+  void _afterFrame(VoidCallback action) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) action();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _announce(String text) => _afterFrame(() => _showNotice(text));
+
+  void _recordingAllowed() {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 10),
+        content: Text(MeetingStrings.recordingAllowed),
+        action: SnackBarAction(
+          label: MeetingStrings.startRecordingNow,
+          onPressed: () {
+            if (mounted && !_session.localRecordingActive) unawaited(_recordHere());
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Asks the hosts for permission, or takes the request back.
+  Future<void> _askToRecord() => _run(() async {
+    if (_session.ownLocalRecording == null) {
+      await _session.requestLocalRecording();
+      if (mounted) _showNotice(MeetingStrings.recordRequestSent);
+      return;
+    }
+    _cancellingRequest = true;
+    try {
+      await _session.cancelLocalRecordingRequest();
+    } finally {
+      _cancellingRequest = false;
+    }
+  });
 
   @override
   void initState() {
@@ -424,7 +494,14 @@ class _MeetingScreenState extends State<_MeetingScreen> {
                     ],
                   ),
                 ),
-                _Controls(session: session, onError: _run, onShare: _share, onRecordHere: _recordHere, hands: hands),
+                _Controls(
+                  session: session,
+                  onError: _run,
+                  onShare: _share,
+                  onRecordHere: _recordHere,
+                  onAskToRecord: _askToRecord,
+                  hands: hands,
+                ),
               ],
             ),
           ),
@@ -476,6 +553,10 @@ class _TopBar extends StatelessWidget {
     final recording = session.recordingState;
     final count = session.participants.length;
     final compact = MediaQuery.sizeOf(context).width < 560;
+    final recorders = [
+      for (final r in session.localRecordings)
+        if (r.status == RtcLocalRecordingStatus.recording && r.participantId != session.localParticipant?.id) r.name,
+    ];
     return Container(
       height: 60,
       decoration: BoxDecoration(
@@ -545,6 +626,22 @@ class _TopBar extends StatelessWidget {
               dot: true,
               color: c.danger,
               background: c.danger.withValues(alpha: .14),
+            ),
+          ],
+          // One "REC" is enough where there is no room for names.
+          if (recorders.isNotEmpty && !(compact && (session.localRecordingActive || recording?.isActive == true))) ...[
+            const SizedBox(width: 6),
+            Tooltip(
+              message: MeetingStrings.recordsHere([recorders.join(', ')]),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: compact ? 80 : 240),
+                child: MeetPill(
+                  label: compact ? 'REC' : MeetingStrings.recordsHere(recorders),
+                  dot: true,
+                  color: c.danger,
+                  background: c.danger.withValues(alpha: .14),
+                ),
+              ),
             ),
           ],
           const SizedBox(width: 6),
@@ -1429,12 +1526,14 @@ class _Controls extends StatelessWidget {
     required this.onError,
     required this.onShare,
     required this.onRecordHere,
+    required this.onAskToRecord,
     required this.hands,
   });
 
   final RtcSession session;
   final VoidCallback onShare;
   final VoidCallback onRecordHere;
+  final VoidCallback onAskToRecord;
   final Set<String?> hands;
   final Future<void> Function(Future<void> Function()) onError;
 
@@ -1449,6 +1548,9 @@ class _Controls extends StatelessWidget {
     final captionsOn = ['starting', 'running'].contains(session.captionsState['status']);
     final recordingOn = session.recordingState?.isActive == true;
     final recordingHere = session.localRecordingActive;
+    final ownRecording = session.ownLocalRecording?.status;
+    final mayRecordHere =
+        session.isHost || recordingHere || (ownRecording != null && ownRecording != RtcLocalRecordingStatus.requested);
     final handUp = hands.contains(session.localParticipant?.id);
     final sharing = session.screenShareEnabled;
 
@@ -1472,7 +1574,14 @@ class _Controls extends StatelessWidget {
           danger: !recordingOn,
           onSelected: () => onError(recordingOn ? session.stopRecording : session.startRecording),
         ),
-      if (session.isHost && RtcSession.supportsLocalRecording)
+      if (session.supportsLocalRecording && !mayRecordHere)
+        _MenuEntry(
+          icon: ownRecording == null ? MeetIcons.record : MeetIcons.close,
+          label: ownRecording == null ? MeetingStrings.askToRecordHere : MeetingStrings.cancelRecordRequest,
+          enabled: active,
+          onSelected: onAskToRecord,
+        ),
+      if (session.supportsLocalRecording && mayRecordHere)
         _MenuEntry(
           icon: recordingHere ? MeetIcons.stopRecord : MeetIcons.record,
           label: recordingHere ? MeetingStrings.stopLocalRecording : MeetingStrings.recordHere,

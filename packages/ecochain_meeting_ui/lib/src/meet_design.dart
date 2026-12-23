@@ -721,7 +721,14 @@ class MeetPill extends StatelessWidget {
           else if (icon != null)
             Icon(icon, size: 14, color: fg),
           if (dot || icon != null) const SizedBox(width: 6),
-          Text(label, style: MeetText(c).label.copyWith(color: fg, fontSize: 12.5)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: MeetText(c).label.copyWith(color: fg, fontSize: 12.5),
+            ),
+          ),
         ],
       ),
     );
