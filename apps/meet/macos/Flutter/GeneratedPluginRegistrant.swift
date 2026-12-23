@@ -5,6 +5,7 @@
 import FlutterMacOS
 import Foundation
 
+import ecochain_rtc
 import file_selector_macos
 import flutter_secure_storage_darwin
 import flutter_webrtc
@@ -14,6 +15,7 @@ import url_launcher_macos
 import wakelock_plus
 
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {
+  EcochainRtcPlugin.register(with: registry.registrar(forPlugin: "EcochainRtcPlugin"))
   FileSelectorPlugin.register(with: registry.registrar(forPlugin: "FileSelectorPlugin"))
   FlutterSecureStorageDarwinPlugin.register(with: registry.registrar(forPlugin: "FlutterSecureStorageDarwinPlugin"))
   FlutterWebRTCPlugin.register(with: registry.registrar(forPlugin: "FlutterWebRTCPlugin"))

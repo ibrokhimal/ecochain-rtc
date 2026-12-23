@@ -21,3 +21,4 @@ export 'src/screen_source.dart';
 export 'src/archive_client.dart';
 
 export 'src/recording_state.dart';
+export 'src/local_recording_state.dart';

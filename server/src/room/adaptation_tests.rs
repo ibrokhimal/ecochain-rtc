@@ -110,6 +110,7 @@ listen = [{ bind_ip = "127.0.0.1" }]
         collaboration: Default::default(),
         persistence: Default::default(),
         lobby: Default::default(),
+        local_recordings: Default::default(),
         recording: None,
         recording_state: Value::Null,
         recording_layers: Default::default(),

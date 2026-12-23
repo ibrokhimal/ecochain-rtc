@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ecochain_rtc/ecochain_rtc.dart';
 import 'package:flutter/foundation.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -110,7 +111,77 @@ class _MeetingScreenState extends State<_MeetingScreen> {
   void _onSession() {
     _keepAwake.set(_session.isActive);
     if (_session.connectionState == RtcConnectionState.connected) _since ??= DateTime.now();
+    _onLocalRecordings();
   }
+
+  /// Last seen [RtcSession.localRecordings], to tell what changed.
+  Map<String, RtcLocalRecordingStatus>? _recorders;
+  bool _cancellingRequest = false;
+
+  void _onLocalRecordings() {
+    final before = _recorders;
+    final me = _session.localParticipant?.id;
+    final now = {for (final r in _session.localRecordings) r.participantId: r.status};
+    _recorders = now;
+    // The badge shows what was there before we came.
+    if (before == null || !_session.isActive || mapEquals(before, now)) return;
+    for (final r in _session.localRecordings) {
+      if (r.participantId == me || before[r.participantId] == r.status) continue;
+      if (r.status == RtcLocalRecordingStatus.recording) _announce(MeetingStrings.recordsHere([r.name]));
+      if (r.status == RtcLocalRecordingStatus.requested) _announce(MeetingStrings.wantsToRecord(r.name));
+    }
+    if (_session.isHost) return;
+    switch ((before[me], now[me])) {
+      case (RtcLocalRecordingStatus.requested, RtcLocalRecordingStatus.allowed):
+        _afterFrame(_recordingAllowed);
+      case (RtcLocalRecordingStatus.requested, null) when !_cancellingRequest:
+        _announce(MeetingStrings.recordingDenied);
+      case (RtcLocalRecordingStatus.allowed || RtcLocalRecordingStatus.recording, null):
+        _announce(MeetingStrings.recordingRevoked);
+      default:
+    }
+  }
+
+  /// The session may notify while widgets are being built.
+  void _afterFrame(VoidCallback action) {
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) action();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _announce(String text) => _afterFrame(() => _showNotice(text));
+
+  void _recordingAllowed() {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 10),
+        content: Text(MeetingStrings.recordingAllowed),
+        action: SnackBarAction(
+          label: MeetingStrings.startRecordingNow,
+          onPressed: () {
+            if (mounted && !_session.localRecordingActive) unawaited(_recordHere());
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Asks the hosts for permission, or takes the request back.
+  Future<void> _askToRecord() => _run(() async {
+    if (_session.ownLocalRecording == null) {
+      await _session.requestLocalRecording();
+      if (mounted) _showNotice(MeetingStrings.recordRequestSent);
+      return;
+    }
+    _cancellingRequest = true;
+    try {
+      await _session.cancelLocalRecordingRequest();
+    } finally {
+      _cancellingRequest = false;
+    }
+  });
 
   @override
   void initState() {
@@ -127,6 +198,7 @@ class _MeetingScreenState extends State<_MeetingScreen> {
           ),
         );
       }
+      if (event is RtcLocalRecordingEnded && mounted) _recordingSaved(event);
       if (event is RtcReaction && mounted) {
         final name =
             _session.participants.where((p) => p.id == event.participantId).firstOrNull?.name ??
@@ -155,6 +227,38 @@ class _MeetingScreenState extends State<_MeetingScreen> {
     Future<void>.delayed(const Duration(seconds: 3), () {
       if (mounted && _notice == text) setState(() => _notice = null);
     });
+  }
+
+  /// Asks where to save, then records the meeting to a file on this computer.
+  Future<void> _recordHere() => _run(() async {
+    if (_session.localRecordingActive) return _session.stopLocalRecording();
+    final location = await getSaveLocation(
+      suggestedName: localRecordingName(widget.title, DateTime.now()),
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'MP4', extensions: ['mp4'], uniformTypeIdentifiers: ['public.mpeg-4']),
+      ],
+    );
+    if (location == null || !mounted) return;
+    try {
+      await _session.startLocalRecording(location.path);
+    } on RtcException catch (e) {
+      if (e.code != RtcErrorCode.permissionDenied) rethrow;
+      if (mounted) _showNotice(MeetingStrings.localRecordingDenied);
+    }
+  });
+
+  /// A snack bar, because it has to outlive this screen when the meeting ended.
+  void _recordingSaved(RtcLocalRecordingEnded event) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 10),
+        content: Text(event.error == null ? MeetingStrings.localRecordingSaved : MeetingStrings.localRecordingCut),
+        action: SnackBarAction(
+          label: MeetingStrings.showInFolder,
+          onPressed: () => unawaited(RtcSession.revealLocalRecording(event.path)),
+        ),
+      ),
+    );
   }
 
   Future<void> _copyInviteLink(Uri link) async {
@@ -390,7 +494,14 @@ class _MeetingScreenState extends State<_MeetingScreen> {
                     ],
                   ),
                 ),
-                _Controls(session: session, onError: _run, onShare: _share, hands: hands),
+                _Controls(
+                  session: session,
+                  onError: _run,
+                  onShare: _share,
+                  onRecordHere: _recordHere,
+                  onAskToRecord: _askToRecord,
+                  hands: hands,
+                ),
               ],
             ),
           ),
@@ -442,6 +553,10 @@ class _TopBar extends StatelessWidget {
     final recording = session.recordingState;
     final count = session.participants.length;
     final compact = MediaQuery.sizeOf(context).width < 560;
+    final recorders = [
+      for (final r in session.localRecordings)
+        if (r.status == RtcLocalRecordingStatus.recording && r.participantId != session.localParticipant?.id) r.name,
+    ];
     return Container(
       height: 60,
       decoration: BoxDecoration(
@@ -504,6 +619,31 @@ class _TopBar extends StatelessWidget {
               color: c.danger,
               background: c.danger.withValues(alpha: .14),
             ),
+          if (session.localRecordingActive) ...[
+            const SizedBox(width: 6),
+            MeetPill(
+              label: compact ? 'REC' : MeetingStrings.recordingHere,
+              dot: true,
+              color: c.danger,
+              background: c.danger.withValues(alpha: .14),
+            ),
+          ],
+          // One "REC" is enough where there is no room for names.
+          if (recorders.isNotEmpty && !(compact && (session.localRecordingActive || recording?.isActive == true))) ...[
+            const SizedBox(width: 6),
+            Tooltip(
+              message: MeetingStrings.recordsHere([recorders.join(', ')]),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: compact ? 80 : 240),
+                child: MeetPill(
+                  label: compact ? 'REC' : MeetingStrings.recordsHere(recorders),
+                  dot: true,
+                  color: c.danger,
+                  background: c.danger.withValues(alpha: .14),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(width: 6),
           _BarButton(
             icon: MeetIcons.people,
@@ -797,11 +937,7 @@ class _Captions extends StatelessWidget {
                     const SizedBox(width: 6),
                   ],
                   Text(switch (status) {
-                    'starting' => tr(
-                      'Transkript boşlanmoqda…',
-                      'Расшифровка запускается…',
-                      'Starting the transcript…',
-                    ),
+                    'starting' => tr('Transkript boşlanmoqda…', 'Расшифровка запускается…', 'Starting the transcript…'),
                     'running' => tr('Jonli transkript', 'Живая расшифровка', 'Live transcript'),
                     'stopping' => tr(
                       'Transkript yakunlanmoqda…',
@@ -1373,13 +1509,31 @@ class _TileBadge extends StatelessWidget {
 
 // ─── Control dock ───────────────────────────────────────────────────────────
 
+/// Suggested file name: the meeting title without characters file systems reject.
+@visibleForTesting
+String localRecordingName(String title, DateTime at) {
+  final name = title.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1f]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${name.isEmpty ? 'Ecochain Meet' : name} ${at.year}-${two(at.month)}-${two(at.day)} '
+      '${two(at.hour)}.${two(at.minute)}.mp4';
+}
+
 enum _Tone { normal, off, active, danger }
 
 class _Controls extends StatelessWidget {
-  const _Controls({required this.session, required this.onError, required this.onShare, required this.hands});
+  const _Controls({
+    required this.session,
+    required this.onError,
+    required this.onShare,
+    required this.onRecordHere,
+    required this.onAskToRecord,
+    required this.hands,
+  });
 
   final RtcSession session;
   final VoidCallback onShare;
+  final VoidCallback onRecordHere;
+  final VoidCallback onAskToRecord;
   final Set<String?> hands;
   final Future<void> Function(Future<void> Function()) onError;
 
@@ -1393,6 +1547,10 @@ class _Controls extends StatelessWidget {
     final labels = size.width >= 720 && size.height >= 560;
     final captionsOn = ['starting', 'running'].contains(session.captionsState['status']);
     final recordingOn = session.recordingState?.isActive == true;
+    final recordingHere = session.localRecordingActive;
+    final ownRecording = session.ownLocalRecording?.status;
+    final mayRecordHere =
+        session.isHost || recordingHere || (ownRecording != null && ownRecording != RtcLocalRecordingStatus.requested);
     final handUp = hands.contains(session.localParticipant?.id);
     final sharing = session.screenShareEnabled;
 
@@ -1415,6 +1573,21 @@ class _Controls extends StatelessWidget {
           enabled: active && session.recordingState?.isProcessing != true,
           danger: !recordingOn,
           onSelected: () => onError(recordingOn ? session.stopRecording : session.startRecording),
+        ),
+      if (session.supportsLocalRecording && !mayRecordHere)
+        _MenuEntry(
+          icon: ownRecording == null ? MeetIcons.record : MeetIcons.close,
+          label: ownRecording == null ? MeetingStrings.askToRecordHere : MeetingStrings.cancelRecordRequest,
+          enabled: active,
+          onSelected: onAskToRecord,
+        ),
+      if (session.supportsLocalRecording && mayRecordHere)
+        _MenuEntry(
+          icon: recordingHere ? MeetIcons.stopRecord : MeetIcons.record,
+          label: recordingHere ? MeetingStrings.stopLocalRecording : MeetingStrings.recordHere,
+          enabled: active || recordingHere,
+          danger: !recordingHere,
+          onSelected: onRecordHere,
         ),
     ];
 
@@ -1509,7 +1682,7 @@ class _Controls extends StatelessWidget {
           icon: MeetIcons.more,
           label: tr('Yana', 'Ещё', 'More'),
           showLabel: labels,
-          dot: recordingOn || captionsOn ? (recordingOn ? c.danger : c.accent) : null,
+          dot: recordingOn || recordingHere ? c.danger : (captionsOn ? c.accent : null),
           menu: hostTools,
           onPressed: active ? () {} : null,
         ),

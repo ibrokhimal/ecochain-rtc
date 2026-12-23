@@ -196,6 +196,19 @@ Host `recording.start/stop` and `captions.start/stop` run independent workers;
 `captions.segment` contains `start_ms`, `end_ms`, known `participant_id`, `name`,
 and `text`. Unsupported/unconfigured processing returns an explicit error.
 
+A participant can record to a file on their own computer (`local_recording_v1`).
+The server never sees that media, so clients must announce it: `local_recording.start`
+before capture begins (no capture if it fails), `local_recording.stop` after. Hosts
+may start at once; others send `local_recording.request` and wait until a host sends
+`local_recording.respond {participant_id, allow}`. `allow:false` denies a request or
+withdraws a permission, and a recording client then stops. A permission lasts until
+its participant leaves. The join response has `local_recordings`, later changes come as
+`local_recording.changed`, the action responses too: `{revision,entries:[{participant_id,name,status}]}`. Ignore a
+lower `revision` than the last one of this connection. Status is
+`requested`, `allowed` or `recording`. Everybody gets the `recording` entries; the
+others go to hosts and to the participant concerned. Nothing of this is archived. It is
+a rule between well-behaved clients, not protection against screen capture.
+
 Archive HTTP endpoints (bearer `archive_read`, admitted occurrence membership):
 
 - `GET /v1/archives/{instance}`: workspace, members, provider capabilities and jobs.

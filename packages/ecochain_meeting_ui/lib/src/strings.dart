@@ -201,6 +201,77 @@ abstract final class MeetingStrings {
     ),
   };
 
+  /// Menu: record to a file on this computer.
+  static String get recordHere => tr('Şu kompyuterga yoziş', 'Записать на этот компьютер', 'Record to this computer');
+
+  /// Menu: stops [recordHere].
+  static String get stopLocalRecording =>
+      tr('Kompyuterga yozişni töxtatiş', 'Остановить запись на компьютер', 'Stop recording to this computer');
+
+  /// Badge while a file is written.
+  static String get recordingHere => tr('Kompyuterga yozilmoqda', 'Запись на компьютер', 'Recording to this computer');
+
+  /// Menu: asks a host for permission.
+  static String get askToRecordHere =>
+      tr('Kompyuterga yozişga ruxsat söraş', 'Попросить разрешение на запись', 'Ask to record to this computer');
+
+  /// Menu: takes back [askToRecordHere].
+  static String get cancelRecordRequest =>
+      tr('Yoziş sörovini bekor qiliş', 'Отменить запрос на запись', 'Cancel the recording request');
+
+  /// After [askToRecordHere].
+  static String get recordRequestSent =>
+      tr('Sörov mezbonga yuborildi.', 'Запрос отправлен организатору.', 'The host has been asked.');
+
+  /// To the host.
+  static String wantsToRecord(String name) =>
+      tr('$name uçraşuvni yozib olmoqçi', '$name хочет записать встречу', '$name wants to record the meeting');
+
+  /// A host said yes.
+  static String get recordingAllowed =>
+      tr('Yozib olişga ruxsat berildi.', 'Запись разрешена.', 'You may record the meeting.');
+
+  /// Button beside [recordingAllowed].
+  static String get startRecordingNow => tr('Yozişni boşlaş', 'Начать запись', 'Start recording');
+
+  /// A host said no.
+  static String get recordingDenied =>
+      tr('Yozib olişga ruxsat berilmadi.', 'Запись не разрешена.', 'Recording was not allowed.');
+
+  /// The permission is gone.
+  static String get recordingRevoked =>
+      tr('Yozib oliş ruxsati bekor qilindi.', 'Разрешение на запись отозвано.', 'You may no longer record.');
+
+  /// Badge and notice: who records to their own computer.
+  static String recordsHere(List<String> names) => names.length == 1
+      ? tr('${names.single} yozib olmoqda', '${names.single} ведёт запись', '${names.single} is recording')
+      : tr(
+          '${names.length} kişi yozib olmoqda',
+          'Запись ведут: ${names.length}',
+          '${names.length} people are recording',
+        );
+
+  /// The file is complete.
+  static String get localRecordingSaved =>
+      tr('Yozuv kompyuterga saqlandi.', 'Запись сохранена на компьютер.', 'The recording is saved on this computer.');
+
+  /// Recording broke off; the file has the part before.
+  static String get localRecordingCut => tr(
+    'Yozuv uzilib qoldi. Şu paytgaça yozilgani saqlandi.',
+    'Запись прервалась. Сохранено всё, что записано до этого.',
+    'The recording was cut off. Everything up to that point is saved.',
+  );
+
+  /// Opens the folder of the file.
+  static String get showInFolder => tr('Papkada körsatiş', 'Показать в папке', 'Show in folder');
+
+  /// macOS did not allow recording the window.
+  static String get localRecordingDenied => tr(
+    'Tizim sozlamalarida Ekran yozuviga ruxsat bering va ilovani qayta oçing.',
+    'Разрешите запись экрана в настройках системы и перезапустите приложение.',
+    'Allow Screen Recording in System Settings, then reopen the app.',
+  );
+
   /// Message for an error code.
   static String error(RtcErrorCode code) => switch (code) {
     RtcErrorCode.permissionDenied => tr(

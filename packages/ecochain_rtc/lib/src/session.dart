@@ -10,6 +10,7 @@ import 'events.dart';
 import 'internal/backoff.dart';
 import 'internal/capture_transaction.dart';
 import 'internal/interruptions.dart';
+import 'internal/local_recorder.dart';
 import 'internal/remote_audio.dart';
 import 'internal/screen_bitrate.dart';
 import 'internal/serial.dart';
@@ -19,6 +20,7 @@ import 'internal/video_codec.dart';
 import 'media_device.dart';
 import 'options.dart';
 import 'meeting_state.dart';
+import 'local_recording_state.dart';
 import 'recording_state.dart';
 import 'screen_source.dart';
 import 'participant.dart';
@@ -184,6 +186,160 @@ class RtcSession extends ChangeNotifier {
   Future<void> stopRecording() async {
     await meetingAction({'type': 'recording.stop'});
   }
+
+  late final _localRecorder = LocalRecorder(
+    onEnded: (path, error) {
+      _emit(RtcLocalRecordingEnded(path, error: error));
+      _withdrawLocalRecording();
+      _notify();
+    },
+  );
+
+  bool _serverLocalRecording = false;
+  List<RtcLocalRecording> _localRecordings = const [];
+  int _localRecordingsRevision = 0;
+
+  /// Whether this meeting can be recorded to a file on this computer: macOS
+  /// 13+, and a server that tells the others.
+  bool get supportsLocalRecording => LocalRecorder.supported && _serverLocalRecording;
+
+  /// Everybody who records to their own computer. Hosts also see who asked or
+  /// may; others only see that about themselves.
+  List<RtcLocalRecording> get localRecordings => _localRecordings;
+
+  /// Own entry of [localRecordings].
+  RtcLocalRecording? get ownLocalRecording {
+    final id = localParticipant?.id;
+    return localRecordings.where((r) => r.participantId == id).firstOrNull;
+  }
+
+  /// Asks the hosts for permission; see [ownLocalRecording] for the answer.
+  Future<void> requestLocalRecording() => _localRecordingAction('request');
+
+  /// Takes back [requestLocalRecording].
+  Future<void> cancelLocalRecordingRequest() => _localRecordingAction('stop');
+
+  /// Answers a request, or with [allow] false ends a running recording. Host only.
+  Future<void> respondToLocalRecording(String participantId, {required bool allow}) =>
+      _localRecordingAction('respond', {'participant_id': participantId, 'allow': allow});
+
+  Future<void> _localRecordingAction(String kind, [Map<String, dynamic> data = const {}]) async {
+    if (!_serverLocalRecording) {
+      throw const RtcException(RtcErrorCode.unavailable, 'server does not announce local recordings');
+    }
+    final generation = _generation;
+    final signal = _signal;
+    final result = await meetingAction({'type': 'local_recording.$kind', ...data});
+    if (!_alive(generation) || signal != _signal) return;
+    _acceptLocalRecordings(result);
+    _notify();
+  }
+
+  /// Best effort: without a connection the server notices that we are gone,
+  /// and [_settleLocalRecording] corrects it after a reconnect.
+  void _withdrawLocalRecording() {
+    if (_state != RtcConnectionState.connected || _signal == null) return;
+    unawaited(_localRecordingAction('stop').catchError((_) {}));
+  }
+
+  void _acceptLocalRecordings(Map<String, dynamic> data) {
+    // A response can overtake an older event that still waits in the queue.
+    final revision = (data['revision'] as num?)?.toInt() ?? 0;
+    if (revision < _localRecordingsRevision) return;
+    _localRecordingsRevision = revision;
+    _localRecordings = RtcLocalRecording.listFrom(data);
+    // A host ended it. Not while starting: the announcement is on its way.
+    if (localRecordingActive &&
+        !_announcingLocalRecording &&
+        ownLocalRecording?.status != RtcLocalRecordingStatus.recording) {
+      unawaited(_stopLocalRecording());
+    }
+  }
+
+  bool _announcingLocalRecording = false;
+
+  /// After a reconnect: what the server shows has to match what happens here.
+  /// A new server session does not know a running recording; without its
+  /// permission there it must not go on.
+  Future<void> _settleLocalRecording() async {
+    if (_announcingLocalRecording) return;
+    final announced = ownLocalRecording?.status == RtcLocalRecordingStatus.recording;
+    if (announced == localRecordingActive) return;
+    if (announced) return _withdrawLocalRecording();
+    _announcingLocalRecording = true;
+    try {
+      await _localRecordingAction('start');
+    } on RtcException catch (e) {
+      // Offline again: the next reconnect settles it.
+      if (e.code != RtcErrorCode.connectionLost) await _stopLocalRecording();
+    } finally {
+      _announcingLocalRecording = false;
+    }
+  }
+
+  /// Whether [startLocalRecording] is writing a file.
+  bool get localRecordingActive => _localRecorder.path != null;
+
+  /// Records the meeting window, everybody's sound and the own microphone to
+  /// an MP4 at [path], replacing it. Ends with the meeting at the latest;
+  /// [RtcLocalRecordingEnded] follows.
+  ///
+  /// The others are told first; nothing is recorded if that fails.
+  ///
+  /// Throws [RtcException] with [RtcErrorCode.forbidden] without a host's
+  /// permission ([requestLocalRecording]), and with
+  /// [RtcErrorCode.permissionDenied] without the Screen Recording permission
+  /// of macOS.
+  Future<void> startLocalRecording(String path) async {
+    _requireSignal();
+    if (localRecordingActive || _announcingLocalRecording) {
+      throw const RtcException(RtcErrorCode.invalidState, 'already recording');
+    }
+    final generation = _generation;
+    _announcingLocalRecording = true;
+    try {
+      await _localRecordingAction('start');
+      if (!_alive(generation)) return;
+      try {
+        await _localRecorder.start(path, microphone: _microphoneAudible);
+      } catch (_) {
+        _withdrawLocalRecording();
+        rethrow;
+      }
+    } finally {
+      _announcingLocalRecording = false;
+    }
+    // Meanwhile the meeting may have ended, or a host said no.
+    if (!_alive(generation) || ownLocalRecording?.status != RtcLocalRecordingStatus.recording) {
+      return _stopLocalRecording();
+    }
+    _localRecorder.setMicrophone(_microphoneAudible);
+    _notify();
+  }
+
+  /// Completes the file of [startLocalRecording].
+  Future<void> stopLocalRecording() => _stopLocalRecording();
+
+  Future<void> _stopLocalRecording() async {
+    final path = _localRecorder.path;
+    if (path == null) return;
+    String? error;
+    try {
+      await _localRecorder.stop();
+    } on RtcException catch (e) {
+      error = e.message;
+    } catch (e) {
+      error = '$e';
+    }
+    _withdrawLocalRecording();
+    _emit(RtcLocalRecordingEnded(path, error: error));
+    _notify();
+  }
+
+  /// Shows a recorded file in Finder.
+  static Future<void> revealLocalRecording(String path) => LocalRecorder.reveal(path);
+
+  bool get _microphoneAudible => microphoneEnabled && !sendingPaused;
 
   bool _waitingForAdmission = false;
   List<Map<String, dynamic>> _waitingParticipants = const [];
@@ -424,6 +580,8 @@ class RtcSession extends ChangeNotifier {
     _supportsMeetingTools = false;
     _supportsRecording = false;
     _recordingState = null;
+    _serverLocalRecording = false;
+    _localRecordings = const [];
     _supportsCaptions = false;
     _captionsState = const {};
     _captionSegments = const [];
@@ -1172,6 +1330,9 @@ class RtcSession extends ChangeNotifier {
     _recordingState = data['recording'] is Map
         ? RtcRecordingState.fromJson((data['recording'] as Map).cast<String, dynamic>())
         : null;
+    _serverLocalRecording = (data['capabilities'] as List? ?? const []).contains('local_recording_v1');
+    _localRecordings = RtcLocalRecording.listFrom(data['local_recordings']);
+    _localRecordingsRevision = ((data['local_recordings'] as Map?)?['revision'] as num?)?.toInt() ?? 0;
     _supportsCaptions = (data['capabilities'] as List? ?? const []).contains('captions_v1');
     _captionsState = Map<String, dynamic>.unmodifiable((data['captions'] as Map? ?? const {}).cast<String, dynamic>());
     final archiveToken = data['archive_token'] as String?;
@@ -1271,6 +1432,7 @@ class RtcSession extends ChangeNotifier {
           await _join(generation);
           if (!_alive(generation)) return;
           _setState(RtcConnectionState.connected);
+          unawaited(_settleLocalRecording());
           await _applyLocalMedia(generation);
           return;
         } on RtcException catch (e) {
@@ -1340,6 +1502,8 @@ class RtcSession extends ChangeNotifier {
         _captionSegments = List<Map<String, dynamic>>.unmodifiable(
           [..._captionSegments, Map<String, dynamic>.unmodifiable(data)].reversed.take(100).toList().reversed,
         );
+      case 'local_recording.changed':
+        _acceptLocalRecordings(data);
       case 'recording.changed':
         _recordingState = RtcRecordingState.fromJson(data);
       case 'meeting.reaction':
@@ -1823,6 +1987,8 @@ class RtcSession extends ChangeNotifier {
   Future<void> _release() async {
     _waitingForAdmission = false;
     _waitingParticipants = const [];
+    // Runs beside the rest: a slow disk must not keep the devices on.
+    final recording = _stopLocalRecording().timeout(const Duration(seconds: 5), onTimeout: () {});
     unawaited(_interruptionEvents?.cancel());
     _interruptionEvents = null;
     _pauseReasons = const {};
@@ -1851,6 +2017,7 @@ class RtcSession extends ChangeNotifier {
     _speakers = const [];
     _requestedVideos = {};
     _connectFuture = null;
+    await recording;
     _notify();
   }
 
@@ -1901,6 +2068,7 @@ class RtcSession extends ChangeNotifier {
   void _notify() {
     if (_disposed) return;
     _syncSystemCall();
+    _localRecorder.setMicrophone(_microphoneAudible);
     notifyListeners();
   }
 

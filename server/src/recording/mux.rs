@@ -142,10 +142,11 @@ impl MatroskaWriter {
         ))?;
         Ok(())
     }
-    /// Flushes and fsyncs the spool before finalization.
+    /// Flushes the spool for FFmpeg. It is a temporary file that never outlives
+    /// the worker, so it is not fsynced: segments end mid-meeting, and waiting
+    /// for the disk there would hold up incoming media.
     pub fn finish(mut self) -> Result<()> {
         self.file.flush()?;
-        self.file.get_ref().sync_all()?;
         Ok(())
     }
 }

@@ -37,7 +37,14 @@ class MeetingLanguages {
 
 /// Number on the users button: raised hands, plus guests waiting for the host.
 int meetingUsersAttention(RtcSession session) =>
-    session.meetingState.items('hands').length + (session.isHost ? session.waitingParticipants.length : 0);
+    session.meetingState.items('hands').length +
+    (session.isHost ? session.waitingParticipants.length + _recordRequests(session).length : 0);
+
+/// Who waits for a host's permission to record.
+List<RtcLocalRecording> _recordRequests(RtcSession session) => [
+  for (final r in session.localRecordings)
+    if (r.status == RtcLocalRecordingStatus.requested && r.participantId != session.localParticipant?.id) r,
+];
 
 /// Shared workspace panels, backed by the same session in both applications.
 class MeetingToolsPanel extends StatefulWidget {
@@ -192,10 +199,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
               onPressed: () => Navigator.pop(context, false),
               child: Text(tr('Bekor qiliş', 'Отмена', 'Cancel')),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(tr('Saqlaş', 'Сохранить', 'Save')),
-            ),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('Saqlaş', 'Сохранить', 'Save'))),
           ],
         ),
       ),
@@ -423,9 +427,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
       children: [
         Expanded(
           child: items.isEmpty
-              ? _empty(
-                  tr('Ovoz beriş sörovlari şu yerda körinadi.', 'Здесь появятся опросы.', 'Polls appear here.'),
-                )
+              ? _empty(tr('Ovoz beriş sörovlari şu yerda körinadi.', 'Здесь появятся опросы.', 'Polls appear here.'))
               : ListView(
                   children: [
                     for (final p in items)
@@ -479,12 +481,17 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
     child: Text('$title ($count)', style: MeetText(MeetColors.dark).caption),
   );
 
+  Future<void> _answerRecording(String participantId, bool allow) =>
+      _action({'type': 'local_recording.respond', 'participant_id': participantId, 'allow': allow});
+
   Widget _users() {
     final session = widget.session;
     final state = session.meetingState;
     final c = MeetColors.of(context);
     final mode = (state.data['drawing_policy'] as Map?)?['mode'] ?? 'presenter';
     final waiting = session.isHost ? session.waitingParticipants : const <Map<String, dynamic>>[];
+    final recordRequests = session.isHost ? _recordRequests(session) : const <RtcLocalRecording>[];
+    final recorders = {for (final r in session.localRecordings) r.participantId: r.status};
     final hands = [
       for (final h in state.items('hands')) ?session.participants.where((p) => p.id == h['participant_id']).firstOrNull,
     ];
@@ -508,6 +515,33 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                   IconButton(
                     tooltip: tr('Rad etiş', 'Отклонить', 'Decline'),
                     onPressed: _busy ? null : () => _action({'type': 'lobby.reject', 'id': guest['id']}),
+                    icon: const Icon(MeetIcons.close),
+                  ),
+                ],
+              ),
+            ),
+        ],
+        if (recordRequests.isNotEmpty) ...[
+          _section(
+            tr('Yozib olişga ruxsat sörayotganlar', 'Просят разрешить запись', 'Asking to record'),
+            recordRequests.length,
+          ),
+          for (final request in recordRequests)
+            ListTile(
+              leading: Icon(MeetIcons.record, color: c.danger),
+              title: Text(request.name),
+              subtitle: Text(tr('Öz kompyuteriga', 'На свой компьютер', 'To their own computer')),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: tr('Ruxsat beriş', 'Разрешить', 'Allow'),
+                    onPressed: _busy ? null : () => _answerRecording(request.participantId, true),
+                    icon: Icon(MeetIcons.check, color: c.success),
+                  ),
+                  IconButton(
+                    tooltip: tr('Rad etiş', 'Отклонить', 'Decline'),
+                    onPressed: _busy ? null : () => _answerRecording(request.participantId, false),
                     icon: const Icon(MeetIcons.close),
                   ),
                 ],
@@ -549,7 +583,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                   ? tr(' · Tuşundim', ' · Понятно', ' · Understood')
                   : (state.data['feedback'] as Map?)?[p.id] == 'confused'
                   ? tr(' · Tuşunmadim', ' · Непонятно', ' · Confused')
-                  : ''}',
+                  : ''}${recorders[p.id] == RtcLocalRecordingStatus.recording ? tr(' · Yozib olmoqda', ' · Ведёт запись', ' · Recording') : ''}',
             ),
             leading: Icon(
               state.items('hands').any((v) => v['participant_id'] == p.id) ? MeetIcons.hand : MeetIcons.person,
@@ -583,6 +617,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                         if (v == 'mute') await _action({'type': 'participant.mute', 'participant_id': p.id});
                         if (v == 'present') await _action({'type': 'presentation.offer', 'participant_id': p.id});
                         if (v == 'hand') await _action({'type': 'hand.set', 'participant_id': p.id, 'raised': false});
+                        if (v == 'record') await _answerRecording(p.id, false);
                       } catch (_) {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -603,6 +638,19 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                         value: 'hand',
                         child: Text(tr('Qölini tuşiriş', 'Опустить руку', 'Lower their hand')),
                       ),
+                      if (recorders[p.id] case final status? when status != RtcLocalRecordingStatus.requested)
+                        PopupMenuItem(
+                          value: 'record',
+                          child: Text(
+                            status == RtcLocalRecordingStatus.recording
+                                ? tr('Yozişini töxtatiş', 'Остановить его запись', 'Stop their recording')
+                                : tr(
+                                    'Yoziş ruxsatini bekor qiliş',
+                                    'Отозвать разрешение на запись',
+                                    'Withdraw recording permission',
+                                  ),
+                          ),
+                        ),
                       PopupMenuItem(
                         value: 'remove',
                         child: Text(tr('Uçraşuvdan çiqariş', 'Удалить из встречи', 'Remove from the meeting')),
@@ -665,10 +713,7 @@ class _MeetingToolsPanelState extends State<MeetingToolsPanel> {
                   value: 'presenter',
                   child: Text(tr('Faqat taqdimotçi', 'Только докладчик', 'Presenter only')),
                 ),
-                DropdownMenuItem(
-                  value: 'everyone',
-                  child: Text(tr('Barça qatnaşçilar', 'Все участники', 'Everyone')),
-                ),
+                DropdownMenuItem(value: 'everyone', child: Text(tr('Barça qatnaşçilar', 'Все участники', 'Everyone'))),
                 DropdownMenuItem(
                   value: 'selected',
                   child: Text(tr('Tanlangan qatnaşçilar', 'Выбранные участники', 'Selected participants')),

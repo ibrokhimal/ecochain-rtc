@@ -13,6 +13,7 @@ mod captions;
 mod collaboration;
 mod keyframe;
 mod lobby;
+mod local_recording;
 mod media;
 mod moderation;
 mod participant;
@@ -211,6 +212,7 @@ pub fn spawn(
         collaboration: collaboration::Collaboration::default(),
         persistence: Default::default(),
         lobby: Default::default(),
+        local_recordings: Default::default(),
         recording: None,
         recording_state: Value::Null,
         recording_layers: Default::default(),
@@ -244,6 +246,7 @@ pub(crate) struct Room {
     collaboration: collaboration::Collaboration,
     persistence: persistence::Persistence,
     lobby: lobby::Lobby,
+    local_recordings: local_recording::LocalRecordings,
     recording: Option<crate::recording::RecordingHandle>,
     recording_state: Value,
     captions: Option<crate::providers::captions::CaptionHandle>,
@@ -654,7 +657,7 @@ impl Room {
                 crate::auth::unix_now(),
             ));
         }
-        let mut capabilities = vec!["work_tools_v1"];
+        let mut capabilities = vec!["work_tools_v1", "local_recording_v1"];
         if config.recording.is_some() {
             capabilities.push("recording_v1");
         }
@@ -666,6 +669,7 @@ impl Room {
             "capabilities": capabilities,
             "captions": self.captions_state,
             "recording": self.recording_state,
+            "local_recordings": self.local_recordings_for(&participant.id, participant.role),
             "meeting": self.collaboration.state,
             "lobby": if participant.role==Role::Host {self.lobby_snapshot()} else {json!({"waiting":[]})},
             "archive_manage_token": if self.services.vault.is_some() && participant.role==Role::Host {Some(crate::archive::issue_manage(config,self.collaboration.state["instance_id"].as_str().unwrap(),&claims.sub,86400))}else{None},
@@ -846,6 +850,9 @@ impl Room {
                     return result.map(|value| (value, After::Nothing));
                 }
                 if let Some(result) = self.recording_action(index, &action) {
+                    return result.map(|value| (value, After::Nothing));
+                }
+                if let Some(result) = self.local_recording_action(index, &action) {
                     return result.map(|value| (value, After::Nothing));
                 }
                 if let Some(result) = self.moderation_action(index, &action) {
@@ -1043,6 +1050,7 @@ impl Room {
                 other.send(event.clone());
             }
         }
+        self.forget_local_recording(&participant.id);
         if self.participants.is_empty() {
             if let Some(recording) = &self.recording {
                 recording.stop();

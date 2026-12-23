@@ -90,6 +90,18 @@ class RtcSessionEnded extends RtcEvent {
   final RtcDisconnectReason reason;
 }
 
+/// A recording on this computer ended, by request, with the meeting or by itself.
+class RtcLocalRecordingEnded extends RtcEvent {
+  /// Creates the event.
+  const RtcLocalRecordingEnded(this.path, {this.error});
+
+  /// The file. After an [error] it holds what was recorded until then.
+  final String path;
+
+  /// Why it stopped early, for logs; null when all went well.
+  final String? error;
+}
+
 /// A short-lived participant reaction; excluded from archive and drawing history.
 class RtcReaction extends RtcEvent {
   /// Creates a server-authorized reaction notification.
